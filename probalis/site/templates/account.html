@@ -59,6 +59,7 @@
     <section class="card push-card" id="push-card" data-state="" aria-labelledby="push-title">
       <h2 id="push-title">{{ icon('bell', 18, 2.2) }}{{ t.push_title }}</h2>
       <label class="switch-row push-dev"><span><b>{{ t.push_device }}</b><small>{{ t.push_device_help }}</small></span><input type="checkbox" class="switch" id="push-device"></label>
+      <label class="switch-row push-daily"><span><b>{{ t.push_teams }}</b><small>{{ t.push_teams_help }}</small></span><input type="checkbox" class="switch" data-pref="push_teams"></label>
       <label class="switch-row push-daily"><span><b>{{ t.push_daily }}</b><small>{{ t.push_daily_help }}</small></span><input type="checkbox" class="switch" data-pref="push_daily"></label>
       <p class="note push-msg" data-msg="ios">{{ t.push_ios }}</p>
       <p class="note push-msg" data-msg="unsupported">{{ t.push_unsupported }}</p>

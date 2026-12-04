@@ -71,7 +71,8 @@ SITE = {
                   "64 % »), le plus sûr mis en avant, et les raisons chiffrées du calcul. Plus de 90 paris par match, corners et cartons compris quand les chiffres existent, chacun avec "
                   "sa chance en mots simples et sa cote juste, un onglet « Cotes » pour savoir si la cote de ton bookmaker est un "
                   "bon prix. Et pour tout le monde : la forme des deux équipes, comparées en barres, et leurs derniers face-à-face. "
-                  "Touche « Suivre » sous une équipe : ses matchs passent en haut de la liste, sur tous tes appareils."},
+                  "Touche « Suivre » sous une équipe : ses matchs passent en haut de la liste, sur tous tes appareils, et "
+                  "Probalis te prévient (1 h avant le match, buts, cartons rouges, fin du match) si les notifications sont activées."},
             {"tab": "Onglet Matchs · Match", "shot": "live",
              "h3": "Le match en direct",
              "p": "Minute et score sur la liste des matchs. Dans la fiche, l'onglet « Match » : les temps forts (buts, cartons, "
@@ -148,7 +149,8 @@ SITE = {
         "save_note": "Remises calculées par jour, par rapport au pass 30 jours.",
         "prem_items": ["Tous les matchs, avec le mot de Probalis et leurs paris du match (OUI / NON), recalculés en direct",
                        "Les 5 paris de chaque niveau et les coupons du jour",
-                       "Ton coupon analysé jusqu'à 10 matchs", "Le générateur de coupons, sur un ou plusieurs jours", "Sans pub"],
+                       "Ton coupon analysé jusqu'à 10 matchs", "Le générateur de coupons, sur un ou plusieurs jours",
+                       "Le pari le plus sûr dans les alertes de tes équipes", "Sans pub"],
         "prem_note": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
                      "Le paiement par mobile money et carte ouvre très bientôt.",
         "prem_note_wa": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
@@ -236,8 +238,10 @@ SITE = {
              "s'inscrit, {active} de plus quand il utilise Probalis {active_days} jours, et de {buy_min} à {buy_max} s'il prend un pass "
              "Premium. Ton ami reçoit {welcome} analyses à son arrivée. Tu les utilises sur les matchs de ton choix."),
             ("Probalis m'envoie-t-il des notifications ?",
-             "Seulement si tu les actives dans Mon compte : un rappel par jour au plus quand les paris du jour sont prêts, et un "
-             "message quand tu reçois un cadeau. Tu les coupes quand tu veux, d'un geste."),
+             "Seulement si tu les actives dans Mon compte : les alertes des équipes que tu suis (1 h avant le match, coup "
+             "d'envoi, buts, cartons rouges, fin du match ; en Premium, le pari le plus sûr et le bilan des paris du match), "
+             "un rappel par jour au plus quand les paris du jour sont prêts, et un message quand tu reçois un cadeau. Sur "
+             "iPhone, ajoute d'abord Probalis à ton écran d'accueil. Tu les coupes quand tu veux, d'un geste."),
             ("Combien coûte Premium ?",
              "Dès {week} pour 7 jours, {month} pour 30 jours, et jusqu'à {year} pour un an : plus le pass est long, "
              "moins le jour coûte cher. Sans abonnement, et le compte gratuit reste gratuit."),
@@ -314,7 +318,8 @@ SITE = {
                   "the most reliable one up front, and the reasons behind the numbers. More than 90 bets per match, corners and cards included when the figures exist, each with its "
                   "chance in plain words and its fair odds, plus an “Odds” tab to see if your bookmaker's price is a good one. "
                   "And for everyone: both teams' form, compared in bars, and their latest head-to-heads. "
-                  "Tap “Follow” under a team: its matches go to the top of the list, on all your devices."},
+                  "Tap “Follow” under a team: its matches go to the top of the list, on all your devices, and Probalis "
+                  "alerts you (1 hour before the match, goals, red cards, full time) if notifications are on."},
             {"tab": "Matches tab · Match", "shot": "live",
              "h3": "The match, live",
              "p": "Minute and score on the match list. On the match page, the “Match” tab: key events (goals, cards, "
@@ -389,7 +394,8 @@ SITE = {
         "save_note": "Discounts worked out per day, compared with the 30-day pass.",
         "prem_items": ["Every match, with Probalis's take and its match picks (YES / NO), recalculated live",
                        "All 5 bets of each level and today's accumulators",
-                       "Your slip analysed up to 10 matches", "The accumulator generator, over one or more days", "No ads"],
+                       "Your slip analysed up to 10 matches", "The accumulator generator, over one or more days",
+                       "The safest pick in your teams' alerts", "No ads"],
         "prem_note": "A pass, not a subscription: you pay once and nothing renews by itself. "
                      "Mobile money and card payments open very soon.",
         "prem_note_wa": "A pass, not a subscription: you pay once and nothing renews by itself. "
@@ -475,8 +481,10 @@ SITE = {
              "{active} more when they use Probalis on {active_days} days, and {buy_min} to {buy_max} if they buy a Premium pass. "
              "Your friend gets {welcome} analyses when they join. Use them on the matches you choose."),
             ("Does Probalis send notifications?",
-             "Only if you turn them on in My account: at most one reminder a day when today's bets are ready, and a message when "
-             "you receive a gift. Turn them off whenever you like."),
+             "Only if you turn them on in My account: alerts for the teams you follow (1 hour before the match, kick-off, "
+             "goals, red cards, full time; with Premium, the safest pick and how the match picks did), at most one reminder "
+             "a day when today's bets are ready, and a message when you receive a gift. On iPhone, first add Probalis to "
+             "your Home Screen. Turn them off whenever you like."),
             ("How much is Premium?",
              "From {week} for 7 days, {month} for 30 days, up to {year} for a year: the longer the pass, the less each "
              "day costs. No subscription, and the free account stays free."),

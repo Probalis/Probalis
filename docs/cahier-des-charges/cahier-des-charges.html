@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.17 · 28 novembre 2026</div>
+    <div><b>Version</b>1.18 · 4 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -142,12 +142,21 @@ tr:nth-child(even) td { background: #FAFBFC; }
       27/11/2026 : « Compare ta cote » et « Cotes du marché » passent du « Résumé » à un onglet « Cotes » ; « Les deux équipes en chiffres » compare
       en barres leurs derniers matchs (voir 3.1 et 5.7). Corrige aussi le nom de l'équipe à domicile invisible dans le face-à-face sur ordinateur
       (dès 1 280 px, depuis dffb7a9). Testé, vérifié dans le navigateur ; envoyé sur GitHub le 27/11/2026 avec la mise à niveau 3 (commit 45845a8, tests GitHub réussis) ; en ligne au prochain calcul automatique</td></tr>
+    <tr><td>Alertes des équipes suivies (mise à niveau 5, 2e partie)</td><td><span class="tag todo">Prêt</span></td><td>Le
+      04/12/2026 : pour les équipes suivies (bouton « Suivre »), notifications 1 h avant le match, au coup d'envoi, à chaque but, à chaque
+      carton rouge et à la fin ; en Premium, en plus, le pari le plus sûr, « déjà validé / perdu » quand un but règle un pari du match et le
+      bilan des paris du match. Réglage « Alertes de mes équipes » dans Mon compte. Envoyées par la fonction Supabase <code>alerts</code>,
+      appelée chaque minute par la base elle-même. Voir 3.5, 5.4 et 5.8. Testé (calcul essayé aussi sur de vrais matchs ESPN en cours), vérifié dans
+      le navigateur. Mis en marche dans Supabase le 04/12/2026 avec l'accord du porteur du projet (« Oui, fais les deux ») : colonne
+      <code>push_teams</code>, horloge « probalis-alertes » chaque minute, fonction <code>alerts</code>, son adresse dans la base ; essai réussi
+      (réponse 200, mauvaise clé refusée). Les alertes partent dès que le site publie <code>alerts.json</code> (calcul suivant l'envoi sur
+      GitHub)</td></tr>
     <tr><td>Chance en direct des paris du match (mise à niveau 5)</td><td><span class="tag todo">Prêt</span></td><td>Le
       28/11/2026 : pendant le match, la fiche recalcule chaque minute la chance de chaque pari du match selon le score et la minute
       (« En direct : 58 % », flèche vers le haut ou le bas), puis « Déjà validé » / « Déjà perdu » dès que c'est joué, « Gagné » / « Perdu »
-      à la fin ; les trois chances de l'en-tête suivent aussi le direct. Corners et cartons : le compte en direct. Réglages testé sur 1 525 matchs de 2026/27 (appris sur 2025/26) : 3 337 paris du match suivis à 7 moments (15e, 30e, mi-temps, 60e, 70e, 80e, 85e), soit 23 359 chances recalculées, 67,5 % annoncés en moyenne, 67,7 % réels.
+      à la fin ; les trois chances de l'en-tête suivent aussi le direct. Corners et cartons : le compte en direct. Réglages testés sur 1 525 matchs de 2026/27 (appris sur 2025/26) : 3 337 paris du match suivis à 7 moments (15e, 30e, mi-temps, 60e, 70e, 80e, 85e), soit 23 359 chances recalculées, 67,5 % annoncés en moyenne, 67,7 % réels.
       Corrige aussi « Manchester City » coupé en deux dans la carte « À la une » sur ordinateur. Voir 3.1 et 5.4. Testé, vérifié dans le
-      navigateur ; pas encore envoyé sur GitHub</td></tr>
+      navigateur ; envoyé sur GitHub le 28/11/2026 (commit 9f2975f, tests GitHub réussis) ; en ligne au prochain calcul automatique</td></tr>
     <tr><td>Ticket : générateur de coupons sur plusieurs jours ; équipes suivies et favoris (mise à niveau 4)</td><td><span class="tag todo">Prêt</span></td><td>Le
       27/11/2026 : dans le Ticket, « Mon coupon » et un <strong>Générateur</strong> (Premium) qui remplace « Cote cible » et « Nb de matchs » :
       aujourd'hui, demain, 3 jours, 7 jours ou dates au choix, nombre de matchs (avec niveau) ou cote visée, compétitions, types de pari, cote
@@ -424,7 +433,13 @@ tr:nth-child(even) td { background: #FAFBFC; }
   <ul>
     <li>Connexion avec Google (case « 18 ans et plus » obligatoire). Profil, langue, championnats favoris, équipes suivies (depuis le 27/11/2026 : liste avec une croix pour en retirer une), e-mails,
       suppression du compte.</li>
-    <li><strong>Notifications</strong> (à activer par le membre) : paris du jour prêts (une fois par jour au plus), cadeau reçu, Premium activé.</li>
+    <li><strong>Notifications</strong> (à activer par le membre) : paris du jour prêts (une fois par jour au plus), cadeau reçu, Premium activé.
+      <strong>Alertes de mes équipes</strong> (depuis le 04/12/2026, réglage à part, allumé par défaut) : pour chaque équipe suivie, 1 h avant
+      le match (« Dans 1 h : Arsenal – Manchester City » ; en Premium « Le pari le plus sûr : Plus de 1,5 buts ? OUI · 72 % »), « C'est
+      parti », chaque but (« But ! Arsenal 2-0 Manchester City », minute et buteur ; en Premium « « Plus de 1,5 buts ? OUI » : déjà validé »),
+      chaque carton rouge et la fin du match (en Premium « Paris du match : 2 gagnés sur 3 », sur le score à 90 minutes). Les alertes d'un
+      même match se remplacent au lieu de s'empiler ; toucher l'alerte ouvre la fiche. Seulement les matchs reliés à ESPN. Sur iPhone,
+      l'appli doit être sur l'écran d'accueil. Le message « Tu suis maintenant… » le rappelle.</li>
     <li><strong>Récompenses et parrainage :</strong> lien d'invitation <code>/i/CODE</code>. Le parrain gagne des <em>analyses de match</em>
       (jamais du Premium) : +2 à l'inscription de l'ami, +3 quand l'ami utilise Probalis 3 jours, +4 à +10 si l'ami achète un pass ;
       au plus 10 par mois. L'ami reçoit +2 analyses en bienvenue.</li>
@@ -593,13 +608,30 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     (38 % des paris auraient été des corners ou cartons), sans corners ni cartons (25 % des matchs n'auraient eu que 2 paris), 55 % de chance au
     lieu de 60 % (presque tous les matchs à 3 paris, mais plus faibles). Sur les 266 matchs à venir le 27/11/2026 : 209 à 3 paris, 51 à 2, 5 à 1,
     1 sans pari.</p>
+  <p><strong>Alertes des équipes suivies</strong> (depuis le 04/12/2026, <code>supabase/functions/alerts/</code>) : à chaque
+    construction, <code>build._alerts_data</code> écrit <code>data/alerts.json</code> dans le dossier protégé (matchs reliés à ESPN, de 4 h
+    avant à 30 h après : adresse de la fiche, n° ESPN, coup d'envoi, équipes sous le nom du bouton « Suivre », pari le plus sûr et paris
+    du match en français et en anglais, environ 45 Ko). Le gardien ne le sert qu'à la clé secrète du projet (vérifiée en lisant
+    <code>app_secrets</code>, que nulle autre clé ne peut lire), jamais à un compte, même Premium. Chaque minute, la base appelle la fonction
+    <code>alerts</code> (extensions <code>pg_cron</code> et <code>pg_net</code>, fonction SQL <code>alerts_tick</code>, tâche
+    « probalis-alertes ») avec la clé <code>alerts_key</code> tirée au hasard dans la base : aucune clé à poser à la main, aucune adresse dans
+    le dépôt (l'adresse de la fonction est rangée dans <code>app_secrets</code> à la mise en marche). La fonction garde les matchs du moment
+    (1 h avant : de 65 à 45 minutes avant le coup d'envoi ; direct : de 5 minutes avant à 3 h après), cherche les membres qui suivent une des
+    équipes (<code>favorite_teams</code>, <code>push_teams</code>) et leurs téléphones (<code>push_subs</code>), lit le direct sur notre
+    relais <code>/live/ev/</code>, et n'envoie que le nouveau : marques <code>al:…</code> dans <code>app_secrets</code> (posées avant l'envoi,
+    effacées après 3 jours) ; un but vu plus de 8 minutes de jeu après coup est noté sans alerte, « c'est parti » s'arrête à la 10e minute,
+    la fin du match à 2 h 30. Un but contre son camp parfois rangé du côté du joueur par ESPN est retourné pour coller au score. Après
+    prolongation, le bilan des paris se fait sur les buts des deux mi-temps. Sans match à suivre, la fonction dit à la base quand revenir
+    (<code>alerts_next</code>, 15 minutes au plus). Calcul pur dans <code>core.mjs</code> (testé avec Node, <code>core.test.mjs</code>),
+    envoi par <code>_shared/notify.ts</code> (Web Push déjà en place). Essai sans rien envoyer : <code>{"dry": true}</code>. Mise en marche,
+    vérification et arrêt : docs/07, partie 8.</p>
   <p><strong>Chance en direct</strong> (<code>probalis/core/inplay.py</code>, <code>InPlay</code> dans <code>app.js</code>, depuis le
     28/11/2026) : les buts déjà marqués sont acquis ; ceux qui restent suivent la loi de Poisson de l'analyse (buts attendus <code>xg</code>
     du match), réduite à la part du match qui reste à jouer d'après un <strong>profil des buts minute par minute</strong> (on marque plus en
     fin de match : 44 % des buts en 1re mi-temps, 9 % dans le temps additionnel de la 2e). Carton rouge : l'équipe à 10 marque 35 % de moins, son adversaire 60 % de plus (appris sur les matchs avec rouge de 2025/26 ; 60 % est le haut de la grille essayée). La correction de Dixon-Coles (rho) des
     petits scores s'efface à mesure que le match avance ; au coup d'envoi, la chance est exactement celle de l'analyse. Réglages appris par
     <code>python -m probalis.football.endirect</code> sur 2025/26 et gardés seulement s'ils font mieux sur 2026/27 (saison jamais
-    vue), l'un après l'autre : Temps régulier : gardé (perte 0,36613); Profil appris (on marque plus en fin de match) : gardé (perte 0,35994); Buts déjà marqués : écarté; Cartons rouges (équipe à 10 x0.65, adversaire x1.6) : gardé (perte 0,35896). Gardé : profil appris, rouges (équipe à 10 ×0,65, adversaire ×1,6). Données : les minutes des buts et des cartons publiées par ESPN pour chaque
+    vue), l'un après l'autre : Temps régulier : gardé (perte 0,36613); Profil appris (on marque plus en fin de match) : gardé (perte 0,35994); Buts déjà marqués : écarté; Cartons rouges (équipe à 10 ×0,65, adversaire ×1,6) : gardé (perte 0,35896). Gardé : profil appris, rouges (équipe à 10 ×0,65, adversaire ×1,6). Données : les minutes des buts et des cartons publiées par ESPN pour chaque
     journée (<code>--fetch</code>, environ 2 200 demandes compressées, cache <code>data/cache/espn_hist/</code>), reliées aux matchs
     football-data par le jour, les noms et le score. Bilan : testé sur 1 525 matchs de 2026/27 (appris sur 2025/26) : 3 337 paris du match suivis à 7 moments (15e, 30e, mi-temps, 60e, 70e, 80e, 85e), soit 23 359 chances recalculées, 67,5 % annoncés en moyenne, 67,7 % réels. Résultat dans <code>probalis/site/inplay.json</code>, transmis à
     l'appli par <code>pb-config</code> (<code>ip.r</code> : part des buts qui reste après 0 à 90 minutes ; <code>ip.kap</code>,
@@ -714,6 +746,10 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     et se met en pause quand l'appli n'est pas à l'écran. Les noms venus d'ESPN sont écrits comme du texte, jamais comme du code. Le cache de
     l'appli (<code>sw.js</code>) ne garde rien de <code>/live/</code>. Limite de l'offre gratuite de Cloudflare : 100 000 appels de fonctions par
     jour (gardien <code>/lk/</code> et relais <code>/live/</code> ensemble) ; à surveiller si les membres deviennent nombreux.</p>
+  <p>Depuis le 04/12/2026, <code>/lk/data/alerts.json</code> (les paris du match des prochaines 30 heures, pour les alertes des équipes
+    suivies) n'est servi par le gardien qu'à la clé secrète du projet (la fonction <code>alerts</code> de Supabase) : un compte, même Premium,
+    reçoit « 403 ». Vérifié par <code>tests/test_alerts.py</code> (gardien lancé dans Node). Les alertes passent aussi par le relais
+    <code>/live/</code> : au plus une demande par minute et par match suivi.</p>
 
   <h3>5.9 Organisation du code</h3>
   <table>
@@ -737,7 +773,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/shots.py</code>, <code>probalis/deploy.py</code></td><td>Captures de la vitrine ; mise en ligne par petits paquets</td></tr>
     <tr><td><code>.github/workflows/</code></td><td>Calcul automatique (rythme en 7.5) et e-mails du jour (bloqués, voir 10), lancés par le minuteur Cloudflare</td></tr>
     <tr><td><code>cloudflare/horloge/</code></td><td>Minuteur Cloudflare <code>probalis-horloge</code> : appuie sur « Run workflow » aux heures du calcul et des e-mails du jour (<code>worker.mjs</code>, tests dans <code>test.mjs</code>, mode d'emploi dans <code>README.md</code>)</td></tr>
-    <tr><td><code>tests/</code></td><td>Tests automatiques (120 tests, tous réussis le 28/11/2026, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies et <code>test_inplay.py</code> pour la chance en direct, dont ceux du minuteur et du relais du direct en JavaScript ;
+    <tr><td><code>tests/</code></td><td>Tests automatiques (126 tests, tous réussis le 04/12/2026, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
       <code>conftest.py</code> empêche tout appel à ESPN pendant les tests), lancés aussi par GitHub Actions</td></tr>
   </table>
 </section>
@@ -986,12 +1022,22 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       direct (ESPN), commencée le même jour (ligne suivante). <strong>TheSportsDB payant</strong> vérifié : direct,
       compositions, statistiques et déroulé, mais seulement pour les grandes compétitions (rien pour l'Arabie saoudite, le football féminin, la Ligue 2,
       la National League), ni cotes ni absents : il ne remplace pas ESPN.</td></tr>
+    <tr><td>04/12/2026</td><td><strong>Mise à niveau 5, 2e partie : alertes des équipes suivies</strong> (« Les alertes ») : 1 h avant
+      le match, coup d'envoi, buts, cartons rouges, fin du match, pour les équipes suivies ; en Premium, pari le plus sûr, « déjà validé /
+      perdu » et bilan des paris du match. Réglage « Alertes de mes équipes » dans Mon compte, message « Tu suis maintenant… » qui le rappelle
+      (les messages longs restent plus longtemps à l'écran). Choix : pas d'alerte pour les matchs non reliés à ESPN ; l'horloge est celle de
+      la base (pg_cron) plutôt que le minuteur Cloudflare prévu, pour n'avoir aucune clé à poser à la main. Calcul essayé sur de vrais matchs en
+      cours (Neom – Al-Kholood, Al-Khaleej – Al-Ittihad, but contre son camp compris). Vitrine (fiche du match, FAQ des notifications, tableau
+      et liste Premium), docs/07 partie 8 et cahier mis à jour. Vérifié dans le navigateur (copie de démonstration : Mon compte, « Suivre »,
+      téléphone et ordinateur, français et anglais, clair et sombre). Tests : 126 réussis. Mis en marche dans Supabase le même jour (« Oui, fais les deux ») : migration
+      <code>20261204120000_alertes_equipes.sql</code>, fonction <code>alerts</code>, adresse rangée dans <code>app_secrets</code> ; l'horloge
+      tourne (passages « succeeded »), essai sans envoi réussi, mauvaise clé refusée (401).</td></tr>
     <tr><td>28/11/2026</td><td><strong>Mise à niveau 5 : chance en direct des paris du match</strong> (« Oui, commence ») : pendant le
       match, chaque pari du match recalculé chaque minute selon le score et la minute, « Déjà validé / perdu », « Gagné / Perdu » à la fin,
-      en-tête en direct, compte des corners et cartons. Réglages testé sur 1 525 matchs de 2026/27 (appris sur 2025/26) : 3 337 paris du match suivis à 7 moments (15e, 30e, mi-temps, 60e, 70e, 80e, 85e), soit 23 359 chances recalculées, 67,5 % annoncés en moyenne, 67,7 % réels ; Temps régulier : gardé (perte 0,36613); Profil appris (on marque plus en fin de match) : gardé (perte 0,35994); Buts déjà marqués : écarté; Cartons rouges (équipe à 10 x0.65, adversaire x1.6) : gardé (perte 0,35896). Corrigé au passage : « Manchester City » coupé dans la
+      en-tête en direct, compte des corners et cartons. Réglages testés sur 1 525 matchs de 2026/27 (appris sur 2025/26) : 3 337 paris du match suivis à 7 moments (15e, 30e, mi-temps, 60e, 70e, 80e, 85e), soit 23 359 chances recalculées, 67,5 % annoncés en moyenne, 67,7 % réels ; Temps régulier : gardé (perte 0,36613); Profil appris (on marque plus en fin de match) : gardé (perte 0,35994); Buts déjà marqués : écarté; Cartons rouges (équipe à 10 ×0,65, adversaire ×1,6) : gardé (perte 0,35896). Corrigé au passage : « Manchester City » coupé dans la
       carte « À la une » sur ordinateur (colonnes des équipes plus larges, coupure de mot propre). Vitrine (chapitre « Le match en direct »,
       FAQ, page Premium) et cahier mis à jour. Vérifié dans le navigateur (copie de démonstration, match en direct simulé). Tests : 120
-      réussis. Pas encore envoyé sur GitHub.</td></tr>
+      réussis. Envoyé sur GitHub le même jour, après accord du porteur du projet (« Oui, envoie ») : commit 9f2975f, tests GitHub réussis.</td></tr>
     <tr><td>27/11/2026</td><td><strong>Mise à niveau 4 : Ticket et favoris</strong>, demandée par le porteur du projet (« faire les coupons sur
       une semaine… tu choisis le nombre de jours », « tu as le choix » ; équipes favorites « enregistré dans le compte… tu ajoutes une colonne de
       ça à la super base en ligne ») : générateur de coupons sur un ou plusieurs jours (aujourd'hui, demain, 3 jours, 7 jours, dates au choix)
@@ -1132,7 +1178,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Générateur de coupon (2 à 8 matchs, niveau de risque, marchés, cote mini)</td><td>Ticket (3 modes) et 3 coupons tout prêts</td><td>Ajouter le niveau de risque, les marchés préférés et une cote mini par match ; toujours la vraie chance du coupon</td><td>Nos calculs</td></tr>
     <tr><td>Cotes de plusieurs bookmakers et leur mouvement</td><td>Cote moyenne du marché</td><td><strong>Mouvement du marché</strong> (ouverture puis maintenant) ; cotes DraftKings pour la WSL et l'Arabie saoudite</td><td>The Odds API, ESPN</td></tr>
     <tr><td>Réussite affichée : hier, semaine, mois</td><td>Bilan d'hier et historique gelé</td><td>Bilan sur 7 et 30 jours et courbe « annoncé contre réussi »</td><td>Historique</td></tr>
-    <tr><td>Alertes (but, carton rouge, début, fin) et équipes favorites</td><td>Prévu (« Équipes favorites et alertes »)</td><td>Alertes sur l'appli installée, envoyées par le minuteur Cloudflare</td><td>ESPN + Cloudflare</td></tr>
+    <tr><td>Alertes (but, carton rouge, début, fin) et équipes favorites</td><td>Fait le 04/12/2026 (1 h avant, coup d'envoi, buts, rouges, fin ; pari le plus sûr en Premium), en marche dans Supabase</td><td>Alertes sur l'appli installée, envoyées par le minuteur Cloudflare</td><td>ESPN + Cloudflare</td></tr>
     <tr><td>Fiches joueurs, absents, blessures</td><td>Rien</td><td>Plus tard : les absents demandent une source payante</td><td>API payante</td></tr>
     <tr><td>Abonnement 5,99 $ la semaine, 15,99 $ le mois</td><td>Pass sans abonnement : 1 000 FCFA la semaine, 3 000 le mois</td><td>Garder nos prix ; l'analyse gratuite du jour sert déjà d'essai</td><td>—</td></tr>
   </table>
@@ -1148,10 +1194,10 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     les filtres par marché, un générateur de coupon réglable, les favoris, la réussite affichée sur plusieurs périodes.</p>
   <table>
     <tr><th style="width:16%">Mise à niveau</th><th style="width:40%">Ce qui change</th><th>Où, et ce qui reste comme avant</th></tr>
-    <tr><td>1. Le match en direct (ESPN) <span class="tag todo">Prêt le 26/11/2026</span></td><td>Score et minute en direct ; nouvel onglet « Match » dans la fiche : temps forts, statistiques face à face,
+    <tr><td>1. Le match en direct (ESPN) <span class="tag todo">Envoyée le 27/11/2026</span></td><td>Score et minute en direct ; nouvel onglet « Match » dans la fiche : temps forts, statistiques face à face,
       compositions ; corners et cartons réglés environ 2 h après le match (coupes d'Europe, Arabie saoudite, football féminin compris)</td>
       <td>Liste des matchs et fiche. Les onglets de la fiche restent ; « Match » s'ajoute à côté de « Résumé ». Fait (voir 3.1, 5.2, 5.6, 5.8) ;
-      reste à l'envoyer sur GitHub (accord du porteur du projet)</td></tr>
+      envoyée sur GitHub le 27/11/2026 avec les paris du match (commit dfe9eba), vérifiée en ligne par le porteur du projet</td></tr>
     <tr><td>2. Fiche plus claire <span class="tag todo">Envoyée le 27/11/2026</span></td><td>« Le mot de Probalis » (meilleur angle, risque principal, ce qu'il vaut mieux éviter) ; grille des verdicts avec
       « le plus sûr » et « le 2e plus sûr » (en partie faite le 27/11/2026 : « Les paris du match », 3 au plus, cote de 1,30 ou plus) ;
       onglet « Cotes » (cotes du marché + compare ta cote) ; face-à-face en barres. <strong>Faite le 27/11/2026</strong> : « Le mot de Probalis »,
@@ -1165,9 +1211,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       ses équipes et compétitions, en haut de la liste des matchs. <strong>Faite le 27/11/2026</strong>, avec en plus la période (un ou plusieurs
       jours) et « seulement mes favoris » ; équipes suivies enregistrées dans le compte (colonne Supabase)</td><td>Onglets Ticket et Matchs.
       Le Ticket a désormais 2 modes : « Mon coupon » et « Générateur » (qui réunit « Cote cible » et « Nb de matchs »)</td></tr>
-    <tr><td>5. Plus tard <span class="tag todo">1re partie prête le 28/11/2026</span></td><td>Verdicts en direct (chance recalculée selon le score et la minute), alertes, tendances testées, vrais xG (Understat, si
-      le test du moteur passe). <strong>Verdicts en direct faits le 28/11/2026</strong> (paris du match et en-tête de la fiche) ; restent les
-      alertes et les vrais xG</td><td>Fiche du match</td></tr>
+    <tr><td>5. Plus tard <span class="tag todo">1re partie envoyée le 28/11/2026, alertes prêtes le 04/12/2026</span></td><td>Verdicts en direct (chance recalculée selon le score et la minute), alertes, tendances testées, vrais xG (Understat, si
+      le test du moteur passe). <strong>Verdicts en direct faits le 28/11/2026</strong> (paris du match et en-tête de la fiche) ; <strong>alertes faites le
+      04/12/2026</strong> ; restent les vrais xG</td><td>Fiche du match</td></tr>
   </table>
   <p>Chaque mise à niveau est envoyée seule, avec la vitrine à jour (vraies captures) et ce cahier. Plus tard, si le projet rapporte : absents, joueurs
     et xG partout (fournisseur payant).</p>
@@ -1193,7 +1239,8 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
   <ol>
     <li><strong>Carnet « Mes paris »</strong> : le membre note les coupons qu'il a vraiment joués avec la cote de son bookmaker ; Probalis les règle tout seul
       et montre son vrai bilan (gagné, perdu, mises). Fidélise et aide à jouer raisonnablement. Demande une table Supabase (accord avant toute écriture en production).</li>
-    <li><strong>Équipes favorites et alertes</strong> : suivre ses clubs, alerte avant leur match (verdict le plus sûr en Premium) et après (résultat).</li>
+    <li><strong>Équipes favorites et alertes</strong> : suivre ses clubs, alerte avant leur match (verdict le plus sûr en Premium) et après (résultat).
+      Fait : équipes suivies le 27/11/2026, alertes le 04/12/2026.</li>
     <li><strong>Équipes nationales (CAN)</strong> : vérifier d'abord que les résultats gratuits suffisent pour un calcul honnête (pas de cotes gratuites).
       Source trouvée le 23/11/2026 : <code>martj42/international_results</code> sur GitHub (domaine public, plus de 49 000 matchs depuis 1872, à jour
       au 17/11/2026, CAN et qualifications comprises). <strong>Pas avant le printemps 2027</strong> (vérifié le 23/11/2026) : d'ici fin janvier, la seule
@@ -1301,7 +1348,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 28 novembre 2026 (version 1.17), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 4 décembre 2026 (version 1.18), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
 </section>
 
 </body>

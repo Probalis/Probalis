@@ -875,6 +875,33 @@ def _ticket_data(matches: list[dict], lang: str, now: datetime) -> dict:
             "tiers": {k: list(v) for k, v in picks.TIERS.items()}, "matches": out}
 
 
+ALERTS_WINDOW = (4, 30)  # heures : des matchs commencés il y a 4 h au plus à ceux qui commencent dans 30 h
+
+
+def _alerts_data(matches: list[dict], refs: dict, now: datetime) -> dict:
+    """Matchs reliés à ESPN, pour les alertes des équipes suivies (fonction « alerts » de Supabase, chaque minute :
+    supabase/functions/alerts/core.mjs). Dans le dossier protégé, servi à cette seule fonction (guard.js) : le pari
+    le plus sûr et les paris du match sont Premium. Noms d'équipe tels que l'appli les affiche (« Suivre »)."""
+    out = []
+    lo, hi = now - timedelta(hours=ALERTS_WINDOW[0]), now + timedelta(hours=ALERTS_WINDOW[1])
+    for m in sorted(matches, key=lambda m: m["kickoff"]):
+        if m["league"] not in BY_CODE or m["id"] not in refs or not lo <= datetime.fromisoformat(m["kickoff"]) <= hi:
+            continue
+        home, away = m["home"]["name"], m["away"]["name"]
+        vs = vd.verdicts(m["markets"]) if m.get("markets") else []
+        chosen = [vs[i] for i in vd.picks(vs)] if vs else []
+
+        def label(v, lang):
+            return f"{verdict_question(v, lang, home, away)} {verdict_answer(v, lang)[0]}"
+
+        top = ({lang: f"{label(chosen[0], lang)} · {i18n.pct(chosen[0]['p'], lang)}" for lang in i18n.LANGS}
+               if chosen else None)
+        out.append({"s": m["slug"], "e": "/".join(refs[m["id"]][:2]), "k": m["kickoff"], "h": home, "a": away, "top": top,
+                    "pk": [[v["key"], v["line"], v["sel"], 1 if v["yes"] else 0, {lang: label(v, lang) for lang in i18n.LANGS}]
+                           for v in chosen]})
+    return {"built": now.isoformat(timespec="seconds"), "matches": out}
+
+
 def _dump(path: Path, obj, gz: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     raw = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -1392,6 +1419,7 @@ def build(data: dict) -> Path:
     tk = {lang: _ticket_data(data["matches"], lang, now) for lang in i18n.LANGS}
     lk_dir = _lk_dir(cfg)
     _write_locked(lk, tk, version, data, PUBLIC / lk_dir)
+    _dump(PUBLIC / lk_dir / "data" / "alerts.json", _alerts_data(data["matches"], refs, now), lk_dir != "lk")
     _write_guard(cfg, lk_dir)
     _write_live()
     history.save(hist, PUBLIC / "data", now)

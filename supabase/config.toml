@@ -29,3 +29,7 @@ verify_jwt = false
 # Tâche du jour (GitHub Actions) : la fonction vérifie elle-même la clé secrète du projet
 [functions.notify]
 verify_jwt = false
+
+# Alertes des équipes suivies : appelée chaque minute par la base (pg_cron), avec la clé « alerts_key »
+[functions.alerts]
+verify_jwt = false

@@ -20,7 +20,8 @@ programme Google (5 minutes), puis enregistrer quelques réglages secrets dans S
 - **Cadeaux de l'administrateur** : Premium (une des 5 formules) ou analyses de match. Le membre reçoit un e-mail
   avec le bouton « Activer la récompense », puis active son cadeau dans l'onglet Récompenses.
 - **Notifications** (à activer par chaque membre dans Mon compte) : les paris du jour sont prêts (une fois par
-  jour au plus), un cadeau ou une récompense est arrivé, ton Premium est activé.
+  jour au plus), un cadeau ou une récompense est arrivé, ton Premium est activé, et depuis le 04/12/2026 les
+  **alertes des équipes suivies** (partie 8).
 - **Hors connexion**, l'appli affiche un écran « Pas de connexion » au lieu de pages dépassées.
 - **Cartes de partage** : un lien Probalis collé dans WhatsApp montre une belle image (accueil ou invitation).
 
@@ -120,3 +121,60 @@ elle a son propre nom et son icône (le P doré au lieu de vert).
 Tant que Supabase n'est pas branché sur le site (mode démo), tout s'essaie sur le téléphone : onglet Récompenses
 avec un cadeau d'exemple, analyses offertes, et Probalis Office (`/office/`) avec de **faux membres** (rien n'est
 envoyé ni enregistré).
+
+## 8. Alertes des équipes suivies (mise à niveau 5, 04/12/2026)
+
+**Ce que reçoit le membre**, sur chaque téléphone abonné aux notifications, pour les équipes qu'il suit (bouton
+« Suivre » de la fiche) : 1 h avant le match, coup d'envoi, chaque but, chaque carton rouge et la fin du match. En
+Premium, en plus : le pari le plus sûr dans l'alerte d'avant-match, « déjà validé » ou « déjà perdu » quand un but
+règle un pari du match, et le bilan des paris du match à la fin (sur le score à 90 minutes ; corners et cartons
+réglés plus tard). Réglage « Alertes de mes équipes » dans Mon compte (colonne `profiles.push_teams`, allumé par
+défaut). Toucher l'alerte ouvre la fiche du match (onglet « Match » pendant le match). Les alertes d'un même match
+se remplacent l'une l'autre au lieu de s'empiler. Seulement les matchs reliés à ESPN (23 compétitions sur 25).
+
+**Comment ça marche**
+
+- À chaque construction, le site écrit `data/alerts.json` (matchs de 4 h avant à 30 h après, avec leurs paris du
+  match) dans le dossier protégé. Le gardien (`probalis/site/guard.js`) ne le donne qu'à la clé secrète du projet
+  (même pas à un compte Premium).
+- Chaque minute, la base elle-même (extensions `pg_cron` et `pg_net`, fonction SQL `alerts_tick`) appelle la
+  fonction **`alerts`** avec la clé `alerts_key`, tirée au hasard dans la base (table `app_secrets`) : aucune clé à
+  poser à la main. Quand aucun match n'est à suivre, la fonction note dans `alerts_next` quand revenir (15 min au
+  plus) et la base ne l'appelle pas d'ici là.
+- La fonction lit le direct sur notre relais `/live/ev/` (ESPN, gardé 30 s), repère ce qui est nouveau, et
+  n'envoie chaque alerte qu'une fois (marques `al:…` dans `app_secrets`, effacées après 3 jours). Pas de vieille
+  nouvelle : un but vu plus de 8 minutes de jeu après coup est noté sans alerte, « c'est parti » s'arrête à la
+  10e minute, la fin du match à 2 h 30 après le coup d'envoi.
+- Le calcul est dans `supabase/functions/alerts/core.mjs`, testé avec Node (`core.test.mjs`, lancé aussi par
+  `tests/test_alerts.py`). Coût : au plus un appel par minute pendant les matchs (offre gratuite : 500 000 par mois).
+
+**Mise en marche (une fois, depuis le PC relié à Supabase, avec l'accord du porteur du projet)**
+
+```
+npx supabase@3.2.0 db query --remote --yes -f supabase/migrations/20261204120000_alertes_equipes.sql
+npx supabase@3.2.0 functions deploy alerts --use-api --no-verify-jwt
+```
+
+Puis donner à la base l'adresse de la fonction (elle n'est pas dans le dépôt, qui est public) : dans le SQL Editor
+de Supabase, ou avec `db query --remote --yes` :
+
+```sql
+insert into public.app_secrets (key, value)
+values ('alerts_url', jsonb_build_object('u', 'https://<référence du projet>.supabase.co/functions/v1/alerts'))
+on conflict (key) do update set value = excluded.value;
+```
+
+**Vérifier** : essai sans rien envoyer, puis lire la réponse (quelques secondes plus tard) :
+
+```sql
+select net.http_post(
+  url := (select value->>'u' from public.app_secrets where key = 'alerts_url'),
+  headers := jsonb_build_object('Content-Type', 'application/json',
+                                'x-probalis-key', (select value->>'k' from public.app_secrets where key = 'alerts_key')),
+  body := '{"dry": true}'::jsonb);
+select status_code, content from net._http_response order by id desc limit 1;
+select status, start_time from cron.job_run_details order by start_time desc limit 5;
+```
+
+**Arrêter** : `select cron.unschedule('probalis-alertes');` (les membres ne reçoivent plus d'alertes ; le reste
+de l'appli ne change pas).

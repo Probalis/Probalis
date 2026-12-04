@@ -40,7 +40,8 @@
     el.setAttribute('role', 'status');
     el.textContent = msg;
     doc.body.appendChild(el);
-    setTimeout(function () { el.remove(); }, 2600);
+    // Un message long reste plus longtemps (le temps de le lire), 6 s au plus
+    setTimeout(function () { el.remove(); }, Math.min(6000, Math.max(2600, String(msg).length * 45)));
   };
   var live = doc.createElement('div');
   live.className = 'sr-only';
@@ -238,7 +239,7 @@
     var defaults = function () {
       return { premium_until: null, email_news: false, email_reminders: true, favorite_leagues: [], favorite_teams: [], lang: lang, country: null,
         is_adult: false, welcome_sent_at: null, tz: null, free_day: null, free_match: null,
-        bonus_analyses: 0, extra_matches: [], ref_code: null, role: 'member', push_daily: true };
+        bonus_analyses: 0, extra_matches: [], ref_code: null, role: 'member', push_daily: true, push_teams: true };
     };
     var isPremium = function (s) {
       s = s === undefined ? state : s;

@@ -6,7 +6,10 @@
    - Premium en cours : tout ;
    - compte gratuit : /lk/<langue>/free.json (le n° 1 de chaque liste de paris) et /lk/<langue>/m/<match>.json,
      seulement pour le match de son analyse gratuite du jour ;
-   - sans compte, jeton faux ou expiré : refusé (401), compte sans droit : refusé (403).
+   - sans compte, jeton faux ou expiré : refusé (401), compte sans droit : refusé (403) ;
+   - /lk/data/alerts.json (matchs du jour et leurs paris, pour les alertes des équipes suivies) : seulement pour la
+     fonction « alerts » de Supabase, avec la clé secrète du projet (la seule qui peut lire app_secrets), même pas
+     pour un compte Premium.
    Les réponses ne sont gardées nulle part (no-store). Le résultat de la vérification est gardé 60 s au plus,
    côté serveur seulement.
 
@@ -19,6 +22,7 @@ const DIR = '__LK_DIR__';
 const DAY = 864e5;
 const PATH = /^\/lk\/(?:(?:fr|en)\/(?:(free)|m\/([a-z0-9-]{1,160})|(?:match\/)?[a-z0-9-]{1,160})|data\/[a-z0-9-]{1,40})\.json$/;
 const BEARER = /^Bearer\s+([A-Za-z0-9._~+\/=-]{20,4096})$/;
+const SERVER_ONLY = '/lk/data/alerts.json';
 
 const deny = (status) => new Response(status === 401 ? 'Connexion requise' : status === 404 ? 'Introuvable' : 'Accès refusé', {
   status,
@@ -67,6 +71,28 @@ async function profile(token, ctx, fresh) {
   return p;
 }
 
+// Clé secrète du projet (fonction « alerts » de Supabase) : seule elle peut lire app_secrets. Gardé 5 min si oui.
+async function server(token, ctx) {
+  const key = new Request('https://lk-srv.probalis.invalid/' + (await sha256(token)));
+  let cache = null;
+  try { cache = caches.default; } catch (e) { cache = null; }
+  if (cache && (await cache.match(key))) return true;
+  const h = { apikey: token, Accept: 'application/json' };
+  if (token.startsWith('eyJ')) h.Authorization = 'Bearer ' + token;
+  let r;
+  try {
+    r = await fetch(SB_URL + '/rest/v1/app_secrets?select=key&limit=1', { headers: h });
+  } catch (e) {
+    return false;
+  }
+  if (r.body && r.body.cancel) await r.body.cancel().catch(() => {});
+  if (!r.ok) return false;
+  if (cache) {
+    ctx.waitUntil(cache.put(key, new Response('1', { headers: { 'Cache-Control': 'max-age=300' } })).catch(() => {}));
+  }
+  return true;
+}
+
 export async function onRequest(ctx) {
   const { request, env } = ctx;
   if (request.method !== 'GET' && request.method !== 'HEAD') return deny(405);
@@ -77,15 +103,19 @@ export async function onRequest(ctx) {
   const auth = BEARER.exec(request.headers.get('Authorization') || '');
   if (!auth) return deny(401);
 
-  // Premium : tout ; compte gratuit : le n° 1 de chaque liste, le match de son analyse du jour et ceux ouverts avec
-  // une analyse offerte (parrainage, cadeau)
-  const extra = (p) => Array.isArray(p.extra_matches) && p.extra_matches.includes(m[2]);
-  const allowed = (p) => premium(p) || !!m[1] || (!!m[2] && ((p.free_match === m[2] && recent(p.free_day)) || extra(p)));
-  let p = await profile(auth[1], ctx, false);
-  // Le profil a pu changer depuis la dernière vérification (analyse gratuite choisie, Premium acheté) : on revérifie
-  if (p && !allowed(p)) p = await profile(auth[1], ctx, true);
-  if (!p) return deny(401);
-  if (!allowed(p)) return deny(403);
+  if (url.pathname === SERVER_ONLY) {
+    if (!(await server(auth[1], ctx))) return deny(403);
+  } else {
+    // Premium : tout ; compte gratuit : le n° 1 de chaque liste, le match de son analyse du jour et ceux ouverts avec
+    // une analyse offerte (parrainage, cadeau)
+    const extra = (p) => Array.isArray(p.extra_matches) && p.extra_matches.includes(m[2]);
+    const allowed = (p) => premium(p) || !!m[1] || (!!m[2] && ((p.free_match === m[2] && recent(p.free_day)) || extra(p)));
+    let p = await profile(auth[1], ctx, false);
+    // Le profil a pu changer depuis la dernière vérification (analyse gratuite choisie, Premium acheté) : on revérifie
+    if (p && !allowed(p)) p = await profile(auth[1], ctx, true);
+    if (!p) return deny(401);
+    if (!allowed(p)) return deny(403);
+  }
 
   const res = await env.ASSETS.fetch(new Request(new URL('/' + DIR + url.pathname.slice(3) + '.gz', url.origin).toString(), { method: 'GET' }));
   if (!res.ok) return deny(404);

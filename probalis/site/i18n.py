@@ -423,7 +423,11 @@ _EXTRA = {
         "inv_link": "Ton lien d'invitation", "inv_copy": "Copier", "inv_share_wa": "WhatsApp", "inv_share": "Partager",
         "push_title": "Notifications",
         "push_device": "Notifications sur ce téléphone",
-        "push_device_help": "Tes récompenses, tes cadeaux et l'activation de ton Premium.",
+        "push_device_help": "Les alertes de tes équipes, tes récompenses, tes cadeaux et l'activation de ton Premium.",
+        "push_teams": "Alertes de mes équipes",
+        "push_teams_help": "Pour les équipes que tu suis : 1 h avant le match, coup d'envoi, buts, cartons rouges et fin du "
+                           "match. En Premium, en plus : le pari le plus sûr, « déjà validé » quand un but règle un pari, et le "
+                           "bilan des paris du match.",
         "push_daily": "Analyses du jour prêtes", "push_daily_help": "Une notification par jour, le matin.",
         "push_ios": "Sur iPhone : ajoute d'abord Probalis à ton écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil »), ouvre-le depuis là, puis reviens ici.",
         "push_unsupported": "Ce navigateur ne permet pas les notifications. Essaie avec Chrome.",
@@ -487,6 +491,8 @@ _EXTRA = {
                      ["Les 5 paris les plus sûrs du jour (3 niveaux), coupons du jour, constructeur de coupons complet", "N°1 de chaque liste", "Tout"],
                      ["Générateur de coupons : un ou plusieurs jours, nombre de matchs ou cote visée, filtres", 0, 1],
                      ["Chance des paris du match recalculée en direct (score et minute)", 0, 1],
+                     ["Alertes de tes équipes : 1 h avant, buts, cartons rouges, fin du match", 1, 1],
+                     ["Dans ces alertes : le pari le plus sûr et le bilan des paris du match", 0, 1],
                      ["Équipes suivies et championnats favoris, sur tous tes appareils (avec un compte)", 1, 1],
                      ["Alertes personnalisées (bientôt)", 0, 1]],
         "plans_title": "Choisis ton pass",
@@ -557,7 +563,11 @@ _EXTRA = {
         "inv_link": "Your invitation link", "inv_copy": "Copy", "inv_share_wa": "WhatsApp", "inv_share": "Share",
         "push_title": "Notifications",
         "push_device": "Notifications on this phone",
-        "push_device_help": "Your rewards, your gifts and your Premium activation.",
+        "push_device_help": "Your teams' alerts, your rewards, your gifts and your Premium activation.",
+        "push_teams": "My teams' alerts",
+        "push_teams_help": "For the teams you follow: 1 hour before the match, kick-off, goals, red cards and full time. "
+                           "With Premium, also: the safest pick, “already won” when a goal settles a pick, and how the "
+                           "match picks did.",
         "push_daily": "Today's analyses are ready", "push_daily_help": "One notification a day, in the morning.",
         "push_ios": "On iPhone: first add Probalis to your Home Screen (Share button, then “Add to Home Screen”), open it from there, then come back here.",
         "push_unsupported": "This browser doesn't support notifications. Try Chrome.",
@@ -619,6 +629,8 @@ _EXTRA = {
                      ["The 5 safest bets of the day (3 levels), daily accumulators, full accumulator builder", "#1 of each list", "Everything"],
                      ["Accumulator generator: one or more days, number of matches or target odds, filters", 0, 1],
                      ["Match picks' chance recalculated live (score and minute)", 0, 1],
+                     ["Alerts for your teams: 1 hour before, goals, red cards, full time", 1, 1],
+                     ["In those alerts: the safest pick and how the match picks did", 0, 1],
                      ["Followed teams and favourite competitions, on all your devices (with an account)", 1, 1],
                      ["Personal alerts (coming soon)", 0, 1]],
         "plans_title": "Pick your pass",
@@ -1285,7 +1297,7 @@ _MN4_JS = {
     "fr": {
         "followed": "Suivie", "follow_team": "Suivre {n}", "unfollow_team": "Ne plus suivre {n}",
         "fav_signin": "Connecte-toi (gratuit) pour suivre tes équipes et tes championnats.",
-        "fav_full": "50 favoris au maximum.", "fav_team_on": "Tu suis maintenant {n}",
+        "fav_full": "50 favoris au maximum.", "fav_team_on": "Tu suis maintenant {n} : ses matchs en haut de la liste, et ses alertes si les notifications sont activées (Mon compte)",
         "fav_lg_on": "Championnat ajouté à tes favoris", "fav_off": "Retiré de tes favoris",
         "gen_range": "Du {a} au {b}", "gen_zero": "aucun match à venir",
         "gen_few0": "Aucun pari ne correspond à ces réglages. Allonge la période, change de niveau ou enlève un filtre.",
@@ -1298,7 +1310,7 @@ _MN4_JS = {
     "en": {
         "followed": "Following", "follow_team": "Follow {n}", "unfollow_team": "Unfollow {n}",
         "fav_signin": "Sign in (free) to follow your teams and competitions.",
-        "fav_full": "50 favourites at most.", "fav_team_on": "You now follow {n}",
+        "fav_full": "50 favourites at most.", "fav_team_on": "You now follow {n}: its matches at the top of the list, and its alerts if notifications are on (My account)",
         "fav_lg_on": "Competition added to your favourites", "fav_off": "Removed from your favourites",
         "gen_range": "{a} to {b}", "gen_zero": "no upcoming match",
         "gen_few0": "No bet matches these settings. Widen the period, change the level or remove a filter.",
