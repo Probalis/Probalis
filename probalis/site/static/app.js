@@ -335,7 +335,31 @@
         }
         return Promise.resolve(save(s));
       },
-      referral: function () { return Promise.resolve(null); }
+      referral: function () { return Promise.resolve(null); },
+      // Carnet « Mes paris » (démo) : gardé sur l'appareil, 500 coupons au plus comme dans la base
+      slips: function () { return Promise.resolve(clone((state && state.slips) || [])); },
+      slipAdd: function (row) {
+        var s = clone(state);
+        var list = s.slips || [];
+        if (list.length >= 500) return Promise.reject(Object.assign(new Error('slips_full'), { code: 'slips_full' }));
+        var r = Object.assign({ id: 'demo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          created_at: new Date().toISOString(), res: null, settled_at: null }, row);
+        s.slips = [r].concat(list);
+        save(s);
+        return Promise.resolve(clone(r));
+      },
+      slipSet: function (id, patch) {
+        var s = clone(state);
+        (s.slips || []).forEach(function (r) { if (r.id === id) Object.assign(r, patch); });
+        save(s);
+        return Promise.resolve();
+      },
+      slipDel: function (id) {
+        var s = clone(state);
+        s.slips = (s.slips || []).filter(function (r) { return r.id !== id; });
+        save(s);
+        return Promise.resolve();
+      }
     };
 
     // Vrai mode : Supabase (connexion Google, profil, fonctions de paiement et d'e-mail)
@@ -360,6 +384,7 @@
       return lib;
     };
     var check = function (r) { if (r && r.error) throw r.error; return r; };
+    var SLIP_COLS = 'id,created_at,legs,odds,stake,cur,res,settled_at';
     var Real = {
       session: function () {
         return sb().then(function (c) {
@@ -450,6 +475,26 @@
       referral: function () {
         return sb().then(function (c) { return c.from('settings').select('value').eq('key', 'referral').maybeSingle(); })
           .then(check).then(function (r) { return r.data && r.data.value; });
+      },
+      // Carnet « Mes paris » : table slips (chaque membre ne voit que ses coupons, voir la migration du 05/12/2026)
+      slips: function () {
+        return sb().then(function (c) {
+          return c.from('slips').select(SLIP_COLS).order('created_at', { ascending: false }).limit(500);
+        }).then(check).then(function (r) { return r.data || []; });
+      },
+      slipAdd: function (row) {
+        return sb().then(function (c) { return c.from('slips').insert(row).select(SLIP_COLS).single(); }).then(function (r) {
+          if (!r.error) return r.data;
+          var e = new Error(r.error.message || 'error');
+          e.code = /slips_full/.test(r.error.message || '') ? 'slips_full' : 'error';
+          throw e;
+        });
+      },
+      slipSet: function (id, patch) {
+        return sb().then(function (c) { return c.from('slips').update(patch).eq('id', id); }).then(check);
+      },
+      slipDel: function (id) {
+        return sb().then(function (c) { return c.from('slips').delete().eq('id', id); }).then(check);
       }
     };
     var B = demo ? Demo : Real;
@@ -483,6 +528,7 @@
       token: token,
       on: function (fn, alive) { listeners.push({ fn: fn, alive: alive }); },
       api: B,
+      slips: { list: B.slips, add: B.slipAdd, set: B.slipSet, del: B.slipDel },
       hasToken: hasToken,
       // Appel d'une fonction Supabase (page d'administration)
       fn: function (name, body) { return B.fn ? B.fn(name, body) : Promise.reject(new Error('demo')); },
@@ -1944,6 +1990,97 @@
     Coupon.on(function () { markAdded(scope); }, function () { return btn.isConnected; });
   };
 
+  // ---------- Carnet « Mes paris » : coupons joués, réglés avec les vrais scores, bilan ----------
+  // Scores des 21 derniers jours : fichier public data/results.json (build._results_data).
+  // Mêmes règles que picks.settle (score final) et verdicts.settle (corners et cartons : total des deux équipes).
+  var Book = (function () {
+    var res = null, resT = 0, rows = null, rowsT = 0;
+    var results = function () {
+      if (res && Date.now() - resT < 10 * 60e3) return res;
+      resT = Date.now();
+      res = fetch('/data/results.json', { credentials: 'omit', cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('results');
+        return r.json();
+      }).then(function (d) {
+        var o = { m: d.m || {}, v: {}, n: {} };
+        (d.v || []).forEach(function (id) { o.v[id] = 1; });
+        (d.n || []).forEach(function (id) { o.n[id] = 1; });
+        return o;
+      });
+      res.catch(function () { res = null; });
+      return res;
+    };
+    // <book-calc> (testé contre picks.settle et picks.coupon_result : tests/test_carnet.py)
+    // Un pari : won, lost, void ; nv si les corners ou cartons ne seront jamais connus ; null si rien n'est (encore) connu
+    // (corners et cartons : environ 2 h après le match)
+    var legState = function (l, R) {
+      if (!R) return null;
+      if (R.v[l.mid]) return 'void';
+      var m = R.m[l.mid];
+      if (!m) return null;
+      var hg = m[0], ag = m[1], tot = hg + ag, line = l.line == null ? null : +l.line, ok, g;
+      switch (l.key) {
+        case '1x2': ok = l.sel === '1' ? hg > ag : l.sel === 'X' ? hg === ag : ag > hg; break;
+        case 'dc': ok = l.sel === '1X' ? hg >= ag : l.sel === 'X2' ? ag >= hg : hg !== ag; break;
+        case 'dnb': if (hg === ag) return 'void'; ok = l.sel === '1' ? hg > ag : ag > hg; break;
+        case 'ou': if (tot === line) return 'void'; ok = l.sel === 'over' ? tot > line : tot < line; break;
+        case 'btts': ok = (hg > 0 && ag > 0) === (l.sel === 'yes'); break;
+        case 'tt1': case 'tt2':
+          g = l.key === 'tt1' ? hg : ag;
+          if (g === line) return 'void';
+          ok = l.sel === 'over' ? g > line : g < line;
+          break;
+        case 'co': case 'ca':
+          var a = l.key === 'co' ? m[2] : m[4], b = l.key === 'co' ? m[3] : m[5];
+          if (a == null || b == null) return R.n[l.mid] ? 'nv' : null;
+          ok = (a + b > line) === (l.sel === 'over');
+          break;
+        default: return null;
+      }
+      return ok ? 'won' : 'lost';
+    };
+    // Un coupon est perdu dès qu'un pari perd, gagné quand tous sont gagnés ou remboursés (picks.coupon_result)
+    var couponState = function (states) {
+      if (states.indexOf('lost') >= 0) return 'lost';
+      if (states.some(function (s) { return s !== 'won' && s !== 'void'; })) return null;
+      return states.every(function (s) { return s === 'void'; }) ? 'void' : 'won';
+    };
+    // </book-calc>
+    var load = function (fresh) {
+      if (!fresh && rows && Date.now() - rowsT < 60e3) return Promise.resolve(rows);
+      return Acct.slips.list().then(function (r) { rows = r; rowsT = Date.now(); return r; });
+    };
+    var forget = function () { rows = null; };
+    return { results: results, legState: legState, couponState: couponState, load: load, forget: forget };
+  })();
+  Acct.on(function () { Book.forget(); }, function () { return true; });
+  var IC_WON = svg('<path d="m5 12 5 5 9-10"/>', 13, 3);
+  var IC_VOID = svg('<path d="M6 9.5h12M6 14.5h12"/>', 13, 3);
+  var IC_CLOCK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>', 13, 2.6);
+  var IC_TRASH = svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>', 17, 2.2);
+  // « 3,40 » ou « 1 000 » -> nombre ; null si vide, NaN si illisible
+  var parseNum = function (s) {
+    s = String(s || '').trim().replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+    if (!s) return null;
+    return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+  };
+  var curOf = function () {
+    var st = Acct.get();
+    return currencyOf((st && st.profile && st.profile.country) || guessCountry());
+  };
+  // Symbole de la monnaie (« FCFA », « € »…), à côté du champ de la mise
+  var curSym = function (cur) {
+    try {
+      var part = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', { style: 'currency', currency: cur }).formatToParts(0)
+        .filter(function (x) { return x.type === 'currency'; })[0];
+      return part ? part.value : cur;
+    } catch (e) { return cur; }
+  };
+  var cash = function (v, cur) {
+    var c = P.currencies[cur];
+    return money(v, cur, c ? c.decimals : 2);
+  };
+
   // ---------- Onglet Ticket ----------
   var initTicket = function (scope) {
     var box = scope.querySelector('#tk');
@@ -1955,12 +2092,13 @@
     var alive = function () { return box.isConnected; };
     var mode = session.get('tkmode');
     if (mode === 'target' || mode === 'count') mode = 'gen';  // anciens modes, réunis dans le générateur
-    if (['mine', 'gen'].indexOf(mode) < 0) mode = 'mine';
+    if (['mine', 'gen', 'book'].indexOf(mode) < 0) mode = 'mine';
     var showMode = function () {
       modes.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mode === mode); });
       panels.forEach(function (p) { p.hidden = p.dataset.panel !== mode; });
       session.set('tkmode', mode);
-      if (mode !== 'mine' && Acct.premium()) prepAuto();
+      if (mode === 'gen' && Acct.premium()) prepAuto();
+      if (mode === 'book') renderBook();
     };
     $('#tk-modes').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-mode]');
@@ -2094,6 +2232,61 @@
       var text = lines.join('\n');
       if (navigator.share) navigator.share({ text: text }).catch(noop);
       else win.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    });
+
+    // --- « Je l'ai joué » : le coupon va dans le carnet, avec la cote obtenue et la mise (facultative) ---
+    var playBtn = $('#tk-play'), playForm = $('#tk-play-form'), playErr = $('#tk-play-err');
+    var playOdds = $('#tk-play-odds'), playStake = $('#tk-play-stake');
+    var playOpen = function (on) {
+      playForm.hidden = !on;
+      playBtn.hidden = on;
+      playBtn.setAttribute('aria-expanded', on);
+      playErr.hidden = true;
+    };
+    playBtn.addEventListener('click', function () {
+      var st = Acct.get();
+      if (!st || !st.user) {
+        toast(T.bk_need_signin);
+        local.set('pb-next', location.pathname);
+        router.go('compte.html');
+        return;
+      }
+      var mine = parseNum(oddsIn.value);
+      var legs = Coupon.get();
+      playOdds.value = mine && mine > 1 ? oddsIn.value.trim() : '';
+      playOdds.placeholder = legs.length ? '≈ ' + oddsTxt(Coupon.stats(legs).book) : '';
+      $('#tk-play-cur').textContent = curSym(curOf());
+      playOpen(true);
+      (playOdds.value ? playStake : playOdds).focus();
+    });
+    $('#tk-play-cancel').addEventListener('click', function () { playOpen(false); playBtn.focus(); });
+    $('#tk-play-save').addEventListener('click', function () {
+      var legs = Coupon.get();
+      if (!legs.length) return;
+      var odds = parseNum(playOdds.value), stake = parseNum(playStake.value);
+      var bad = function (msg, el) { playErr.textContent = msg; playErr.hidden = false; el.focus(); };
+      if (odds !== null && !(odds >= 1.01 && odds <= 1e6)) return bad(T.bk_bad_odds, playOdds);
+      if (stake !== null && !(stake > 0 && stake <= 1e9)) return bad(T.bk_bad_stake, playStake);
+      if (stake !== null && odds === null) return bad(T.bk_bad_odds, playOdds);  // sans cote, pas de bilan d'argent
+      var save = $('#tk-play-save');
+      save.disabled = true;
+      var ids = legs.map(function (l) { return l.id; }).sort().join(',');
+      Book.load(true).then(function (rows) {
+        var dup = rows.some(function (r) {
+          return (r.legs || []).map(function (l) { return l.id; }).sort().join(',') === ids;
+        });
+        if (dup) { toast(T.bk_dup); return; }
+        return Acct.slips.add({ legs: legs.map(legOf), odds: odds === null ? null : Math.round(odds * 100) / 100,
+          stake: stake === null ? null : Math.round(stake * 100) / 100, cur: stake === null ? null : curOf() }).then(function () {
+          Book.forget();
+          playStake.value = '';
+          playOpen(false);
+          toast(T.bk_saved);
+        });
+      }).catch(function (e) {
+        playErr.textContent = e && e.code === 'slips_full' ? T.bk_full : T.bk_err;
+        playErr.hidden = false;
+      }).then(function () { save.disabled = false; });
     });
 
     // --- Mon coupon : ajouter un pari depuis la liste des matchs ---
@@ -2368,10 +2561,146 @@
     $('#gm-favs').addEventListener('change', function (e) { G.favs = e.target.checked; changed(); });
     $('#gen-go').addEventListener('click', generate);
 
+    // --- Mon carnet : coupons joués (réglés tout seuls avec les vrais scores) et bilan ---
+    var bk = $('#bk');
+    var bkShown = 20, bkBusy = false, bkAgain = false;
+    var RES_TXT = { won: T.bk_won, lost: T.bk_lost, void: T.bk_void };
+    // État de chaque pari et du coupon ; le résultat gardé dans le compte (réglé ou donné à la main) passe en premier
+    var slipView = function (r, R) {
+      var now = Date.now();
+      var legs = (r.legs || []).map(function (l) {
+        var s = Book.legState(l, R), ko = new Date(l.ko).getTime();
+        // Pas de résultat 36 h après le coup d'envoi (ou plus de 21 jours) : introuvable, le membre le donne à la main
+        var shown = s === 'nv' || (s === null && ko < now - 36 * 3600e3) ? 'unknown' : s === null ? (ko > now ? 'wait' : 'live') : s;
+        return { l: l, s: s, shown: shown, m: R && R.m[l.mid] };
+      });
+      var auto = Book.couponState(legs.map(function (x) { return x.s; }));
+      var res = r.res || auto;
+      var stuck = !res && legs.every(function (x) { return x.s !== null && x.s !== 'nv' ? true : x.shown === 'unknown'; }) &&
+        legs.some(function (x) { return x.shown === 'unknown'; });
+      var p = 1;
+      legs.forEach(function (x) { p *= x.l.p || 1; });
+      // Cote réellement payée : un match remboursé compte pour une cote de 1 (sa cote bookmaker est estimée)
+      var odds = r.odds == null ? null : +r.odds;
+      if (odds && res === 'won') {
+        legs.forEach(function (x) { if (x.s === 'void' && x.l.fair) odds /= Math.max(1, x.l.fair / (1 + MARGIN)); });
+        odds = Math.max(1, odds);
+      }
+      var stake = r.stake == null ? null : +r.stake;
+      var back = stake === null ? null : res === 'won' ? (odds ? stake * odds : null) : res === 'void' ? stake : res === 'lost' ? 0 : null;
+      return { r: r, legs: legs, auto: auto, res: res, stuck: stuck, p: p, odds: odds, stake: stake, back: back };
+    };
+    var legLine = function (x) {
+      var l = x.l, extra = '';
+      if (x.m && (l.key === 'co' || l.key === 'ca')) {
+        var a = l.key === 'co' ? x.m[2] : x.m[4], b = l.key === 'co' ? x.m[3] : x.m[5];
+        if (a != null && b != null) extra = ' · ' + fmt(T['bk_' + l.key], { n: a + b });
+      }
+      var sc = x.m ? x.m[0] + ' – ' + x.m[1] : '';
+      var when = x.shown === 'wait' ? whenTxt(l.ko) : x.shown === 'unknown' ? T.bk_leg_unknown : x.shown === 'live' ? whenTxt(l.ko) : sc + extra;
+      var ic = x.shown === 'won' ? IC_WON : x.shown === 'lost' ? IC_X : x.shown === 'void' ? IC_VOID : IC_CLOCK;
+      var cls = x.shown === 'won' || x.shown === 'lost' || x.shown === 'void' ? x.shown : 'wait';
+      return '<li><span class="dc-l"><b>' + esc(l.l) + '</b><small>' + esc(l.h + ' – ' + l.a + (when ? ' · ' + when : '')) + '</small></span>' +
+        '<span class="dc-p">' + pctTxt(l.p) + '</span><span class="dc-r ' + cls + '" title="' +
+        esc(RES_TXT[x.shown] || (x.shown === 'unknown' ? T.bk_leg_unknown : x.shown === 'wait' ? T.bk_leg_wait : T.bk_pending)) + '">' + ic + '</span></li>';
+    };
+    var slipHtml = function (v) {
+      var r = v.r, cur = r.cur;
+      var head = '<div class="dc-head"><span class="pk-res ' + (v.res || 'pend') + '">' + esc(RES_TXT[v.res] || T.bk_pending) + '</span>' +
+        '<span class="dc-meta">' + esc(fmt(T.bk_played, { d: F.med.format(new Date(r.created_at)) }) + ' · ' +
+        (v.legs.length === 1 ? T.tk_1 : fmt(T.tk_n, { n: v.legs.length }))) + '</span>' +
+        '<button class="sl-del" type="button" data-del="' + esc(r.id) + '" aria-label="' + esc(T.bk_del) + '" title="' + esc(T.bk_del) + '">' + IC_TRASH + '</button></div>';
+      var cell = function (k, val, cls) { return '<span' + (cls ? ' class="' + cls + '"' : '') + '><small>' + esc(k) + '</small><b>' + esc(val) + '</b></span>'; };
+      var foot = cell(T.bk_chance, pctTxt(v.p)) + (r.odds != null ? cell(T.bk_odds, oddsTxt(+r.odds)) : '') +
+        (v.stake !== null ? cell(T.bk_stake, cash(v.stake, cur)) : '') +
+        (v.back !== null ? cell(T.bk_back, cash(v.back, cur), v.back > v.stake ? 'up' : v.back < v.stake ? 'down' : '') : '');
+      var manual = v.stuck ? '<div class="sl-manual"><p>' + esc(T.bk_manual) + '</p><div><button class="btn ghost" type="button" data-mark="won" data-id="' +
+        esc(r.id) + '">' + IC_WON + esc(T.bk_mark_won) + '</button><button class="btn ghost" type="button" data-mark="lost" data-id="' + esc(r.id) + '">' +
+        IC_X + esc(T.bk_mark_lost) + '</button></div></div>' : '';
+      return '<article class="dcoupon slip ' + (v.res || 'pend') + '">' + head + '<ol class="dc-legs">' + v.legs.map(legLine).join('') + '</ol>' +
+        '<div class="sl-foot">' + foot + '</div>' + manual + '</article>';
+    };
+    var sumHtml = function (vs) {
+      var c = { won: 0, lost: 0, void: 0, pend: 0 }, ann = 0, by = {}, cnt = 0;
+      vs.forEach(function (v) {
+        c[v.res || 'pend'] += 1;
+        if (v.res === 'won' || v.res === 'lost') { ann += v.p; cnt += 1; }
+        if (v.stake === null || !v.r.cur) return;
+        var m = by[v.r.cur] = by[v.r.cur] || { staked: 0, back: 0, play: 0, n: 0 };
+        if (!v.res) m.play += v.stake;
+        else if (v.back !== null) { m.staked += v.stake; m.back += v.back; m.n += 1; }
+      });
+      var box = function (k, n, cls) { return '<div class="' + cls + '"><small>' + esc(k) + '</small><b>' + n + '</b></div>'; };
+      var bar = function (k, p, txt) {
+        return '<li><span>' + esc(k) + '</span><b>' + pctTxt(p) + '</b><i class="meter"><i class="' + (p >= 0.5 ? 'hi' : p >= 0.3 ? 'mid' : '') +
+          '" style="width: ' + (Math.min(p, 1) * 100).toFixed(1) + '%"></i></i>' + (txt ? '<small>' + esc(txt) + '</small>' : '') + '</li>';
+      };
+      var h = '<section class="card bk-sum"><div class="bk-top"><h2>' + esc(T.bk_sum_title) + '</h2><span>' +
+        esc(vs.length === 1 ? T.bk_sum_n1 : fmt(T.bk_sum_n, { n: vs.length })) + '</span></div>' +
+        '<div class="bk-counts">' + box(T.bk_n_won, c.won, 'won') + box(T.bk_n_lost, c.lost, 'lost') + box(T.bk_n_void, c.void, 'void') +
+        box(T.bk_n_pend, c.pend, 'pend') + '</div>';
+      if (cnt) {
+        h += '<ul class="bk-bars">' + bar(T.bk_rate, c.won / cnt, fmt(T.bk_rate_txt, { w: c.won, n: cnt })) + bar(T.bk_ann, ann / cnt) + '</ul>' +
+          '<p class="bk-note">' + esc(T.bk_rate_note) + '</p>';
+      }
+      Object.keys(by).sort().forEach(function (cur) {
+        var m = by[cur], pr = m.back - m.staked;
+        if (!m.n && !m.play) return;
+        h += '<div class="bk-money">' + (m.n ? '<div class="an-grid three">' + box(T.bk_staked, esc(cash(m.staked, cur)), '') +
+          box(T.bk_returned, esc(cash(m.back, cur)), '') + box(T.bk_profit, esc((pr > 0 ? '+' : '') + cash(pr, cur)), pr > 0 ? 'up' : pr < 0 ? 'down' : '') +
+          '</div>' : '') + (m.play ? '<p class="bk-note">' + esc(fmt(T.bk_in_play, { m: cash(m.play, cur) })) + '</p>' : '') + '</div>';
+      });
+      if (Object.keys(by).length) h += '<p class="bk-note">' + esc(T.bk_money_note) + '</p>';
+      return h + '</section>';
+    };
+    var renderBook = function () {
+      var st = Acct.get();
+      if (!st || !st.user) { bk.innerHTML = ''; return; }
+      if (bkBusy) { bkAgain = true; return; }
+      bkBusy = true;
+      if (!bk.firstChild) bk.innerHTML = '<p class="note">' + esc(T.bk_loading) + '</p>';
+      Promise.all([Book.load(), Book.results().catch(function () { return null; })]).then(function (got) {
+        if (!alive()) return;
+        var vs = got[0].map(function (r) { return slipView(r, got[1]); });
+        // Coupon réglé tout seul : le résultat est gardé dans le compte (une seule fois)
+        vs.forEach(function (v) {
+          if (v.r.res || !v.auto) return;
+          v.r.res = v.auto;
+          Acct.slips.set(v.r.id, { res: v.auto, settled_at: new Date().toISOString() }).catch(noop);
+        });
+        if (!vs.length) { bk.innerHTML = '<p class="empty">' + esc(T.bk_empty) + '</p>'; return; }
+        bk.innerHTML = sumHtml(vs) + '<div class="bk-list">' + vs.slice(0, bkShown).map(slipHtml).join('') + '</div>' +
+          (vs.length > bkShown ? '<button class="btn ghost bk-more" type="button" id="bk-more">' + esc(T.bk_more) + '</button>' : '');
+      }, function () {
+        if (alive()) bk.innerHTML = '<p class="empty">' + esc(T.bk_load_err) + '</p>';
+      }).then(function () {
+        bkBusy = false;
+        if (bkAgain) { bkAgain = false; renderBook(); }
+      });
+    };
+    bk.addEventListener('click', function (e) {
+      var more = e.target.closest('#bk-more');
+      if (more) { bkShown += 20; renderBook(); return; }
+      var del = e.target.closest('[data-del]');
+      if (del) {
+        if (!win.confirm(T.bk_del_q)) return;
+        Acct.slips.del(del.dataset.del).then(function () { Book.forget(); toast(T.bk_deleted); renderBook(); }, function () { toast(T.bk_err); });
+        return;
+      }
+      var mk = e.target.closest('[data-mark]');
+      if (mk) {
+        mk.disabled = true;
+        Acct.slips.set(mk.dataset.id, { res: mk.dataset.mark, settled_at: new Date().toISOString() })
+          .then(function () { Book.forget(); renderBook(); }, function () { mk.disabled = false; toast(T.bk_err); });
+      }
+    });
+    var lockLink = box.querySelector('.book-lock a');
+    if (lockLink) lockLink.addEventListener('click', function () { local.set('pb-next', location.pathname); });
+
     showMode();
     renderMine();
     Coupon.on(function () { renderMine(); markAdded(box); }, alive);
-    Acct.on(function () { renderMine(); if (mode !== 'mine' && Acct.premium()) prepAuto(); renderGen(); }, alive);
+    Acct.on(function () { renderMine(); if (mode === 'gen' && Acct.premium()) prepAuto(); renderGen(); if (mode === 'book') renderBook(); }, alive);
   };
 
 

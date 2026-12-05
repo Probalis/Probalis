@@ -501,6 +501,7 @@ _EXTRA = {
                      ["Alertes de tes équipes : 1 h avant, buts, cartons rouges, mi-temps, fin du match", 1, 1],
                      ["Dans ces alertes : le pari le plus sûr et le bilan des paris du match", 0, 1],
                      ["Équipes suivies et championnats favoris, sur tous tes appareils (avec un compte)", 1, 1],
+                     ["Carnet de paris : tes coupons joués, réglés tout seuls avec les vrais scores, et ton bilan (avec un compte)", 1, 1],
                      ["Alertes personnalisées (bientôt)", 0, 1]],
         "plans_title": "Choisis ton pass",
         "plan_week": "Pass 7 jours", "plan_month": "Pass 30 jours", "plan_quarter": "Pass 3 mois", "plan_half": "Pass 6 mois",
@@ -639,6 +640,7 @@ _EXTRA = {
                      ["Alerts for your teams: 1 hour before, goals, red cards, half-time, full time", 1, 1],
                      ["In those alerts: the safest pick and how the match picks did", 0, 1],
                      ["Followed teams and favourite competitions, on all your devices (with an account)", 1, 1],
+                     ["Betting record: the accumulators you played, settled by themselves with the real scores, and your results (with an account)", 1, 1],
                      ["Personal alerts (coming soon)", 0, 1]],
         "plans_title": "Pick your pass",
         "plan_week": "7-day pass", "plan_month": "30-day pass", "plan_quarter": "3-month pass", "plan_half": "6-month pass",
@@ -1384,7 +1386,94 @@ _MN5_JS = {
     },
 }
 
+# Carnet « Mes paris » (05/12/2026) : les coupons vraiment joués, gardés dans le compte, réglés tout seuls, et le bilan
+_CARNET = {
+    "fr": {
+        "mode_book": "Mon carnet",
+        "book_help": "Les coupons que tu as vraiment joués, gardés dans ton compte. Ils se règlent tout seuls avec les vrais "
+                     "scores, et ton bilan montre ce qu'ils t'ont rapporté.",
+        "book_lock_t": "Ton carnet de paris",
+        "book_lock": "Connecte-toi gratuitement pour garder les coupons que tu joues, les voir réglés tout seuls avec les "
+                     "vrais scores et suivre ton bilan.",
+        "play_btn": "Je l'ai joué",
+        "play_title": "Garder ce coupon dans mon carnet",
+        "play_odds": "Cote obtenue chez ton bookmaker",
+        "play_stake": "Ta mise (facultatif)",
+        "play_save": "Garder dans mon carnet",
+        "play_cancel": "Annuler",
+        "play_note": "Ta mise reste privée : elle sert seulement à calculer ton bilan.",
+    },
+    "en": {
+        "mode_book": "My bets",
+        "book_help": "The accumulators you actually played, kept in your account. They settle by themselves with the real "
+                     "scores, and your record shows what they brought you.",
+        "book_lock_t": "Your betting record",
+        "book_lock": "Sign in for free to keep the accumulators you play, see them settled by themselves with the real "
+                     "scores and follow your record.",
+        "play_btn": "I played it",
+        "play_title": "Keep this accumulator in my record",
+        "play_odds": "Odds you got from your bookmaker",
+        "play_stake": "Your stake (optional)",
+        "play_save": "Keep in my record",
+        "play_cancel": "Cancel",
+        "play_note": "Your stake stays private: it is only used to work out your record.",
+    },
+}
+_CARNET_JS = {
+    "fr": {
+        "bk_saved": "Coupon gardé dans ton carnet", "bk_dup": "Ce coupon est déjà dans ton carnet.",
+        "bk_need_signin": "Connecte-toi gratuitement pour garder tes coupons dans ton carnet.",
+        "bk_err": "Impossible d'enregistrer. Réessaie.", "bk_load_err": "Impossible de charger ton carnet. Réessaie.",
+        "bk_full": "Ton carnet est plein (500 coupons) : efface les plus anciens.",
+        "bk_empty": "Aucun coupon pour l'instant. Construis un coupon dans « Mon coupon », puis touche « Je l'ai joué ».",
+        "bk_loading": "Chargement de ton carnet…",
+        "bk_won": "Gagné", "bk_lost": "Perdu", "bk_void": "Remboursé", "bk_pending": "En cours",
+        "bk_played": "Joué le {d}", "bk_odds": "Cote", "bk_stake": "Mise", "bk_back": "Retour", "bk_chance": "Chance annoncée",
+        "bk_del": "Effacer", "bk_del_q": "Effacer ce coupon de ton carnet ?", "bk_deleted": "Coupon effacé",
+        "bk_manual": "Résultat introuvable pour au moins un match : dis comment ce coupon a fini.",
+        "bk_mark_won": "Il a gagné", "bk_mark_lost": "Il a perdu",
+        "bk_leg_wait": "à venir", "bk_leg_unknown": "résultat introuvable",
+        "bk_sum_title": "Mon bilan", "bk_sum_n1": "1 coupon joué", "bk_sum_n": "{n} coupons joués",
+        "bk_rate": "Réussite", "bk_rate_txt": "{w} gagné(s) sur {n}", "bk_ann": "Chance annoncée en moyenne",
+        "bk_rate_note": "Si ta réussite reste proche de la chance annoncée, les chances de l'appli sont justes. Sur peu de "
+                        "coupons, le hasard pèse beaucoup.",
+        "bk_staked": "Misé", "bk_returned": "Récupéré", "bk_profit": "Bénéfice", "bk_in_play": "En jeu : {m}",
+        "bk_money_note": "Coupons réglés qui ont une mise et une cote. Un match remboursé compte pour une cote de 1 (cote "
+                         "estimée).",
+        "bk_more": "Voir plus", "bk_bad_odds": "Entre la cote de ton bookmaker, par exemple 3,40.",
+        "bk_bad_stake": "Entre une mise valable, par exemple 1000.",
+        "bk_co": "{n} corners", "bk_ca": "{n} cartons", "bk_n_won": "Gagnés", "bk_n_lost": "Perdus",
+        "bk_n_void": "Remboursés", "bk_n_pend": "En cours",
+    },
+    "en": {
+        "bk_saved": "Accumulator kept in your record", "bk_dup": "This accumulator is already in your record.",
+        "bk_need_signin": "Sign in for free to keep your accumulators in your record.",
+        "bk_err": "Couldn't save. Try again.", "bk_load_err": "Couldn't load your record. Try again.",
+        "bk_full": "Your record is full (500 accumulators): delete the oldest ones.",
+        "bk_empty": "No accumulator yet. Build one in “My slip”, then tap “I played it”.",
+        "bk_loading": "Loading your record…",
+        "bk_won": "Won", "bk_lost": "Lost", "bk_void": "Refunded", "bk_pending": "Pending",
+        "bk_played": "Played on {d}", "bk_odds": "Odds", "bk_stake": "Stake", "bk_back": "Return", "bk_chance": "Announced chance",
+        "bk_del": "Delete", "bk_del_q": "Delete this accumulator from your record?", "bk_deleted": "Accumulator deleted",
+        "bk_manual": "No result found for at least one match: tell us how this accumulator ended.",
+        "bk_mark_won": "It won", "bk_mark_lost": "It lost",
+        "bk_leg_wait": "upcoming", "bk_leg_unknown": "result not found",
+        "bk_sum_title": "My record", "bk_sum_n1": "1 accumulator played", "bk_sum_n": "{n} accumulators played",
+        "bk_rate": "Hit rate", "bk_rate_txt": "{w} won out of {n}", "bk_ann": "Average announced chance",
+        "bk_rate_note": "If your hit rate stays close to the announced chance, the app's chances are right. Over few "
+                        "accumulators, luck weighs a lot.",
+        "bk_staked": "Staked", "bk_returned": "Returned", "bk_profit": "Profit", "bk_in_play": "In play: {m}",
+        "bk_money_note": "Settled accumulators with a stake and odds. A refunded match counts as odds of 1 (estimated odds).",
+        "bk_more": "Show more", "bk_bad_odds": "Enter your bookmaker's odds, for example 3.40.",
+        "bk_bad_stake": "Enter a valid stake, for example 10.",
+        "bk_co": "{n} corners", "bk_ca": "{n} cards", "bk_n_won": "Won", "bk_n_lost": "Lost",
+        "bk_n_void": "Refunded", "bk_n_pend": "Pending",
+    },
+}
+
 for _lang in LANGS:
+    UI[_lang].update(_CARNET[_lang])
+    _JS[_lang].update(_CARNET_JS[_lang])
     UI[_lang].update(_DESK[_lang])
     _JS[_lang].update({k: _DESK[_lang][k] for k in _DESK_JS})
     UI[_lang].update(_EXTRA[_lang])

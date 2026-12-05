@@ -95,7 +95,9 @@ SITE = {
              "p": "Ajoute tes matchs : Probalis calcule la vraie chance que ton ticket passe, repère le maillon faible et te propose "
                   "un remplaçant. Entre la cote de ton bookmaker : tu sais tout de suite si elle vaut le coup. Ou laisse le "
                   "générateur faire ton coupon : aujourd'hui, demain, sur 3 ou 7 jours ou aux dates de ton choix, avec le nombre "
-                  "de matchs ou la cote que tu veux, et seulement tes compétitions ou tes types de pari si tu le souhaites."},
+                  "de matchs ou la cote que tu veux, et seulement tes compétitions ou tes types de pari si tu le souhaites. "
+                  "Tu l'as joué ? Garde-le dans ton carnet : il se règle tout seul avec les vrais scores, et ton bilan te dit "
+                  "ce que tes paris t'ont vraiment rapporté."},
             {"tab": "Onglet Historique", "shot": "history",
              "h3": "Nos résultats, sans maquillage",
              "p": "Les analyses et les listes sont enregistrées avant les matchs, puis jugées pendant le match dès que c'est joué, "
@@ -147,7 +149,7 @@ SITE = {
         "free_name": "Gratuit", "free_price": "0", "free_unit": "avec un compte Google",
         "free_items": ["1 analyse complète par jour, sur le match de ton choix", "Le n° 1 de chaque liste du jour",
                        "Ton coupon analysé jusqu'à 3 matchs", "La forme et les face-à-face de chaque match",
-                       "Tout l'historique",
+                       "Tout l'historique", "Ton carnet de paris : tes coupons joués, réglés tout seuls, et ton bilan",
                        "Des analyses en plus quand tu invites tes amis", "Quelques pubs"],
         "free_cta": "Créer mon compte gratuit",
         "prem_name": "Premium", "prem_from": "Dès", "prem_from_unit": "pour 7 jours",
@@ -349,7 +351,8 @@ SITE = {
              "p": "Add your matches: Probalis works out the real chance your slip wins, finds the weakest link and suggests a "
                   "replacement. Enter your bookmaker's odds: you know at once whether they're worth it. Or let the generator "
                   "build your accumulator: today, tomorrow, over 3 or 7 days or on the dates you pick, with the number of matches "
-                  "or the odds you want, and only your competitions or bet types if you like."},
+                  "or the odds you want, and only your competitions or bet types if you like. Played it? Keep it in your "
+                  "record: it settles by itself with the real scores, and your results show what your bets really brought you."},
             {"tab": "History tab", "shot": "history",
              "h3": "Our results, unvarnished",
              "p": "Analyses and lists are saved before kick-off, then judged during the match once it's decided, otherwise "
@@ -398,7 +401,7 @@ SITE = {
         "free_name": "Free", "free_price": "0", "free_unit": "with a Google account",
         "free_items": ["1 full analysis a day, on the match of your choice", "The no. 1 of each daily list",
                        "Your slip analysed up to 3 matches", "Form and head-to-head for every match",
-                       "The full history",
+                       "The full history", "Your betting record: the accumulators you played, settled by themselves, and your results",
                        "Extra analyses when you invite friends", "A few ads"],
         "free_cta": "Create my free account",
         "prem_name": "Premium", "prem_from": "From", "prem_from_unit": "for 7 days",

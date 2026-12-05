@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.22 · 5 décembre 2026</div>
+    <div><b>Version</b>1.23 · 5 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -187,6 +187,11 @@ tr:nth-child(even) td { background: #FAFBFC; }
       onglet « Match » de la fiche (temps forts, statistiques face à face, compositions), corners et cartons réglés environ 2 h après le match,
       coupes d'Europe, Arabie saoudite et football féminin compris (voir 3.1, 5.2, 5.6). Tests réussis, vérifié dans le navigateur ; envoyé sur GitHub
       le 27/11/2026 avec les paris du match (commit dfe9eba) ; en ligne, vérifié sur le site par le porteur du projet le 27/11/2026</td></tr>
+    <tr><td>Carnet « Mes paris »</td><td><span class="tag ok">Envoyé</span></td><td>Le 05/12/2026, demandé par le porteur du projet
+      (« Fait le carnet de paris ») : 3e onglet « Mon carnet » du Ticket, bouton « Je l'ai joué », coupons gardés dans le compte et réglés tout
+      seuls avec les vrais scores, bilan (voir 3.3 et 5.6). Testé, vérifié dans le navigateur en mode démo. Table <code>slips</code> créée dans
+      Supabase le même jour avec l'accord du porteur du projet (« Oui, fais les deux »), droits vérifiés ; envoyé sur GitHub le même jour,
+      en ligne au calcul automatique suivant. À essayer sur le téléphone (voir partie 10)</td></tr>
     <tr><td>Paiement en ligne (Stripe, Flutterwave)</td><td><span class="tag todo">À faire</span></td><td>Prêt en mode démo, pas branché</td></tr>
     <tr><td>Nom de domaine, e-mails professionnels</td><td><span class="tag todo">À faire</span></td><td>E-mails envoyés par Gmail en attendant</td></tr>
   </table>
@@ -399,8 +404,9 @@ tr:nth-child(even) td { background: #FAFBFC; }
 
   <h3>3.3 Ticket (constructeur de coupons)</h3>
   <ul>
-    <li>Deux modes : <strong>Mon coupon</strong> (on ajoute ses paris, l'appli calcule la vraie chance du coupon et repère le match le plus risqué)
-      et le <strong>Générateur</strong> (Premium, depuis le 27/11/2026 : il remplace « Cote cible » et « Nb de matchs », réunis en un seul mode).</li>
+    <li>Trois modes : <strong>Mon coupon</strong> (on ajoute ses paris, l'appli calcule la vraie chance du coupon et repère le match le plus risqué),
+      le <strong>Générateur</strong> (Premium, depuis le 27/11/2026 : il remplace « Cote cible » et « Nb de matchs », réunis en un seul mode) et
+      <strong>Mon carnet</strong> (depuis le 05/12/2026, gratuit avec un compte, voir plus bas).</li>
     <li><strong>Générateur</strong> : <em>période</em> Aujourd'hui, Demain, 3 jours, 7 jours (aujourd'hui compris) ou « Dates au choix » (du … au …,
       parmi les jours qui ont encore des matchs à venir, jusqu'à J+8) ; sous la période, ses dates et le nombre de matchs retenus. <em>Objectif</em> :
       « Nombre de matchs » (2 à 10) avec le <em>niveau</em> Prudent / Équilibré / Audacieux (les paris les plus sûrs du niveau, un par match), ou
@@ -416,6 +422,17 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <li>Un seul pari par match (deux paris d'un même match sont liés). Choix rangés du plus sûr au moins sûr. Corners et cartons inclus.</li>
     <li>Cote bookmaker <em>estimée</em> = cote juste moins une marge d'environ 5 % par sélection ; jamais présentée comme une vraie cote.</li>
     <li>Compte gratuit : analyse de « Mon coupon » jusqu'à 3 matchs. Premium : jusqu'à 10 matchs.</li>
+    <li><strong>Mon carnet</strong> (« Mes paris », 05/12/2026, gratuit avec un compte) : sous l'analyse de « Mon coupon », le bouton
+      <strong>« Je l'ai joué »</strong> ouvre un petit formulaire (cote obtenue chez le bookmaker, reprise de « Cote totale » si elle est remplie ;
+      mise facultative, dans la monnaie du pays du membre) et garde le coupon dans le compte, sur tous ses appareils. Le même coupon n'est pas
+      gardé deux fois ; une mise demande une cote (sinon pas de bilan d'argent). L'onglet « Mon carnet » montre d'abord le <em>bilan</em> :
+      coupons joués, gagnés, perdus, remboursés, en cours ; réussite comparée à la chance annoncée en moyenne (avec une phrase sur le hasard
+      quand il y a peu de coupons) ; misé, récupéré, bénéfice et « en jeu », par monnaie. Puis les coupons, du plus récent au plus ancien
+      (20 à la fois, « Voir plus ») : état de chaque pari (score, corners ou cartons, « à venir »), chance annoncée, cote, mise et retour.
+      Les coupons se règlent tout seuls avec les vrais scores (voir 5.6) et le résultat est gardé dans le compte. Un match sans résultat
+      36 h après le coup d'envoi (ou des corners et cartons inconnus) : le membre dit lui-même « Il a gagné » ou « Il a perdu ». Chaque coupon
+      peut être effacé. Sans compte : une carte « Se connecter » (retour au Ticket après la connexion). Les libellés des paris restent dans la
+      langue où le coupon a été gardé. Au plus 500 coupons par membre.</li>
   </ul>
 
   <h3>3.4 Historique</h3>
@@ -878,6 +895,20 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <li>Fiche d'un match en cours : chaque verdict joué d'avance porte « Déjà validé » ou « Déjà perdu » (<code>build._live_verdict</code>).
       Le score en direct est affiché depuis le 26/11/2026 par le téléphone lui-même (ESPN, voir 5.8) ; les règlements, eux, restent faits par
       le calcul avec TheSportsDB (le score de 90 minutes, sans ambiguïté sur les prolongations).</li>
+    <li><strong>Scores pour le carnet « Mes paris »</strong> (05/12/2026) : chaque construction écrit aussi <code>/data/results.json</code>
+      (<code>build._results_data</code>) : les scores des 21 derniers jours (<code>m</code> : n° du match → [buts domicile, buts extérieur,
+      corners des deux équipes, cartons des deux équipes]), les matchs annulés ou reportés (<code>v</code>, remboursés) et ceux sans corners ni
+      cartons (<code>n</code>). Fichier public (les scores le sont), jamais gardé par le cache de l'appli. Dans la page, <code>app.js</code>
+      (<code>Book</code>) règle les coupons du carnet avec les mêmes règles que <code>picks.settle</code> et <code>picks.coupon_result</code>
+      (corners et cartons : total des deux équipes, comme <code>verdicts.settle</code>) ; un match remboursé compte pour une cote de 1 dans le
+      retour (sa cote bookmaker est estimée : cote juste moins 5 %). Vérifié par <code>tests/test_carnet.py</code> : le calcul de
+      <code>app.js</code>, lancé dans Node, comparé à celui de Python sur tous les paris du Ticket et 25 scores.</li>
+    <li><strong>Table <code>slips</code></strong> (Supabase, migration <code>20261205130000_carnet_paris.sql</code>) : un coupon par ligne
+      (paris tels que l'appli les montrait, cote, mise, monnaie, résultat, date du règlement). Chaque membre ne lit, n'ajoute, ne modifie et
+      n'efface que ses coupons (RLS) ; il ne choisit jamais le propriétaire (<code>user_id</code> = <code>auth.uid()</code>, colonne non
+      modifiable) ; rien pour les visiteurs sans compte ; au plus 500 coupons par membre ; effacée avec le compte. Le règlement est écrit par
+      l'appli du membre (seulement <code>res</code> et <code>settled_at</code>, à partir des scores publics) : un membre pourrait fausser son
+      propre bilan, et seulement le sien.</li>
   </ul>
 
   <h3>5.7 Forme et face-à-face (<code>probalis/football/form.py</code>)</h3>
@@ -927,6 +958,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/notif_icons.py</code>, <code>brand/notifs.py</code></td><td>Icônes des notifications dessinées (petites icônes blanches, ronds de couleur, logos des clubs avec pastille) ; <code>brand/notifs.py</code> refait les icônes fixes de <code>brand/png/</code></td></tr>
     <tr><td><code>supabase/functions/alerts/</code></td><td>Alertes des équipes suivies : calcul et textes des notifications (<code>core.mjs</code>, tests <code>core.test.mjs</code>), envoi et bouton « Couper ce match » (<code>index.ts</code>)</td></tr>
     <tr><td><code>supabase/</code></td><td>Base de données (migrations SQL) et fonctions serveur (admin, member, notify, checkout…)</td></tr>
+    <tr><td><code>supabase/migrations/20261205130000_carnet_paris.sql</code></td><td>Table <code>slips</code> du carnet « Mes paris » (voir 5.6)</td></tr>
     <tr><td><code>functions/lk/</code></td><td>Gardien des chiffres Premium (Cloudflare Pages Function)</td></tr>
     <tr><td><code>probalis/football/espn.py</code></td><td>ESPN : rapprochement de nos matchs, corners et cartons des matchs finis</td></tr>
     <tr><td><code>probalis/site/live.mjs</code> (copié dans <code>functions/live/</code>)</td><td>Relais du match en direct (tests : <code>live.test.mjs</code>, données d'un vrai match allégé dans <code>tests/fixtures/</code>)</td></tr>
@@ -938,7 +970,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/shots.py</code>, <code>probalis/deploy.py</code></td><td>Captures de la vitrine ; mise en ligne par petits paquets</td></tr>
     <tr><td><code>.github/workflows/</code></td><td>Calcul automatique (rythme en 7.5) et e-mails du jour (bloqués, voir 10), lancés par le minuteur Cloudflare</td></tr>
     <tr><td><code>cloudflare/horloge/</code></td><td>Minuteur Cloudflare <code>probalis-horloge</code> : appuie sur « Run workflow » aux heures du calcul et des e-mails du jour (<code>worker.mjs</code>, tests dans <code>test.mjs</code>, mode d'emploi dans <code>README.md</code>)</td></tr>
-    <tr><td><code>tests/</code></td><td>Tests automatiques (162 tests, tous réussis le 05/12/2026, dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
+    <tr><td><code>tests/</code></td><td>Tests automatiques (184 tests, tous réussis le 05/12/2026, dont <code>test_carnet.py</code> pour le carnet « Mes paris », dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
       <code>conftest.py</code> empêche tout appel à ESPN pendant les tests), lancés aussi par GitHub Actions</td></tr>
   </table>
 </section>
@@ -1208,6 +1240,21 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       direct (ESPN), commencée le même jour (ligne suivante). <strong>TheSportsDB payant</strong> vérifié : direct,
       compositions, statistiques et déroulé, mais seulement pour les grandes compétitions (rien pour l'Arabie saoudite, le football féminin, la Ligue 2,
       la National League), ni cotes ni absents : il ne remplace pas ESPN.</td></tr>
+    <tr><td>05/12/2026</td><td><strong>Carnet « Mes paris »</strong> (demandé par le porteur du projet : « Fait le carnet de paris en
+      attendant », pendant le calcul en ligne de 13 h 05) : la 1re des fonctionnalités proposées en partie 10. 3e onglet « Mon carnet » du
+      Ticket, bouton « Je l'ai joué » (cote obtenue, mise facultative), coupons gardés dans le compte et réglés tout seuls avec les vrais scores
+      (<code>/data/results.json</code>), bilan (réussite contre chance annoncée, misé, récupéré, bénéfice). Gratuit avec un compte : il aide
+      à jouer raisonnablement en montrant le vrai bilan. Table Supabase <code>slips</code> (migration <code>20261205130000_carnet_paris.sql</code>)
+      créée en production le même jour avec l'accord du porteur du projet (« Oui, fais les deux » ; <code>db query --remote --yes -f</code>),
+      droits vérifiés en lecture seule : RLS active, 4 règles « carnet : … », rien pour <code>anon</code>, un membre n'ajoute que
+      <code>legs</code>, <code>odds</code>, <code>stake</code>, <code>cur</code> et ne modifie que <code>odds</code>, <code>stake</code>,
+      <code>cur</code>, <code>res</code>, <code>settled_at</code>. Puis envoyé sur GitHub. Page Confidentialité (FR/EN), tableau
+      Gratuit / Premium et vitrine (onglet Ticket, liste « Gratuit ») mis à jour. Vérifié dans le navigateur en mode démo avec de vrais coupons
+      du jour de l'historique (les 4 coupons de fin novembre réglés comme en Python : tous perdus), coupon gagné, résultat introuvable donné à la
+      main, effacement, doublon refusé, téléphone et ordinateur, français et anglais, sans compte. 184 tests réussis (4 nouveaux).
+      <strong>Calcul en ligne de 13 h 05</strong> avec le contrôle des matchs (commit 279a4a4) : réussi, site en ligne à 13 h 23 ; les analyses
+      ont pris 17 min au lieu de 12–13 (premier calcul qui remplit les nouvelles réserves ESPN : à revoir aux calculs suivants) ; fonction des
+      alertes : réponses normales chaque minute avant et après la mise en ligne (lu en lecture seule dans la base).</td></tr>
     <tr><td>05/12/2026</td><td><strong>Matchs manquants, heures fausses et logos : vérification en profondeur</strong> (signalé par le
       porteur du projet : clubs de FA Cup avec des initiales au lieu du logo, Ligue 2 avec « un seul match » au lieu de 2 ou 3 ; « une bonne
       vérification en profondeur … pour éviter ce genre d'erreur maintenant et à l'avenir », puis « vérifie pour les championnats anglais, League
@@ -1420,6 +1467,17 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Premiers tours des coupes</td><td><strong>Fait le 5/12/2026</strong> : les matchs que TheSportsDB ne donne pas sont pris chez ESPN
       (voir 5.2). Reste à vérifier sur le site en ligne au prochain tour chargé (FA Cup, Coupe de France, Coupe des Pays-Bas).</td></tr>
   </table>
+  <h3>Carnet « Mes paris » (5/12/2026)</h3>
+  <table>
+    <tr><th style="width:34%">Tâche</th><th>Comment</th></tr>
+    <tr><td>Table <code>slips</code> et envoi</td><td><strong>Fait le 05/12/2026</strong> (« Oui, fais les deux ») : table créée en production
+      (<code>npx supabase db query --remote --yes -f supabase/migrations/20261205130000_carnet_paris.sql</code>), droits vérifiés en lecture
+      seule, puis code envoyé sur GitHub.</td></tr>
+    <tr><td>Essai sur le téléphone</td><td>Après le calcul automatique suivant : « Je l'ai joué » sur un vrai coupon, le voir dans « Mon carnet »
+      sur un 2e appareil, puis se régler après les matchs (résultats publiés à chaque calcul).</td></tr>
+    <tr><td>Plus tard (version 2)</td><td>Notification « coupon gagné / perdu » (fonction <code>alerts</code>) ; nombre de membres qui
+      utilisent le carnet dans Probalis Office (sans voir leurs coupons) ; partager son bilan.</td></tr>
+  </table>
   <h3>Après le contrôle des matchs (5/12/2026)</h3>
   <table>
     <tr><th style="width:34%">Tâche</th><th>Comment</th></tr>
@@ -1428,7 +1486,8 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Clubs mal reconnus</td><td>Petro de Luanda (Ligue des champions de la CAF) : « Atlético Petróleos » chez TheSportsDB, ses matchs
       que TheSportsDB n'a pas ne sont pas ajoutés. Si cela se répète, une petite table de noms (ESPN → TheSportsDB) réglerait ces cas.</td></tr>
     <tr><td>Durée des calculs</td><td>Les journées ESPN des 8 prochains jours sont lues pour chaque compétition (gardées 6 à 12 h) : vérifier au
-      premier calcul en ligne que la durée reste raisonnable (12 minutes avant ; le premier calcul relit tout une fois).</td></tr>
+      premier calcul en ligne que la durée reste raisonnable (12 minutes avant ; le premier calcul relit tout une fois). Premier calcul en
+      ligne (5/12, 13 h 05) : 17 minutes d'analyses ; à revoir aux calculs suivants, qui profitent des réserves.</td></tr>
   </table>
   <h3>Version 2 proposée (étude de Scouter, 23/11/2026, pas encore validée)</h3>
   <p><strong>Scouter</strong> (Artlines Web Solutions, iPhone et Android, 4,9/5 sur 1 200 avis App Store, version 1.4.45 du 22/11/2026) est l'appli
@@ -1509,7 +1568,8 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
   <h3>Prochaines fonctionnalités proposées (par ordre d'utilité)</h3>
   <ol>
     <li><strong>Carnet « Mes paris »</strong> : le membre note les coupons qu'il a vraiment joués avec la cote de son bookmaker ; Probalis les règle tout seul
-      et montre son vrai bilan (gagné, perdu, mises). Fidélise et aide à jouer raisonnablement. Demande une table Supabase (accord avant toute écriture en production).</li>
+      et montre son vrai bilan (gagné, perdu, mises). Fidélise et aide à jouer raisonnablement. Demande une table Supabase (accord avant toute écriture en production).
+      Fait le 05/12/2026 (table Supabase créée le même jour, voir plus haut).</li>
     <li><strong>Équipes favorites et alertes</strong> : suivre ses clubs, alerte avant leur match (verdict le plus sûr en Premium) et après (résultat).
       Fait : équipes suivies le 27/11/2026, alertes le 04/12/2026.</li>
     <li><strong>Équipes nationales (CAN)</strong> : vérifier d'abord que les résultats gratuits suffisent pour un calcul honnête (pas de cotes gratuites).
@@ -1634,7 +1694,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 5 décembre 2026 (version 1.21), branches des coupes et des notifications réunies dans <code>main</code>, notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 5 décembre 2026 (version 1.23), carnet « Mes paris » (onglet « Mon carnet », « Je l'ai joué », coupons réglés avec les vrais scores, bilan ; table Supabase créée), contrôle des matchs avec ESPN (matchs complétés, heures corrigées, logos, carte dans Probalis Office), branches des coupes et des notifications réunies dans <code>main</code>, notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
 </section>
 
 </body>

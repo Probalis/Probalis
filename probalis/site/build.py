@@ -958,6 +958,35 @@ def _push_logo(team: dict) -> str | None:
     return LOGOS.push_base(_team_badge(team)) if LOGOS is not None else None
 
 
+RESULTS_DAYS = 21  # jours de scores publiés pour le carnet « Mes paris »
+
+
+def _results_data(hist: dict, now: datetime) -> dict:
+    """Scores des matchs finis des RESULTS_DAYS derniers jours, pour régler les coupons du carnet « Mes paris » dans
+    l'appli du membre (public : les scores le sont, et l'historique les publie déjà). « m » : n° du match -> [buts
+    domicile, buts extérieur, corners domicile, corners extérieur, cartons domicile, cartons extérieur] (corners et
+    cartons : None tant qu'on ne les connaît pas) ; « v » : matchs reportés ou annulés (paris remboursés) ; « n » :
+    matchs dont les corners et cartons ne seront jamais connus (« non vérifiables »)."""
+    lo = picks.day_key(now - timedelta(days=RESULTS_DAYS))
+    m, v, n = {}, [], []
+    for day, e in sorted((hist.get("days") or {}).items()):
+        if day < lo:
+            continue
+        for mid, mt in (e.get("matches") or {}).items():
+            if mt.get("void"):
+                v.append(mid)
+                continue
+            sc = mt.get("score")
+            if not sc:
+                continue
+            st = mt.get("st") or {}
+            co, ca = st.get("corners") or [None, None], st.get("cards") or [None, None]
+            m[mid] = [int(sc[0]), int(sc[1]), co[0], co[1], ca[0], ca[1]]
+            if mt.get("nost"):
+                n.append(mid)
+    return {"built": now.isoformat(timespec="seconds"), "m": m, "v": sorted(set(v)), "n": sorted(set(n))}
+
+
 ALERTS_WINDOW = (4, 30)  # heures : des matchs commencés il y a 4 h au plus à ceux qui commencent dans 30 h
 
 
@@ -1578,6 +1607,7 @@ def build(data: dict) -> Path:
     _write_guard(cfg, lk_dir)
     _write_live()
     history.save(hist, PUBLIC / "data", now)
+    _dump(PUBLIC / "data" / "results.json", _results_data(hist, now))  # carnet « Mes paris »
     n_logos = LOGOS.publish(PUBLIC)
     print(f"Logos : {n_logos // 2} publiés sur notre site" + (f", {len(LOGOS.missing)} encore chez TheSportsDB"
                                                               if LOGOS.missing else ""))

@@ -11,6 +11,7 @@
   <div class="seg modes" id="tk-modes" role="group" aria-label="{{ t.mode_label }}">
     <button type="button" data-mode="mine" aria-pressed="true">{{ icon('pen', 16, 2.4) }}<span>{{ t.mode_mine }}</span></button>
     <button type="button" data-mode="gen" aria-pressed="false">{{ icon('zap', 16, 2.4) }}<span>{{ t.mode_gen }}</span></button>
+    <button type="button" data-mode="book" aria-pressed="false">{{ icon('book', 16, 2.4) }}<span>{{ t.mode_book }}</span></button>
   </div>
 
   {# ---- Mon coupon ---- #}
@@ -56,7 +57,34 @@
         <ul class="same" id="tk-same"></ul>
       </div>
       <button class="btn" type="button" id="tk-share" hidden>{{ icon('share', 18, 2.2) }}{{ t.share_ticket }}</button>
+      {# Carnet « Mes paris » : le coupon joué est gardé dans le compte, avec la cote obtenue et la mise #}
+      <button class="btn ghost" type="button" id="tk-play" aria-controls="tk-play-form" aria-expanded="false">{{ icon('book', 18, 2.2) }}{{ t.play_btn }}</button>
+      <div class="tk-play" id="tk-play-form" hidden>
+        <h3>{{ t.play_title }}</h3>
+        <div class="tp-grid">
+          <label class="field">{{ t.play_odds }}<input id="tk-play-odds" type="text" inputmode="decimal" autocomplete="off" maxlength="9"></label>
+          <label class="field">{{ t.play_stake }}<span class="tp-stake"><input id="tk-play-stake" type="text" inputmode="decimal" autocomplete="off" maxlength="12"><b id="tk-play-cur"></b></span></label>
+        </div>
+        <p class="tp-note">{{ t.play_note }}</p>
+        <p class="tp-err" id="tk-play-err" role="alert" hidden></p>
+        <div class="tp-btns">
+          <button class="btn" type="button" id="tk-play-save">{{ icon('check', 18, 2.4) }}{{ t.play_save }}</button>
+          <button class="btn ghost" type="button" id="tk-play-cancel">{{ t.play_cancel }}</button>
+        </div>
+      </div>
     </section>
+  </section>
+
+  {# ---- Mon carnet : coupons joués, réglés avec les vrais scores (data/results.json), et bilan ---- #}
+  <section class="tk-panel" data-panel="book" aria-label="{{ t.mode_book }}" hidden>
+    <p class="tier-help">{{ t.book_help }}</p>
+    <section class="lock-card book-lock lock-anon">
+      <span class="lock-ic">{{ icon('book', 20, 2.2) }}</span>
+      <h3>{{ t.book_lock_t }}</h3>
+      <p>{{ t.book_lock }}</p>
+      <a class="btn" href="{{ root }}compte.html" data-next="ticket">{{ icon('user', 18, 2.2) }}{{ t.signin_cta }}</a>
+    </section>
+    <div class="lock-signed" id="bk" aria-live="polite"></div>
   </section>
 
   {# ---- Générateur (Premium) : un ou plusieurs jours, nombre de matchs ou cote visée, filtres ---- #}
