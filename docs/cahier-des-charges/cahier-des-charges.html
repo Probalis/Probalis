@@ -142,14 +142,17 @@ tr:nth-child(even) td { background: #FAFBFC; }
       27/11/2026 : « Compare ta cote » et « Cotes du marché » passent du « Résumé » à un onglet « Cotes » ; « Les deux équipes en chiffres » compare
       en barres leurs derniers matchs (voir 3.1 et 5.7). Corrige aussi le nom de l'équipe à domicile invisible dans le face-à-face sur ordinateur
       (dès 1 280 px, depuis dffb7a9). Testé, vérifié dans le navigateur ; envoyé sur GitHub le 27/11/2026 avec la mise à niveau 3 (commit 45845a8, tests GitHub réussis) ; en ligne au prochain calcul automatique</td></tr>
-    <tr><td>Notifications refaites : icônes dessinées, logo du club, mi-temps, « Couper ce match », rappel de fin de Premium</td><td><span class="tag todo">Codé</span></td><td>Le
+    <tr><td>Notifications refaites : icônes dessinées, logo du club, mi-temps, « Couper ce match », rappel de fin de Premium</td><td><span class="tag todo">Fonctions en ligne</span></td><td>Le
       05/12/2026, demandé par le porteur du projet (« de vraies petites icônes pro et non des emojis ») : chaque notification a un titre en mots
       (« But pour Manchester City », « Mi-temps », « Fin du match »…), une icône dessinée (logo du club avec une pastille but, carton, mi-temps…),
       une petite icône blanche pour la barre du téléphone et un bouton « Couper ce match ». Nouveau : alerte de mi-temps, rappel « Ton Premium se
-      termine » 3 jours avant puis le dernier jour. Voir 3.5 et 5.4. Testé, vérifié sur une copie locale ; branche <code>notifications</code>,
-      <strong>pas encore enregistrée (commit)</strong>. Restent, avec l'accord du porteur du projet : l'envoi sur GitHub, puis la remise en ligne
-      des fonctions Supabase <code>alerts</code>, <code>notify</code>, <code>member</code> et <code>admin</code> ; l'affichage réel se vérifie sur
-      un téléphone (le navigateur de test refuse les notifications)</td></tr>
+      termine » 3 jours avant puis le dernier jour. Voir 3.5 et 5.4. Testé, vérifié sur une copie locale. Branche <code>notifications</code>
+      enregistrée et envoyée sur GitHub le 05/12/2026 avec l'accord du porteur du projet (commit c41ecf2, tests GitHub réussis), pas encore
+      dans <code>main</code>. Fonctions Supabase <code>alerts</code>, <code>notify</code>, <code>member</code> et <code>admin</code> remises en
+      ligne le même jour par le porteur du projet et vérifiées (refus sans clé, bouton « Couper ce match » qui répond) : les alertes partent
+      déjà avec leurs nouveaux titres et textes. Reste, avec son accord : mettre la branche dans <code>main</code> (avec la branche
+      <code>coupes-championnats</code> : seul le cahier se mélange à la main) pour que le site publie les icônes, les logos avec pastille et le
+      bouton ; puis vérifier l'affichage sur un téléphone (le navigateur de test refuse les notifications)</td></tr>
     <tr><td>Alertes des équipes suivies (mise à niveau 5, 2e partie)</td><td><span class="tag todo">Prêt</span></td><td>Le
       04/12/2026 : pour les équipes suivies (bouton « Suivre »), notifications 1 h avant le match, au coup d'envoi, à chaque but, à chaque
       carton rouge et à la fin ; en Premium, en plus, le pari le plus sûr, « déjà validé / perdu » quand un but règle un pari du match et le
@@ -1096,8 +1099,12 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       enregistrés dans le compte). Aide de Mon compte, FAQ de la vitrine (français et anglais), docs/07 partie 8 et cahier mis à jour. Vérifié
       sur une copie locale (logos avec pastille servis pour les 58 matchs du fichier des alertes, <code>sw.js</code> en place, aucune erreur) ;
       l'affichage réel reste à voir sur un téléphone. Tests : 138 réussis, plus <code>live.test.mjs</code> et <code>core.test.mjs</code>.
-      Branche <code>notifications</code>, pas encore enregistrée ; <code>supabase/functions/alerts/index.ts</code> est très changé : attention
-      au mélange avec la branche <code>coupes-championnats</code> (même correction des noms ESPN à tiret bas déjà reprise ici).</td></tr>
+      Enregistré et envoyé sur GitHub (« vas y ») : branche <code>notifications</code>, commit c41ecf2, tests GitHub réussis. Les quatre
+      fonctions Supabase qui partagent l'envoi (<code>alerts</code>, <code>notify</code>, <code>member</code>, <code>admin</code>) ont été
+      remises en ligne par le porteur du projet lui-même, depuis la copie de travail de la branche (la session n'a pas le droit d'écrire en
+      production), puis vérifiées sans rien envoyer. Mélange essayé à blanc avec <code>coupes-championnats</code> : le code se mélange tout
+      seul (même correction des noms ESPN à tiret bas déjà reprise dans <code>alerts/index.ts</code>), seul le cahier et son PDF sont à
+      reprendre à la main.</td></tr>
     <tr><td>04/12/2026</td><td><strong>Mise à niveau 5, 2e partie : alertes des équipes suivies</strong> (« Les alertes ») : 1 h avant
       le match, coup d'envoi, buts, cartons rouges, fin du match, pour les équipes suivies ; en Premium, pari le plus sûr, « déjà validé /
       perdu » et bilan des paris du match. Réglage « Alertes de mes équipes » dans Mon compte, message « Tu suis maintenant… » qui le rappelle
