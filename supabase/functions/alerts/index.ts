@@ -1,7 +1,8 @@
 // Fonction « alerts » : prévient les membres qui suivent une équipe, sur leurs téléphones abonnés aux notifications :
 // 1 h avant le match (avec le pari le plus sûr en Premium), coup d'envoi, buts (« déjà validé » en Premium), cartons
-// rouges et fin du match (bilan des paris du match en Premium). Réglage « Alertes de mes équipes » dans Mon compte
-// (colonne profiles.push_teams).
+// rouges, mi-temps (où en sont les paris du match en Premium) et fin du match (bilan des paris du match en Premium).
+// Réglage « Alertes de mes équipes » dans Mon compte (colonne profiles.push_teams). Modèles des notifications (titres,
+// logo du club avec pastille, petites icônes) : core.mjs, partie « Messages ».
 //
 // Appelée chaque minute par la base elle-même (pg_cron et pg_net, migration 20261204120000_alertes_equipes.sql), avec
 // la clé « alerts_key » rangée dans app_secrets : personne d'autre ne peut la lancer. Quand aucun match n'est à suivre,
@@ -10,8 +11,13 @@
 // probalis/site/guard.js). Le direct : le relais /live/ev/ de notre site (ESPN). Chaque alerte ne part qu'une fois
 // (marques « al:… » dans app_secrets, effacées après 3 jours par la base). Le calcul est dans core.mjs (testé avec Node).
 //
+// Bouton « Couper ce match » d'une notification (Android, ordinateur) : le service worker du site envoie
+// { "action": "mute", "endpoint": adresse de l'abonnement du téléphone, "m": n° ESPN du match }. Sans clé : seule la
+// connaissance de l'adresse de l'abonnement (secrète, propre à ce téléphone) permet de couper, et seulement pour ce
+// téléphone et ce match (marque « al:mute:<match>:<abonnement> », effacée après 3 jours comme les autres).
+//
 // Essai sans rien envoyer : { "dry": true, "now": "2026-11-29T16:00:00Z" } renvoie les alertes qui partiraient.
-import { json, readJson, rest, same, SITE_URL } from "../_shared/http.ts";
+import { json, preflight, readJson, rest, same, SITE_URL } from "../_shared/http.ts";
 import { pushSubs } from "../_shared/notify.ts";
 import { events, follows, isPremium, message, nextCheck, pgArray, phase } from "./core.mjs";
 
@@ -46,15 +52,40 @@ const setNext = (at: number) =>
   rest("POST", "app_secrets?on_conflict=key", [{ key: "alerts_next", value: { at: new Date(at).toISOString() } }],
     "resolution=merge-duplicates").catch((e) => console.error("alerts_next", e));
 
+/** Bouton « Couper ce match » : plus aucune alerte de ce match sur ce téléphone. */
+async function mute(body: Record<string, unknown>): Promise<Response> {
+  const endpoint = String(body.endpoint ?? "");
+  const m = String(body.m ?? "");
+  if (!/^\d{5,12}$/.test(m) || !/^https:\/\/[^\s]{10,1000}$/.test(endpoint)) return json({ error: "bad" }, 400);
+  const sub = (await rest<{ id: number }[]>("GET", `push_subs?endpoint=eq.${encodeURIComponent(endpoint)}&select=id&limit=1`))[0];
+  if (!sub) return json({ ok: true, muted: false }); // abonnement inconnu : rien à faire (et rien à apprendre)
+  // Au plus 40 matchs coupés à la fois par téléphone (les marques s'effacent après 3 jours) : la base ne se remplit pas
+  const already = await rest<unknown[]>("GET", `app_secrets?key=like.${encodeURIComponent(`al:mute:*:${sub.id}`)}&select=key&limit=40`);
+  if (already.length >= 40) return json({ ok: true, muted: false });
+  await rest("POST", "app_secrets?on_conflict=key", [{ key: `al:mute:${m}:${sub.id}`, value: { at: new Date().toISOString() } }],
+    "resolution=ignore-duplicates");
+  return json({ ok: true, muted: true });
+}
+
 Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   if (req.method !== "POST") return json({ error: "method" }, 405);
+  const body = await readJson(req);
+  if (body.action === "mute") {
+    try {
+      return await mute(body);
+    } catch (e) {
+      console.error("mute", e);
+      return json({ error: "server" }, 500);
+    }
+  }
   try {
     if (!(await allowed(req))) return json({ error: "auth" }, 401);
   } catch (e) {
     console.error(e);
     return json({ error: "server" }, 500);
   }
-  const body = await readJson(req);
   const dry = body.dry === true;
   const now = dry && typeof body.now === "string" && !Number.isNaN(Date.parse(body.now)) ? Date.parse(body.now) : Date.now();
   try {
@@ -102,27 +133,41 @@ Deno.serve(async (req) => {
         found.map((x) => ({ key: x.key, value: { at } })), "resolution=ignore-duplicates,return=representation");
       fresh = new Set(rows.map((r) => r.key));
     }
+    const todo = found.filter((x) => fresh.has(x.key) && x.e.send);
+    if (!todo.length) return json({ ok: true, active: active.length, watched: watched.length, alerts: found.length, fresh: fresh.size, sent: 0 });
+
+    // Téléphones qui ont coupé un de ces matchs (bouton « Couper ce match »)
+    const matchIds = [...new Set(todo.map((x) => x.m.e.split("/")[1]).filter((id) => /^\d{5,12}$/.test(id ?? "")))];
+    const muted = new Set<string>();
+    const marks = await Promise.all(matchIds.map((id) =>
+      rest<{ key: string }[]>("GET", `app_secrets?key=like.${encodeURIComponent(`al:mute:${id}:*`)}&select=key&limit=20000`)));
+    for (const r of marks.flat()) muted.add(r.key);
 
     let sent = 0;
     const preview: unknown[] = [];
-    for (const x of found) {
-      if (!fresh.has(x.key) || !x.e.send) continue;
+    for (const x of todo) {
+      const id = x.m.e.split("/")[1] ?? "";
       const mine = fans.filter((f) => follows(f, x.m));
+      // Un envoi par groupe : Premium ou non, et l'équipe suivie (son logo dans la notification)
       for (const prem of [false, true]) {
-        const list = mine.filter((f) => isPremium(f, now) === prem).flatMap((f) => phones.get(f.id) ?? []);
-        if (!list.length) continue;
-        if (dry) {
-          preview.push({ key: x.key, premium: prem, phones: list.length, fr: message(x.m, x.e, "fr", prem) });
-          continue;
+        for (const side of ["h", "a"]) {
+          const group = mine.filter((f) => isPremium(f, now) === prem &&
+            ((f.favorite_teams || []).includes(x.m.h) ? "h" : "a") === side);
+          const list = group.flatMap((f) => phones.get(f.id) ?? []).filter((s) => !muted.has(`al:mute:${id}:${s.id}`));
+          if (!list.length) continue;
+          if (dry) {
+            preview.push({ key: x.key, premium: prem, side, phones: list.length, fr: message(x.m, x.e, "fr", prem, side) });
+            continue;
+          }
+          sent += await pushSubs(list, (l) => message(x.m, x.e, l, prem, side)).catch((e) => {
+            console.error("envoi", x.key, e);
+            return 0;
+          });
         }
-        sent += await pushSubs(list, (l) => message(x.m, x.e, l, prem)).catch((e) => {
-          console.error("envoi", x.key, e);
-          return 0;
-        });
       }
     }
     return json({ ok: true, active: active.length, watched: watched.length, alerts: found.length, fresh: fresh.size, sent,
-      ...(dry ? { preview } : {}) });
+      muted: muted.size, ...(dry ? { preview } : {}) });
   } catch (e) {
     console.error(e);
     return json({ error: "server" }, 500);

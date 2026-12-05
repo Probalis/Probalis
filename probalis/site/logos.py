@@ -24,6 +24,7 @@ from pathlib import Path
 from PIL import Image
 
 from ..football.data import CACHE, USER_AGENT
+from . import notif_icons
 
 DIR = CACHE / "logos"
 INDEX = DIR / "index.json"
@@ -32,6 +33,7 @@ SIZES = {"tiny": 64, "small": 128}
 RETRY_AFTER = 24 * 3600      # un logo qui n'a pas pu être téléchargé : nouvel essai le lendemain
 LIGHT_SHARE = 0.62           # part de pixels clairs au-delà de laquelle un logo est « blanc »
 VERSION = 1
+PUSH = "n1"                  # logos avec pastille des notifications : <nom>-n1-<type>.png (changer si le dessin change)
 
 
 def _fetch(url: str) -> bytes:
@@ -72,6 +74,7 @@ class Logos:
             self.overrides = {}
         self.used: set[str] = set()
         self.missing: set[str] = set()
+        self.push_used: set[str] = set()
 
     # --- Adresse source d'un logo (avec la table de remplacement) ---
     def team_url(self, name: str, badge: str | None) -> str | None:
@@ -141,6 +144,29 @@ class Logos:
     def light(self, url: str | None) -> bool:
         return bool(url and (self.index.get(url) or {}).get("light", 0) >= LIGHT_SHARE)
 
+    def push_base(self, url: str | None) -> str | None:
+        """Début de l'adresse des logos avec pastille d'une équipe, pour les notifications (« /logos/<nom>-n1 », suivi
+        de « -but.png », « -rouge.png »… : voir notif_icons.EVENTS). Faits une fois, à partir de notre copie 128 px du
+        logo, puis gardés dans data/cache/logos/. None si l'équipe n'a pas encore de logo chez nous."""
+        e = (self.index.get(url) or {}) if url else {}
+        name = e.get("f")
+        src = DIR / f"{name}-128.webp" if name else None
+        if not src or not src.exists():
+            return None
+        todo = [k for k in notif_icons.EVENTS if not (DIR / f"{name}-{PUSH}-{k}.png").exists()]
+        if todo:
+            try:
+                img = Image.open(src)
+                img.load()
+                for k in todo:  # PNG en 256 couleurs : même image, 4 fois plus léger (10 Ko au lieu de 40)
+                    notif_icons.crest(img, k, self.light(url)).quantize(
+                        colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE,
+                    ).save(DIR / f"{name}-{PUSH}-{k}.png", optimize=True)
+            except Exception:
+                return None
+        self.push_used.add(name)
+        return f"/logos/{name}-{PUSH}"
+
     def publish(self, public: Path) -> int:
         out = public / "logos"
         out.mkdir(parents=True, exist_ok=True)
@@ -151,4 +177,9 @@ class Logos:
                 if f.exists():
                     shutil.copy2(f, out / f.name)
                     n += 1
+        for name in sorted(self.push_used):  # logos avec pastille des notifications (pas comptés dans n)
+            for k in notif_icons.EVENTS:
+                f = DIR / f"{name}-{PUSH}-{k}.png"
+                if f.exists():
+                    shutil.copy2(f, out / f.name)
         return n

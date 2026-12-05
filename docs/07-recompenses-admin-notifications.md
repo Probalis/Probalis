@@ -21,7 +21,8 @@ programme Google (5 minutes), puis enregistrer quelques réglages secrets dans S
   avec le bouton « Activer la récompense », puis active son cadeau dans l'onglet Récompenses.
 - **Notifications** (à activer par chaque membre dans Mon compte) : les paris du jour sont prêts (une fois par
   jour au plus), un cadeau ou une récompense est arrivé, ton Premium est activé, et depuis le 04/12/2026 les
-  **alertes des équipes suivies** (partie 8).
+  **alertes des équipes suivies** (partie 8). Depuis le 05/12/2026 : rappel « Ton Premium se termine » 3 jours
+  avant puis le dernier jour, et des notifications dessinées, sans emoji (partie 8, « Présentation »).
 - **Hors connexion**, l'appli affiche un écran « Pas de connexion » au lieu de pages dépassées.
 - **Cartes de partage** : un lien Probalis collé dans WhatsApp montre une belle image (accueil ou invitation).
 
@@ -131,6 +132,42 @@ règle un pari du match, et le bilan des paris du match à la fin (sur le score 
 réglés plus tard). Réglage « Alertes de mes équipes » dans Mon compte (colonne `profiles.push_teams`, allumé par
 défaut). Toucher l'alerte ouvre la fiche du match (onglet « Match » pendant le match). Les alertes d'un même match
 se remplacent l'une l'autre au lieu de s'empiler. Seulement les matchs reliés à ESPN (23 compétitions sur 25).
+
+**Présentation (refaite le 05/12/2026, sur le modèle de Scouter, sans aucun emoji)**
+
+| Moment | Titre | Texte (exemple, Premium) |
+|---|---|---|
+| 1 h avant | Coup d'envoi dans 1 h | Arsenal – Manchester City · Premier League<br>Le plus sûr : Plus de 1,5 buts ? OUI · 72 % |
+| Coup d'envoi | C'est parti | Arsenal 0-0 Manchester City |
+| But | But pour Manchester City (ou « Égalisation pour… ») | Arsenal 0-1 Manchester City · Erling Haaland 34'<br>« Manchester City marque ? OUI » : déjà validé |
+| Carton rouge | Carton rouge pour Sunderland | Sunderland 0-0 Tottenham Hotspur · Thomas Meunier 12' |
+| Mi-temps (nouveau) | Mi-temps | Arsenal 1-1 Manchester City<br>Paris du match : 2 déjà validés, 1 encore en jeu |
+| Fin du match | Fin du match | Arsenal 2-2 Manchester City<br>Paris du match : 2 gagnés sur 2 · corners et cartons réglés plus tard |
+| Analyses du jour | Les analyses du jour sont prêtes | &lt;nombre&gt; matchs analysés aujourd'hui · À la une : &lt;grand match&gt; |
+| Fin du Premium (nouveau) | Ton Premium se termine dans 3 jours / Dernier jour de ton Premium | Il reste jusqu'au &lt;date&gt;. Prolonge-le depuis la page Premium. |
+| Cadeau | Un cadeau t'attend | Pass Premium 30 jours · touche pour l'activer. |
+
+En gratuit, la 2e ligne (paris) n'apparaît pas ; avant le match elle devient « L'analyse du match est prête. ».
+
+- **Icônes dessinées** (`probalis/site/notif_icons.py`) : une petite icône blanche pour la barre du téléphone
+  (horloge, sifflet, ballon, carton, pause, drapeau, barres, étoile, cadeau, coche) et une grande icône. Pour un
+  match, la grande icône est le **logo du club** avec une pastille en bas à droite (vert pour le coup d'envoi et
+  les buts, rouge pour le carton, gris pour la mi-temps, bleu nuit pour 1 h avant et la fin) : le club qui marque
+  ou prend le carton, sinon l'équipe suivie. Sans logo : un rond de couleur avec le dessin. Les icônes fixes se
+  refont avec `python brand/notifs.py` (fichiers `brand/png/badge-*.png` et `notif-*.png`, copiés dans `/icons/`) ;
+  les logos avec pastille sont faits pendant la construction (`/logos/<nom>-n1-<type>.png`).
+- **Bouton « Couper ce match »** (sauf à la fin du match) : le téléphone demande à la fonction `alerts` de ne plus
+  lui envoyer ce match (marque `al:mute:<match>:<abonnement>` dans `app_secrets`, effacée après 3 jours). L'équipe
+  reste suivie.
+- **Une seule notification par match** (remplacée à chaque nouvelle), qui ne reste en attente que le temps utile :
+  1 h avant le match, 15 min pendant, 6 h pour la fin ; urgence haute pendant le match.
+- **Selon le téléphone** : Android montre tout. iPhone (appli sur l'écran d'accueil) : titre et texte seulement,
+  avec l'icône de Probalis, sans logo ni bouton. Mac : bouton sous « Options ». Firefox : pas de bouton.
+- **Rappel de fin de Premium** : 3 jours avant puis le dernier jour, seulement si le membre a gardé « Rappel avant
+  la fin du Premium » (le même réglage que l'e-mail, colonne `email_reminders`). Il part avec la tâche « E-mails du
+  jour » (fonction `notify`) : tant que `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` manquent dans les secrets
+  GitHub (partie 5), ni ce rappel ni la notification du jour ne partent.
+- **Pas encore possible** : « coupon gagné / perdu » (les coupons ne sont pas encore enregistrés dans le compte).
 
 **Comment ça marche**
 

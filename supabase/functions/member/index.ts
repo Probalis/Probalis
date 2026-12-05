@@ -7,7 +7,7 @@
 //   push_sub    enregistre ce téléphone pour les notifications ; push_unsub l'enlève ; push_test en envoie une
 // Toutes les règles (une fois seulement, limites, compte de moins de 3 jours…) sont vérifiées dans la base.
 import { getUser, json, lang, preflight, readJson, rest } from "../_shared/http.ts";
-import { notifyPremiumOn, notifyRewards, pushUser, vapidKeys } from "../_shared/notify.ts";
+import { look, notifyPremiumOn, notifyRewards, pushUser, vapidKeys } from "../_shared/notify.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -111,8 +111,9 @@ Deno.serve(async (req) => {
     if (action === "push_test") {
       const sent = await pushUser(user.id, (l) => ({
         title: l === "fr" ? "Notifications activées" : "Notifications are on",
-        body: l === "fr" ? "Tu recevras ici tes récompenses et l'annonce des analyses du jour." : "You'll get your rewards and today's analyses here.",
-        url: `/${l}/compte.html`, tag: "test",
+        body: l === "fr" ? "Tu recevras ici les alertes de tes équipes, tes récompenses et l'annonce des analyses du jour."
+          : "You'll get your teams' alerts, your rewards and today's analyses here.",
+        url: `/${l}/compte.html`, tag: "test", ...look("ok"),
       }));
       return json({ ok: true, sent });
     }

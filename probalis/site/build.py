@@ -919,13 +919,20 @@ def _ticket_data(matches: list[dict], lang: str, now: datetime) -> dict:
             "tiers": {k: list(v) for k, v in picks.TIERS.items()}, "matches": out}
 
 
+def _push_logo(team: dict) -> str | None:
+    """Logos avec pastille d'une équipe, pour les notifications (« /logos/<nom>-n1 »), ou None."""
+    return LOGOS.push_base(LOGOS.team_url(team["name"], team.get("badge"))) if LOGOS is not None else None
+
+
 ALERTS_WINDOW = (4, 30)  # heures : des matchs commencés il y a 4 h au plus à ceux qui commencent dans 30 h
 
 
 def _alerts_data(matches: list[dict], refs: dict, now: datetime) -> dict:
     """Matchs reliés à ESPN, pour les alertes des équipes suivies (fonction « alerts » de Supabase, chaque minute :
     supabase/functions/alerts/core.mjs). Dans le dossier protégé, servi à cette seule fonction (guard.js) : le pari
-    le plus sûr et les paris du match sont Premium. Noms d'équipe tels que l'appli les affiche (« Suivre »)."""
+    le plus sûr et les paris du match sont Premium. Noms d'équipe tels que l'appli les affiche (« Suivre »). Pour les
+    notifications : nom de la compétition (lg) et logos des deux équipes avec la pastille de chaque type d'alerte
+    (hl, al : « /logos/<nom>-n1 », voir logos.push_base et notif_icons.py)."""
     out = []
     lo, hi = now - timedelta(hours=ALERTS_WINDOW[0]), now + timedelta(hours=ALERTS_WINDOW[1])
     for m in sorted(matches, key=lambda m: m["kickoff"]):
@@ -940,10 +947,18 @@ def _alerts_data(matches: list[dict], refs: dict, now: datetime) -> dict:
 
         top = ({lang: f"{label(chosen[0], lang)} · {i18n.pct(chosen[0]['p'], lang)}" for lang in i18n.LANGS}
                if chosen else None)
+        lg = BY_CODE[m["league"]]
         out.append({"s": m["slug"], "e": "/".join(refs[m["id"]][:2]), "k": m["kickoff"], "h": home, "a": away, "top": top,
+                    "lg": {"fr": lg.name_fr, "en": lg.name_en}, "hl": _push_logo(m["home"]), "al": _push_logo(m["away"]),
                     "pk": [[v["key"], v["line"], v["sel"], 1 if v["yes"] else 0, {lang: label(v, lang) for lang in i18n.LANGS}]
                            for v in chosen]})
     return {"built": now.isoformat(timespec="seconds"), "matches": out}
+
+
+def _alerts_url(cfg: dict) -> str:
+    """Adresse de la fonction « alerts » pour le bouton « Couper ce match » des notifications (vide en mode démo)."""
+    url = ((cfg.get("sb") or {}).get("url") or "").rstrip("/")
+    return f"{url}/functions/v1/alerts" if url.startswith("https://") else ""
 
 
 def _dump(path: Path, obj, gz: bool = False) -> None:
@@ -1450,7 +1465,8 @@ def build(data: dict) -> Path:
         lang="fr", t=i18n.UI["fr"], t_en=i18n.UI["en"], version=version), encoding="utf-8")
     fonts = sorted(f"/assets/fonts/{f.name}" for f in (HERE / "static" / "fonts").glob("*.woff2"))
     (PUBLIC / "sw.js").write_text((HERE / "sw.template.js").read_text(encoding="utf-8")
-                                  .replace("__VERSION__", version).replace("'__FONTS__'", json.dumps(fonts)[1:-1]),
+                                  .replace("__VERSION__", version).replace("'__FONTS__'", json.dumps(fonts)[1:-1])
+                                  .replace("__ALERTS__", _alerts_url(cfg)),
                                   encoding="utf-8")
     (PUBLIC / "manifest.webmanifest").write_text(json.dumps({
         "name": "Probalis", "short_name": "Probalis", "description": "La science du pari · The science of betting",
