@@ -34,6 +34,14 @@ SLUGS = {
     "P1": "por.1", "B1": "bel.1", "T1": "tur.1", "F2": "fra.2", "SP2": "esp.2", "E2": "eng.3", "E3": "eng.4",
     "EC": "eng.5", "SA": "ksa.1", "UCL": "uefa.champions", "UEL": "uefa.europa", "UECL": "uefa.europa.conf",
     "UWCL": "uefa.wchampions", "WSL": "eng.w.1", "WD1": "fra.w.1", "LIGAF": "esp.w.1",
+    # Ajoutés le 04/12/2026 (vérifiés le même jour)
+    "SC0": "sco.1", "G1": "gre.1", "D2": "ger.2", "I2": "ita.2", "BRA": "bra.1", "ARG": "arg.1", "USA": "usa.1",
+    "MEX": "mex.1", "USC": "uefa.super_cup", "FAC": "eng.fa", "EFL": "eng.league_cup", "CSH": "eng.charity",
+    "CDR": "esp.copa_del_rey", "SCE": "esp.super_cup", "CDF": "fra.coupe_de_france", "TDC": "fra.super_cup",
+    "CIT": "ita.coppa_italia", "SCI": "ita.super_cup", "DFB": "ger.dfb_pokal", "DFLS": "ger.super_cup",
+    "KNVB": "ned.cup", "TACA": "por.taca.portugal", "SCOC": "sco.tennents", "AFCCL": "afc.champions",
+    "CAFCL": "caf.champions", "CAFCC": "caf.confed", "LIB": "conmebol.libertadores",
+    "SUD": "conmebol.sudamericana",
 }
 WINDOW = (-3, 2)                     # jours reliés autour d'aujourd'hui (matchs passés affichés, matchs proches)
 KICKOFF_GAP = timedelta(hours=3)     # écart d'heure de coup d'envoi toléré (heure changée, données en retard)
@@ -243,6 +251,9 @@ def box(summary: dict) -> dict:
     comp = (((summary.get("header") or {}).get("competitions")) or [{}])[0]
     st = ((comp.get("status") or {}).get("type")) or {}
     out = {"st": st.get("state"), "sn": st.get("name")}
+    reg = _regulation(comp, out["sn"])
+    if reg:
+        out["reg"] = reg
     teams = {t.get("homeAway"): t for t in ((summary.get("boxscore") or {}).get("teams")) or []}
     if "home" not in teams or "away" not in teams:
         return out
@@ -258,6 +269,28 @@ def box(summary: dict) -> dict:
         side_of = {str((t.get("team") or {}).get("id")): side for side, t in teams.items()}
         sy = _second_yellows(summary, side_of)
         out["cards"] = [int(y + (r or 0)) + 2 * sy[side] for y, r, side in zip(yellow, red, ("home", "away"))]
+    return out
+
+
+def _regulation(comp: dict, status_name: str | None) -> list[int] | None:
+    """Score à 90 minutes : buts des deux premières périodes (« linescores ») ; pour un match fini normalement,
+    le score final. Exemple : Mirandés 5-4 Leganés après prolongation (02/12/2026), 4-4 à 90 minutes."""
+    sides = {c.get("homeAway"): c for c in comp.get("competitors") or []}
+    if "home" not in sides or "away" not in sides:
+        return None
+    out = []
+    for side in ("home", "away"):
+        c = sides[side]
+        lines = c.get("linescores") or []
+        try:
+            if len(lines) >= 2:
+                out.append(sum(int(float(x.get("displayValue", x.get("value")))) for x in lines[:2]))
+            elif status_name in NORMAL_END:
+                out.append(int(c.get("score")))
+            else:
+                return None
+        except (TypeError, ValueError):
+            return None
     return out
 
 
@@ -288,6 +321,14 @@ def counts(ref: list) -> dict | None:
         return None
     st = {k: b[k] for k in ("corners", "cards") if k in b}
     return st or None
+
+
+def regulation(ref: list) -> list[int] | None:
+    """Score à 90 minutes d'un match fini chez ESPN (prolongation et tirs au but exclus), ou None."""
+    b = event_box(ref[0], ref[1]) if ref and len(ref) >= 2 else None
+    if not b or b.get("st") != "post":
+        return None
+    return b.get("reg")
 
 
 def finished_badly(ref: list) -> bool:

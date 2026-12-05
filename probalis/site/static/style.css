@@ -456,6 +456,12 @@ html:not(.js) .panel + .panel { margin-top: 18px; }
 .vd-counts { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 10px 12px; border-radius: 14px;
   background: var(--bg); font-size: 12.5px; font-weight: 700; color: var(--ink); }
 .vd-counts svg { flex: none; color: var(--green-ink); }
+/* Match retour : score de l'aller, ce qu'il faut, chances de qualification à la 90e */
+.tie-first { margin: 8px 0 0; font-size: 15px; font-weight: 800; color: var(--ink); }
+.tie-q-h { margin: 14px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); }
+.pcts.tie-q { margin-top: 8px; color: var(--ink-2); }
+.pcts.tie-q b { color: var(--ink); }
+.pcts.tie-q > span.fav b { color: var(--green-ink); }
 /* Le mot de Probalis : meilleur angle, risque principal, à éviter */
 .mot { list-style: none; display: grid; gap: 8px; margin: 10px 0 0; padding: 0; }
 .mot-i { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--box); }
@@ -1569,7 +1575,7 @@ html.signed .sb-anon { display: none; }
   .vds { margin-top: 0; }
   /* Résumé de la fiche : « Le mot » et les paris du match en haut, puis la lecture à gauche et les chiffres à droite */
   #p-resume { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px 18px; align-items: start; }
-  #p-resume > .mot-card, #p-resume > .vcard { grid-column: 1 / -1; }
+  #p-resume > .mot-card, #p-resume > .vcard, #p-resume > .tie-card { grid-column: 1 / -1; }
   #p-resume > .rs-main { grid-column: 1; gap: 14px; }
   #p-resume > .rs-side { grid-column: 2; gap: 14px; }
 }

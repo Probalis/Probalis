@@ -158,10 +158,47 @@ def load_extra(code: str) -> list[MatchRow]:
 
 
 def load_upcoming_odds() -> list[MatchRow]:
-    """Matchs à venir avec cotes (fichier mis à jour le vendredi et le mardi)."""
+    """Matchs à venir avec cotes (fichier mis à jour le vendredi et le mardi), plus ceux des championnats des
+    fichiers « new » (Brésil, Argentine, MLS, Liga MX : cote 1-N-2 seulement)."""
     path = CACHE / "fixtures.csv"
     try:
         download(FIXTURES_URL, path, FRESH_HOURS)
+        rows = parse_csv(path.read_bytes())
+    except Exception:
+        rows = []
+    return rows + load_extra_upcoming_odds()
+
+
+# Championnats des fichiers « new » suivis par l'appli : (pays, championnat) du fichier -> notre code
+EXTRA_FIXTURES_URL = "https://www.football-data.co.uk/new_league_fixtures.csv"
+EXTRA_LEAGUES = {("Brazil", "Serie A"): "BRA", ("Argentina", "Liga Profesional"): "ARG", ("USA", "MLS"): "USA",
+                 ("Mexico", "Liga MX"): "MEX"}
+
+
+def parse_extra_fixtures(raw: bytes) -> list[MatchRow]:
+    """Matchs à venir des fichiers « new » avec leurs cotes 1-N-2 (colonnes MaxH, AvgH… comme fixtures.csv)."""
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("latin-1")
+    rows: list[MatchRow] = []
+    for r in csv.DictReader(io.StringIO(text)):
+        r = {(k or "").strip().lstrip("﻿"): v for k, v in r.items()}
+        code = EXTRA_LEAGUES.get(((r.get("Country") or "").strip(), (r.get("League") or "").strip()))
+        d = _parse_date(r.get("Date") or "")
+        home, away = (r.get("Home") or "").strip(), (r.get("Away") or "").strip()
+        if not code or not d or not home or not away:
+            continue
+        odds = {k: v for k in ("MaxH", "MaxD", "MaxA", "AvgH", "AvgD", "AvgA")
+                if (v := _num(r.get(k))) is not None and v > 1.0}
+        rows.append(MatchRow(league=code, date=d, home=home, away=away, odds=odds))
+    return rows
+
+
+def load_extra_upcoming_odds() -> list[MatchRow]:
+    path = CACHE / "new_league_fixtures.csv"
+    try:
+        download(EXTRA_FIXTURES_URL, path, FRESH_HOURS)
     except Exception:
         return []
-    return parse_csv(path.read_bytes())
+    return parse_extra_fixtures(path.read_bytes())

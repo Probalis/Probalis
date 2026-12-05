@@ -16,11 +16,14 @@ assert.equal(route('/live/sb/eng.1/20261122.json').url,
   'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard?dates=20261122');
 assert.equal(route('/live/ev/uefa.champions/401915380.json').url,
   'https://site.api.espn.com/apis/site/v2/sports/soccer/uefa.champions/summary?event=401915380');
-for (const bad of ['/live/sb/usa.1/20261122.json', '/live/ev/eng.1/12ab.json', '/live/sb/eng.1/2026112.json',
+for (const bad of ['/live/sb/chn.1/20261122.json', '/live/ev/eng.1/12ab.json', '/live/sb/eng.1/2026112.json',
   '/live/ev/eng.1/401915380', '/live/ev/../401915380.json', '/live/xx/eng.1/20261122.json', '/lk/fr/free.json']) {
   assert.equal(route(bad), null, bad);
 }
-assert.equal(SLUGS.length, 23);
+assert.equal(SLUGS.length, 51);
+// Noms ESPN avec tiret bas (coupes nationales) acceptés
+assert.equal(route('/live/sb/esp.copa_del_rey/20261216.json').url,
+  'https://site.api.espn.com/apis/site/v2/sports/soccer/esp.copa_del_rey/scoreboard?dates=20261216');
 
 // 2. Garde : 30 s pendant le match, 1 h une fois fini, 2 min sinon
 assert.equal(ttl(['post', 'in']), 30);
@@ -94,7 +97,7 @@ assert.equal(calls, 1, 'deuxième demande servie par la garde');
 assert.equal(seenUA, 'Probalis/0.1');
 res = await onRequest(req('/live/sb/eng.1/20261122.json'));
 assert.equal(Object.keys((await res.json()).ev).length, 2);
-assert.equal((await onRequest(req('/live/sb/usa.1/20261122.json'))).status, 404);
+assert.equal((await onRequest(req('/live/sb/chn.1/20261122.json'))).status, 404);
 assert.equal((await onRequest(req('/live/ev/eng.1/401878999.json', 'POST'))).status, 405);
 globalThis.fetch = async () => { throw new Error('panne'); };
 assert.equal((await onRequest(req('/live/ev/eng.1/1234567.json'))).status, 502);

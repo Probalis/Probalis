@@ -90,15 +90,17 @@ def category(lg) -> str:
 
 
 def league_sections() -> list[tuple[str, list]]:
-    """Les plus suivis (5 premiers championnats), coupes d'Europe, autres championnats, divisions inférieures,
-    féminin."""
+    """Les plus suivis (5 premiers championnats), coupes d'Europe, coupes nationales, autres championnats, coupes
+    des autres continents, divisions inférieures, féminin."""
     domestic = [lg for lg in LEAGUES if category(lg) == "domestic" and getattr(lg, "tier", 1) == 1]
     lower = [lg for lg in LEAGUES if category(lg) == "domestic" and getattr(lg, "tier", 1) != 1]
     europe = [lg for lg in LEAGUES if category(lg) == "europe"]
+    national = [lg for lg in LEAGUES if category(lg) == "national"]
+    continental = [lg for lg in LEAGUES if category(lg) == "continental"]
     women = [lg for lg in LEAGUES if category(lg) == "women"]
-    other = [lg for lg in LEAGUES if category(lg) not in ("domestic", "europe", "women")]
-    return [("popular", domestic[:5]), ("europe", europe), ("others", domestic[5:] + other), ("lower", lower),
-            ("women", women)]
+    other = [lg for lg in LEAGUES if category(lg) not in ("domestic", "europe", "national", "continental", "women")]
+    return [("popular", domestic[:5]), ("europe", europe), ("national", national), ("others", domestic[5:] + other),
+            ("continental", continental), ("lower", lower), ("women", women)]
 
 
 def _section_of() -> dict[str, str]:
@@ -269,7 +271,7 @@ def _verdicts_view(m: dict, lang: str, live: tuple | None = None) -> dict:
                                              ch=i18n.num(counts["cards"][0], lang, 1),
                                              ca=i18n.num(counts["cards"][1], lang, 1))
     lg = BY_CODE.get(m["league"])
-    none_txt = t["counts_none_cup" if lg and lg.category == "europe" else "counts_none"]
+    none_txt = t["counts_none_cup" if lg and lg.category in ("europe", "national") else "counts_none"]
     xg = m.get("xg")
     return {"rows": rows, "top": top, "counts_txt": counts_txt, "partial": bool(counts.get("partial")),
             "no_counts": not counts, "none_txt": none_txt, "picks_proof": _picks_proof(lang),
@@ -354,12 +356,27 @@ def _compare(m: dict, lang: str, best: int) -> dict:
     return {"groups": groups, "items": items, "default": f"1x2|None|{'1X2'[best]}", "source": m["source"]}
 
 
+# Numérotation des tours de coupe chez TheSportsDB -> libellé (8es de finale, quarts…)
+_KO_ROUNDS = {"200": "final", "150": "sf", "125": "qf", "16": "r16", "32": "r32", "64": "r64"}
+
+
 def _round_txt(m: dict, lang: str) -> str | None:
     r = str(m.get("round") or "")
+    t = i18n.UI[lang]
+    lg = BY_CODE.get(m.get("league", ""))
+    cup = bool(lg and lg.cup)
     if r == "200":  # TheSportsDB : 200 = finale des coupes
-        return i18n.UI[lang]["final"]
+        return t["final"]
+    if cup and r in _KO_ROUNDS:
+        if r == "32" and lg.category == "europe":
+            return t["playoff"]   # Ligue des champions : barrages (16 clubs) avant les 8es
+        return t[_KO_ROUNDS[r]]
+    if cup and r == "400" and lg.category in ("national", "continental"):
+        return t["prelim"]    # TheSportsDB : 400 = tour préliminaire (Coppa Italia, Carabao Cup…)
+    if cup and lg.category == "national":
+        return t["cup_round"].format(n=int(r)) if r.isdigit() and 0 < int(r) <= 10 else None
     if r.isdigit() and 0 < int(r) <= 50:
-        return i18n.UI[lang]["round"].format(n=int(r))
+        return t["round"].format(n=int(r))
     return None
 
 
@@ -407,9 +424,36 @@ def _match_view(m: dict, lang: str, info: dict, sections: dict, live: dict | Non
         "key_markets": _key_markets(m, lang), "compare": _compare(m, lang, best),
         "vd": _verdicts_view(m, lang, (live or {}).get(m["id"])),
         "mot": _mot_view(m, lang),
+        "tie": _tie_view(m, lang),
         "why": explain.render(m.get("factors"), lang, m["home"]["name"], m["away"]["name"]),
         "form": _form_view(m, lang),
     }
+
+
+def _tie_view(m: dict, lang: str) -> dict | None:
+    """Match retour : score de l'aller, ce qu'il faut à chaque club, chances de qualification à la 90e."""
+    leg = m.get("leg1")
+    if not leg:
+        return None
+    t = i18n.UI[lang]
+    h, a = m["home"]["name"], m["away"]["name"]
+    sa, sh = leg["sc"]            # à l'aller, l'équipe à l'extérieur ce soir recevait
+    ko = datetime.fromisoformat(m["kickoff"])
+    first = t["tie_first"].format(date=_date_short(leg["date"], lang, ko.year), a=a, sa=sa, sh=sh, h=h)
+    d = sa - sh                   # avance de l'équipe à l'extérieur ce soir
+    if d == 0:
+        need = t["tie_level"]
+    else:
+        lead, other = (a, h) if d > 0 else (h, a)
+        n = abs(d)
+        need = t["tie_need"].format(lead=lead, other=other, n=_plural(n, t["goal_word"], lang),
+                                    n1=_plural(n + 1, t["goal_word"], lang))
+    q = leg["q"]
+    best = q.index(max(q))
+    return {"first": first, "need": need,
+            "q": [(i18n.pct(q[0], lang), t["tie_q_team"].format(team=h), best == 0),
+                  (i18n.pct(q[1], lang), t["tie_q_x"], best == 1),
+                  (i18n.pct(q[2], lang), t["tie_q_team"].format(team=a), best == 2)]}
 
 
 def _date_short(iso: str, lang: str, ref_year: int) -> str:

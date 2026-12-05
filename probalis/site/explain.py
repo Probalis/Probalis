@@ -86,6 +86,18 @@ def render(factors: list[dict], lang: str, home: str, away: str) -> list[dict]:
                 text = (f"Bookmakers' odds rate {team} {'higher' if d >= 0 else 'lower'} than our statistics: "
                         f"{_goal(d, lang)}")
             tone = "mid"
+        elif k == "lowdiv":
+            text = (f"{team} joue dans une division que nous ne suivons pas : son niveau est estimé d'après les "
+                    f"clubs de ce niveau dans cette coupe, analyse à prendre avec beaucoup de prudence" if fr
+                    else f"{team} play in a division we do not follow: their level is estimated from clubs of that "
+                    f"level in this cup, treat this analysis with great caution")
+            tone = "neg"
+        elif k == "fragile":
+            text = ("Aucun championnat de ce continent n'est suivi : les clubs ne sont situés que par leurs matchs "
+                    "de cette coupe, estimation fragile" if fr
+                    else "No league of this continent is followed: clubs are placed only by their games in this cup, "
+                    "a fragile estimate")
+            tone = "neg"
         elif k == "data":
             if f.get("conf") == "low":
                 text = ("Peu de matchs récents sur ces équipes : analyse à prendre avec beaucoup de prudence" if fr

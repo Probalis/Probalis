@@ -30,7 +30,7 @@ def test_relais_du_direct():
 def test_same_leagues_in_python_and_in_the_relay():
     js = (ROOT / "probalis" / "site" / "live.mjs").read_text(encoding="utf-8")
     block = re.search(r"export const SLUGS = \[(.*?)\];", js, re.S).group(1)
-    assert sorted(re.findall(r"'([a-z0-9.]+)'", block)) == sorted(espn.SLUGS.values())
+    assert sorted(re.findall(r"'([a-z0-9._]+)'", block)) == sorted(espn.SLUGS.values())
 
 
 # --- Corners et cartons d'un vrai match (Hull City 2-0 Brighton, 22/11/2026) ----------------------------------

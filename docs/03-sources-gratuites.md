@@ -23,7 +23,18 @@
 | Ligue des champions féminine, WSL, Frauen-Bundesliga, Arkema Première Ligue, Liga F, Serie A féminine | **TheSportsDB** : résultats journée par journée sur 2 saisons. | Même modèle relié : un groupe par championnat, la Ligue des champions féminine relie les championnats entre eux. |
 
 - **Cotes : The Odds API** (code prêt et clé posée le 22/11/2026 ; en ligne après le commit du code). football-data.co.uk ne couvre que les championnats nationaux masculins. Avec la clé `PROBALIS_ODDS_API_KEY`, la Ligue des champions, la Ligue Europa, la Ligue Conférence, la Ligue des champions féminine, la Frauen-Bundesliga et la Ligue saoudienne sont **calées sur les cotes** (moyenne d'au moins deux bookmakers, marge retirée, même calage que les grands championnats ; étiquette « Calé sur les cotes »). La WSL et les autres championnats féminins ne sont pas proposés : ils restent au modèle seul (« Modèle statistique seul », confiance plafonnée à « moyenne »), comme tout match sans cotes.
-- **Quota gratuit gardé (500 crédits par mois) :** une compétition n'est redemandée que si elle a un match dans les 3 jours, au plus toutes les 12 h (24 h si le match est à plus d'un jour) ; budget par compétition (UCL 90, UEL 80, UECL 80, UWCL 40, Frauen-Bundesliga 60, Ligue saoudienne 80 crédits, soit 430) ; plus aucun appel sous 40 crédits restants ; cotes gardées 30 h au plus. Une semaine de Ligue des champions coûte environ 14 crédits.
+- **Quota gratuit gardé (500 crédits par mois) :** une compétition n'est redemandée que si elle a un match dans les 3 jours, au plus toutes les 12 h (24 h si le match est à plus d'un jour) ; budget par compétition (depuis le 4/12/2026 : UCL 60, UEL 50, UECL 50, UWCL 40, Frauen-Bundesliga 60, Ligue saoudienne 80, FA Cup 15, Carabao Cup 10, Coupe du Roi 15, Coupe de France 15, Coupe d'Italie 10, DFB-Pokal 10, Libertadores 8, Sudamericana 7 crédits, soit toujours 430) ; plus aucun appel sous 40 crédits restants ; cotes gardées 30 h au plus. Une semaine de Ligue des champions coûte environ 14 crédits.
+### Coupes nationales, autres continents, nouveaux championnats (ajoutés le 4/12/2026, testé)
+
+| Compétition | Calendrier et résultats | Cotes | Comment on calcule les chances |
+|---|---|---|---|
+| Écosse, Grèce, 2. Bundesliga, Serie B | football-data.co.uk (fichiers habituels : tirs, corners, cartons, cotes) | Oui | Moteur complet, comme les autres championnats. |
+| Brésil, Argentine, MLS, Liga MX | football-data.co.uk, fichiers « new » (buts et cote 1-N-2) + `new_league_fixtures.csv` | 1-N-2 seulement | Calé sur la cote 1-N-2 ; total de buts rapproché de la moyenne du championnat. |
+| FA Cup, Carabao Cup, Coupe du Roi, Coupe de France, Coupe d'Italie, DFB-Pokal, Coupe des Pays-Bas, Coupe du Portugal, Coupe d'Écosse, 5 supercoupes | TheSportsDB (tour par tour, 3 saisons) ; score à 90 minutes chez ESPN | The Odds API pour les 6 premières | Un modèle par pays : toutes les divisions suivies du pays + ses coupes. Club d'une division non suivie : force moyenne des clubs « hors divisions suivies » du pays, confiance « faible ». |
+| Libertadores, Sudamericana, Ligue des champions de l'AFC, de la CAF, Coupe de la Confédération | TheSportsDB | The Odds API pour les deux premières | Un modèle par continent, relié par les championnats suivis (Brésil, Argentine ; Ligue saoudienne, Japon, Chine). Afrique : aucun championnat suivi, confiance « faible ». |
+
+- **Écartés :** Coupe de la Ligue française (supprimée), coupes de Turquie et de Belgique (absentes d'ESPN), Coupe du monde des clubs et Coupe intercontinentale (trop peu de matchs), championnats d'Égypte, du Maroc et du Cameroun (pas de source gratuite fiable).
+
 - **Conditions de The Odds API (lues le 22/11/2026) :** affichage et calculs dérivés permis, y compris sur un site payant ; revente des cotes brutes interdite. La source est citée sur la page du match et en bas des pages.
 - **Sportradar (regardé le 22/11/2026) :** essai gratuit de 30 jours (1 000 requêtes, 1 par seconde, un produit),
   mais réservé à un test interne : interdit de publier ou d'afficher les données. Ensuite, contrat payant sans prix
@@ -73,6 +84,16 @@
     matchs, corners et cartons des matchs finis) et le relais `/live/` (`probalis/site/live.mjs`, direct des téléphones).
     Nom envoyé : `Probalis/0.1` (ESPN refuse « Mozilla … Bot ») ; au plus une demande toutes les 0,6 s. Détails dans le
     cahier des charges (5.2, 5.6, 5.8).
+    **Élargi le 4/12/2026** (coupes et nouveaux championnats) : 51 de nos 53 compétitions. Ajouts vérifiés : `sco.1`, `gre.1`,
+    `ger.2`, `ita.2`, `bra.1`, `arg.1`, `usa.1`, `mex.1`, `uefa.super_cup`, `eng.fa`, `eng.league_cup`, `eng.charity`,
+    `esp.copa_del_rey`, `esp.super_cup`, `fra.coupe_de_france`, `fra.super_cup`, `ita.coppa_italia`, `ita.super_cup`,
+    `ger.dfb_pokal`, `ger.super_cup`, `ned.cup`, `por.taca.portugal`, `sco.tennents`, `afc.champions`, `caf.champions`,
+    `caf.confed`, `conmebol.libertadores`, `conmebol.sudamericana`. Pour les coupes, ESPN donne aussi le score de chaque
+    mi-temps (`linescores`) : on en tire le score à la fin du temps réglementaire, qui sert à régler les paris (une
+    prolongation ne compte pas). Pas trouvées : coupes de Turquie et de Belgique (écartées).
+    **Depuis le 5/12/2026**, ESPN sert aussi de seconde source de **calendrier** pour les premiers tours des coupes
+    nationales, que TheSportsDB gratuit coupe à 50 matchs par tour (`coupes.espn_missing`) : 18 matchs du 2e tour de
+    FA Cup trouvés au lieu de 1.
   - **Understat** pour les vrais xG des 5 grands championnats (historique depuis 2014) : à tester, et à garder seulement si
     le moteur s'améliore sur une saison jamais vue.
   - **TheSportsDB payant** en secours : 9 $ par mois (20 $ pour une petite entreprise), direct toutes les 2 minutes,

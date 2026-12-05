@@ -12,10 +12,15 @@
 export const SLUGS = [
   'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'eng.2', 'ned.1', 'por.1', 'bel.1', 'tur.1', 'fra.2', 'esp.2',
   'eng.3', 'eng.4', 'eng.5', 'ksa.1', 'uefa.champions', 'uefa.europa', 'uefa.europa.conf', 'uefa.wchampions',
-  'eng.w.1', 'fra.w.1', 'esp.w.1'
+  'eng.w.1', 'fra.w.1', 'esp.w.1',
+  // Ajoutés le 04/12/2026 : championnats, coupes nationales et coupes des autres continents
+  'sco.1', 'gre.1', 'ger.2', 'ita.2', 'bra.1', 'arg.1', 'usa.1', 'mex.1', 'uefa.super_cup', 'eng.fa',
+  'eng.league_cup', 'eng.charity', 'esp.copa_del_rey', 'esp.super_cup', 'fra.coupe_de_france', 'fra.super_cup',
+  'ita.coppa_italia', 'ita.super_cup', 'ger.dfb_pokal', 'ger.super_cup', 'ned.cup', 'por.taca.portugal',
+  'sco.tennents', 'afc.champions', 'caf.champions', 'caf.confed', 'conmebol.libertadores', 'conmebol.sudamericana'
 ];
 const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
-const PATH = /^\/live\/(sb|ev)\/([a-z0-9.]{3,24})\/(\d{5,12})\.json$/;
+const PATH = /^\/live\/(sb|ev)\/([a-z0-9._]{3,24})\/(\d{5,12})\.json$/;
 // Nom simple et honnête : ESPN refuse les noms « Mozilla … Bot », pas celui-ci.
 const UA = 'Probalis/0.1';
 

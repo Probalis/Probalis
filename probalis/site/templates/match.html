@@ -73,6 +73,13 @@
 </nav>
 
 <section class="panel" id="p-resume" aria-label="{{ t.summary }}">
+  {% if m.tie %}<section class="card tie-card" aria-labelledby="tie-title">
+    <div class="card-head"><h2 id="tie-title">{{ t.tie_title }}</h2></div>
+    <p class="tie-first">{{ m.tie.first }}</p>
+    <p class="vd-lead">{{ m.tie.need }}</p>
+    <h3 class="tie-q-h">{{ t.tie_q_title }}</h3>
+    <div class="pcts tie-q">{% call lk(m=m.slug, own=true) %}{% for p, l, fav in m.tie.q %}{% if lk.pub %}<span><b class="lkd" aria-hidden="true">00 %</b>{{ l }}</span>{% else %}<span{% if fav %} class="fav"{% endif %}><b>{{ p }}</b>{{ l }}</span>{% endif %}{% endfor %}{% endcall %}</div>
+  </section>{% endif %}
   {% if m.mot %}<section class="card locked mot-card" aria-labelledby="mot-title">
     <div class="card-head"><h2 id="mot-title">{{ t.mot_title }}</h2>{{ lock_pill(t, root) }}</div>
     <p class="vd-lead">{{ t.mot_lead }}</p>

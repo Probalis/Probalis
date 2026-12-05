@@ -5,10 +5,14 @@ Les clés finissant par « _html » contiennent un peu de HTML écrit ici (jamai
 """
 from __future__ import annotations
 
+from ..football.leagues import LEAGUES
+
+N = len(LEAGUES)  # compétitions suivies (53 le 04/12/2026)
+
 SITE = {
     "fr": {
         "title": "Probalis · La vraie chance de chaque pari de foot",
-        "description": "Probalis calcule la vraie chance de chaque pari de football sur 25 compétitions et te la dit en mots simples, "
+        "description": f"Probalis calcule la vraie chance de chaque pari de football sur {N} compétitions et te la dit en mots simples, "
                        "pour la comparer à la cote de ton bookmaker. Gratuit, sans promesse de gain.",
         "og_locale": "fr_FR",
         "skip": "Aller au contenu",
@@ -21,7 +25,7 @@ SITE = {
 
         "hero_kicker": "La science du pari",
         "hero_h1_html": "«&nbsp;8&nbsp;fois sur&nbsp;10&nbsp;», <span>vraiment</span> 8&nbsp;fois sur&nbsp;10.",
-        "hero_lead": "Probalis calcule la vraie chance de chaque pari de foot, sur 25 compétitions, et te la dit en mots simples. "
+        "hero_lead": f"Probalis calcule la vraie chance de chaque pari de foot, sur {N} compétitions, et te la dit en mots simples. "
                      "Tu la compares à la cote de ton bookmaker avant de remplir ton coupon.",
         "hero_cta": "Accéder à l'application",
         "hero_cta2": "Voir les paris du jour",
@@ -71,6 +75,7 @@ SITE = {
                   "64 % »), le plus sûr mis en avant, et les raisons chiffrées du calcul. Plus de 90 paris par match, corners et cartons compris quand les chiffres existent, chacun avec "
                   "sa chance en mots simples et sa cote juste, un onglet « Cotes » pour savoir si la cote de ton bookmaker est un "
                   "bon prix. Et pour tout le monde : la forme des deux équipes, comparées en barres, et leurs derniers face-à-face. "
+                  "En coupe, pour un match retour : le score de l'aller et ce qu'il faut à chaque équipe pour se qualifier. "
                   "Touche « Suivre » sous une équipe : ses matchs passent en haut de la liste, sur tous tes appareils, et "
                   "Probalis te prévient (1 h avant le match, buts, cartons rouges, fin du match) si les notifications sont activées."},
             {"tab": "Onglet Matchs · Match", "shot": "live",
@@ -129,10 +134,13 @@ SITE = {
                             "nourriture ou de l'école. <b>Interdit aux moins de 18 ans.</b>",
         "responsible_link": "Jeu responsable",
 
-        "comp_h2": "25 compétitions suivies.",
-        "comp_lead": "Les grands championnats et leurs divisions inférieures, la Ligue saoudienne, les coupes d'Europe et le "
-                     "football féminin. Les paris du jour gardent seulement les matchs les plus fiables : le football féminin a "
-                     "son analyse, mais n'entre pas dans les listes.",
+        "comp_h2": f"{N} compétitions suivies.",
+        "comp_lead": "Les grands championnats et leurs divisions inférieures, l'Écosse, la Grèce, le Brésil, l'Argentine, la MLS, "
+                     "la Liga MX et la Ligue saoudienne, les coupes d'Europe, les coupes nationales (FA Cup, Coupe du Roi, Coupe "
+                     "de France, Coupe d'Italie, DFB-Pokal…), les Ligues des champions d'Asie et d'Afrique, la Copa Libertadores "
+                     "et le football féminin. Les paris du jour gardent seulement les matchs les plus fiables : le football "
+                     "féminin, les coupes africaines et les matchs de coupe face à un club amateur ont leur analyse, mais "
+                     "n'entrent pas dans les listes.",
 
         "price_h2": "Gratuit pour commencer. Premium pour tout voir.",
         "price_cur_label": "Monnaie",
@@ -187,7 +195,7 @@ SITE = {
         "faq_h2": "Questions fréquentes",
         # Sources citées dans la FAQ ; The Odds API seulement quand ses cotes sont vraiment utilisées.
         "data_src": "football-data.co.uk, de TheSportsDB et d'ESPN (match en direct, corners et cartons)",
-        "data_src_api": "football-data.co.uk, de TheSportsDB, de The Odds API (cotes des coupes d'Europe) et d'ESPN (match en direct, "
+        "data_src_api": "football-data.co.uk, de TheSportsDB, de The Odds API (cotes des coupes) et d'ESPN (match en direct, "
                         "corners et cartons)",
         "faq": [
             ("Probalis est-il un bookmaker ?",
@@ -255,7 +263,7 @@ SITE = {
     },
     "en": {
         "title": "Probalis · The real chance of every football bet",
-        "description": "Probalis works out the real chance of every football bet across 25 competitions and says it in plain words, "
+        "description": f"Probalis works out the real chance of every football bet across {N} competitions and says it in plain words, "
                        "so you can compare it with your bookmaker's odds. Free, with no promise of winnings.",
         "og_locale": "en_GB",
         "skip": "Skip to content",
@@ -268,7 +276,7 @@ SITE = {
 
         "hero_kicker": "The science of betting",
         "hero_h1_html": "“8 in 10” that <span>really</span> means 8&nbsp;in&nbsp;10.",
-        "hero_lead": "Probalis works out the real chance of every football bet, across 25 competitions, and says it in plain words. "
+        "hero_lead": f"Probalis works out the real chance of every football bet, across {N} competitions, and says it in plain words. "
                      "Compare it with your bookmaker's odds before you fill in your slip.",
         "hero_cta": "Get the app",
         "hero_cta2": "See today's bets",
@@ -318,6 +326,7 @@ SITE = {
                   "the most reliable one up front, and the reasons behind the numbers. More than 90 bets per match, corners and cards included when the figures exist, each with its "
                   "chance in plain words and its fair odds, plus an “Odds” tab to see if your bookmaker's price is a good one. "
                   "And for everyone: both teams' form, compared in bars, and their latest head-to-heads. "
+                  "In cups, for a second leg: the first-leg score and what each team needs to go through. "
                   "Tap “Follow” under a team: its matches go to the top of the list, on all your devices, and Probalis "
                   "alerts you (1 hour before the match, goals, red cards, full time) if notifications are on."},
             {"tab": "Matches tab · Match", "shot": "live",
@@ -375,9 +384,12 @@ SITE = {
                             "<b>Over 18s only.</b>",
         "responsible_link": "Responsible gambling",
 
-        "comp_h2": "25 competitions covered.",
-        "comp_lead": "The big leagues and their lower divisions, the Saudi Pro League, the European cups and women's football. "
-                     "Today's bets only keep the most reliable matches: women's football gets its analysis but stays out of the lists.",
+        "comp_h2": f"{N} competitions covered.",
+        "comp_lead": "The big leagues and their lower divisions, Scotland, Greece, Brazil, Argentina, MLS, Liga MX and the Saudi "
+                     "Pro League, the European cups, the domestic cups (FA Cup, Copa del Rey, Coupe de France, Coppa Italia, "
+                     "DFB-Pokal…), the Asian and African Champions Leagues, the Copa Libertadores and women's football. Today's "
+                     "bets only keep the most reliable matches: women's football, the African cups and cup ties against an "
+                     "amateur club get their analysis but stay out of the lists.",
 
         "price_h2": "Free to start. Premium to see everything.",
         "price_cur_label": "Currency",
@@ -431,7 +443,7 @@ SITE = {
 
         "faq_h2": "Frequently asked questions",
         "data_src": "football-data.co.uk, TheSportsDB and ESPN (live match, corners and cards)",
-        "data_src_api": "football-data.co.uk, TheSportsDB, The Odds API (European cup odds) and ESPN (live match, corners and "
+        "data_src_api": "football-data.co.uk, TheSportsDB, The Odds API (cup odds) and ESPN (live match, corners and "
                         "cards)",
         "faq": [
             ("Is Probalis a bookmaker?",

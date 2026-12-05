@@ -160,6 +160,29 @@ def market_rates(o1x2: list[float], o_ou25: list[float] | None, rho: float, p: E
     return implied_rates(p1x2, rho, p_over, start=start)
 
 
+# Championnats des Amériques (fichiers « new » : cote 1-N-2 seule, pas de cote plus/moins). Le total de buts déduit
+# de la seule cote 1-N-2 est trop sûr de lui : on le rapproche de la moyenne du championnat (70 % match, 30 %
+# moyenne). Part apprise sur la saison 2025, testée sur 2026 jamais vue (1 748 matchs) : plus/moins 2,5
+# 0,6733 -> 0,6705, plus/moins 1,5 et 3,5 et « les deux marquent » aussi meilleurs, 1-N-2 inchangé à 0,0005 près.
+EXTRA_GOALS_W = 0.7
+
+
+def shrunk_over(o1x2: list[float], rho: float, p: EngineParams, mean_total: float,
+                start: tuple[float, float], w: float = EXTRA_GOALS_W) -> list[float]:
+    """Cote « juste » (sans marge) du plus/moins 2,5 buts quand seul le 1-N-2 est coté : total de buts rapproché de
+    la moyenne du championnat. Sert de cible au calage sur les cotes (jamais affichée comme une cote)."""
+    import numpy as np
+
+    from ..core.scores import score_matrix
+    lam, mu = market_rates(o1x2, None, rho, p, start=start)
+    s = (w * (lam + mu) + (1 - w) * mean_total) / (lam + mu)
+    m = score_matrix(lam * s, mu * s, rho)
+    goals = np.add.outer(np.arange(m.shape[0]), np.arange(m.shape[1]))
+    over = float(m[goals > 2].sum() / m.sum())
+    over = min(max(over, 0.02), 0.98)
+    return [1 / over, 1 / (1 - over)]
+
+
 def mix(model: tuple[float, float], market: tuple[float, float], w_mkt: float) -> tuple[float, float]:
     return (math.exp(w_mkt * math.log(market[0]) + (1 - w_mkt) * math.log(model[0])),
             math.exp(w_mkt * math.log(market[1]) + (1 - w_mkt) * math.log(model[1])))

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Callable
+from typing import Callable, Iterable
 
 import numpy as np
 from scipy.optimize import minimize, minimize_scalar
@@ -146,6 +146,10 @@ class Game:
     kind: str = "dom"        # "dom" : championnat ; "cup" : coupe entre pays
     neutral: bool = False    # terrain neutre (finale)
     comp: str = ""           # code de la compétition (E0, UCL…), pour la forme affichée ; sans effet sur le calcul
+    # Fini après prolongation ou aux tirs au but : le score gardé (hg, ag) est celui de la fin du match, affiché
+    # tel quel dans la forme ; le calcul, lui, compte un nul à 90 minutes (min(hg, ag) partout, l'écart le plus
+    # probable : la prolongation n'ajoute en moyenne qu'un but environ).
+    extra_time: bool = False
 
 
 @dataclass
@@ -178,12 +182,17 @@ class LinkedModel:
 
 def fit_linked(games: list[Game], group_of: dict[str, str], ref_date: date, xi: float = DEFAULT_XI,
                ridge: float = DEFAULT_RIDGE, group_ridge: float = 0.5, max_days: int = DEFAULT_MAX_DAYS,
-               first_half_share: float = 0.45, include_ref_day: bool = False) -> LinkedModel:
+               first_half_share: float = 0.45, include_ref_day: bool = False,
+               extra_teams: Iterable[str] = ()) -> LinkedModel:
+    """extra_teams : équipes encore sans match joué (club amateur à son premier tour de coupe…). Elles reçoivent
+    la force moyenne de leur groupe (écart propre nul), avec un poids de données nul (confiance faible)."""
     gs = [g for g in games if (g.date <= ref_date if include_ref_day else g.date < ref_date)
           and (ref_date - g.date).days <= max_days]
     if len(gs) < 30:
         raise ValueError(f"Pas assez de matchs pour estimer le modèle ({len(gs)}).")
-    teams = sorted({g.home for g in gs} | {g.away for g in gs})
+    played = {g.home for g in gs} | {g.away for g in gs}
+    known_groups = {group_of.get(t, "?") for t in played}
+    teams = sorted(played | {t for t in extra_teams if group_of.get(t, "?") in known_groups})
     idx = {t: i for i, t in enumerate(teams)}
     groups = sorted({group_of.get(t, "?") for t in teams})
     gidx = {g: i for i, g in enumerate(groups)}
@@ -192,8 +201,8 @@ def fit_linked(games: list[Game], group_of: dict[str, str], ref_date: date, xi: 
     h = np.array([idx[g.home] for g in gs])
     a = np.array([idx[g.away] for g in gs])
     gh, ga = tg[h], tg[a]
-    x = np.array([g.hg for g in gs], dtype=float)
-    y = np.array([g.ag for g in gs], dtype=float)
+    x = np.array([min(g.hg, g.ag) if g.extra_time else g.hg for g in gs], dtype=float)
+    y = np.array([min(g.hg, g.ag) if g.extra_time else g.ag for g in gs], dtype=float)
     w = np.exp(-xi * np.array([(ref_date - g.date).days for g in gs], dtype=float))
     on = np.array([not g.neutral for g in gs])
     cup = np.array([g.kind == "cup" for g in gs])

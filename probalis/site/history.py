@@ -43,7 +43,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..core import verdicts as vd
-from ..football import espn, fixtures, signals
+from ..football import coupes, espn, fixtures, linked, signals
 from ..football.data import CACHE, USER_AGENT, parse_csv
 from ..football.leagues import BY_CODE, current_season_start, season_codes
 from . import picks
@@ -536,6 +536,18 @@ def _counts_hopeless(mt: dict, ko: datetime, now: datetime, domestic: bool) -> b
     return now > ko + ESPN_WAIT
 
 
+def _ninety(mt: dict, ev: dict | None, sc: tuple | None) -> tuple | None:
+    """Coupes : les paris portent sur les 90 minutes. TheSportsDB donne le score après prolongation (« AET ») ou
+    tirs au but (« PEN ») : on prend alors le score à 90 minutes d'ESPN ; sans lui, on attend (remboursé au bout
+    de GIVE_UP_AFTER). Un match fini normalement chez ESPN donne aussi son score, qui fait foi."""
+    if not sc:
+        return sc
+    reg = espn.regulation(mt["espn"]) if mt.get("espn") else None
+    if reg:
+        return tuple(reg)
+    return None if linked.extra_time(ev or {}) else sc
+
+
 def settle(hist: dict, now: datetime, lookups: int = MAX_LOOKUPS) -> int:
     """Remplit les scores des matchs terminés, puis le résultat de chaque pari et de chaque coupon."""
     known = None
@@ -587,7 +599,11 @@ def settle(hist: dict, now: datetime, lookups: int = MAX_LOOKUPS) -> int:
                 row = _fd_row(fd, mt)
                 if row:
                     sc = (row.fthg, row.ftag)
-            if sc is None and lookups > 0:
+            if sc is None and coupes.is_espn_match(mid):
+                # Match de coupe pris chez ESPN (absent de TheSportsDB) : score à 90 minutes d'ESPN, une fois fini
+                reg = espn.regulation(mt["espn"]) if mt.get("espn") else None
+                sc = tuple(reg) if reg else None
+            elif sc is None and lookups > 0:
                 lookups -= 1
                 res = fixtures._get("lookupevent", {"id": mid}, 2)
                 ev = ((res or {}).get("events") or [None])[0]
@@ -595,6 +611,8 @@ def settle(hist: dict, now: datetime, lookups: int = MAX_LOOKUPS) -> int:
                     known[mid] = ev
                     sc = fixtures.score(ev)
             status = ((ev or {}).get("strStatus") or "").strip().lower()
+            if lg and lg.cup:
+                sc = _ninety(mt, ev, sc)
             if sc:
                 mt["score"] = list(sc)
                 mt.pop("live", None)

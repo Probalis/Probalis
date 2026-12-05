@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.18 · 4 décembre 2026</div>
+    <div><b>Version</b>1.20 · 5 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -122,7 +122,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <tr><th style="width:34%">Élément</th><th style="width:14%">État</th><th>Détail</th></tr>
     <tr><td>Application en ligne</td><td><span class="tag ok">En ligne</span></td><td>https://probalis.pages.dev (français sous /fr/, anglais sous /en/)</td></tr>
     <tr><td>Site vitrine</td><td><span class="tag ok">En ligne</span></td><td>/ (français) et /welcome/ (anglais)</td></tr>
-    <tr><td>25 compétitions, moteur v2</td><td><span class="tag ok">Fait</span></td><td>Moteur appris sur 2024/25, vérifié sur 2025/26</td></tr>
+    <tr><td>53 compétitions (coupes nationales ajoutées le 4/12/2026), moteur v2</td><td><span class="tag ok">Fait</span></td><td>Moteur appris sur 2024/25, vérifié sur 2025/26</td></tr>
     <tr><td>Verdicts OUI / NON, historique des analyses</td><td><span class="tag ok">Fait</span></td><td>Verdicts en Premium ; analyses passées publiques</td></tr>
     <tr><td>Forme et face-à-face</td><td><span class="tag ok">En ligne</span></td><td>Dans chaque fiche de match, gratuit (en ligne le 21/11/2026)</td></tr>
     <tr><td>Vitrine : vraies captures</td><td><span class="tag ok">En ligne</span></td><td>10 captures prises le 21/11/2026 avec de vrais matchs (grand match : Arsenal – Manchester City)</td></tr>
@@ -509,13 +509,20 @@ tr:nth-child(even) td { background: #FAFBFC; }
 
 <!-- ============================== 4 ============================== -->
 <section class="chapter">
-  <h2><span class="n">4</span>Compétitions couvertes (25)</h2>
+  <h2><span class="n">4</span>Compétitions couvertes (53)</h2>
   <table>
     <tr><th>Groupe</th><th>Compétitions</th><th>Cotes</th><th>Corners</th><th>Cartons</th></tr>
-    <tr><td>Grands championnats</td><td>Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, Liga Portugal, Pro League (Belgique), Süper Lig</td><td>Oui</td><td>Oui</td><td>Oui</td></tr>
-    <tr><td>Divisions inférieures</td><td>Championship, League One, League Two, LaLiga 2, Ligue 2</td><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+    <tr><td>Grands championnats</td><td>Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Championship, Eredivisie, Liga Portugal, Pro League (Belgique), Süper Lig, Premiership (Écosse), Super League (Grèce)</td><td>Oui</td><td>Oui</td><td>Oui</td></tr>
+    <tr><td>Divisions inférieures</td><td>2. Bundesliga, Serie B, Ligue 2, LaLiga 2, League One, League Two</td><td>Oui</td><td>Oui</td><td>Oui</td></tr>
     <tr><td></td><td>National League (Angleterre, 5e division)</td><td>Oui</td><td>Non</td><td>Oui</td></tr>
+    <tr><td>Amériques</td><td>Brasileirão, Liga Profesional (Argentine), MLS, Liga MX</td><td>1-N-2 seulement (fichiers « new » de football-data)</td><td>Non</td><td>Non</td></tr>
     <tr><td>Coupes d'Europe</td><td>Ligue des champions, Ligue Europa, Ligue Conférence</td><td>Oui, avec la clé The Odds API</td><td colspan="2">Estimés (championnat de chaque club), « non vérifiables »</td></tr>
+    <tr><td></td><td>Supercoupe de l'UEFA</td><td>Non</td><td colspan="2">Estimés</td></tr>
+    <tr><td>Coupes nationales</td><td>FA Cup, Carabao Cup, Coupe du Roi, Coupe de France, Coupe d'Italie, DFB-Pokal</td><td>Oui, avec la clé The Odds API</td><td colspan="2">Estimés (championnat de chaque club)</td></tr>
+    <tr><td></td><td>Coupe des Pays-Bas (KNVB), Coupe du Portugal, Coupe d'Écosse</td><td>Non</td><td colspan="2">Estimés</td></tr>
+    <tr><td>Supercoupes nationales</td><td>Community Shield, Supercoupe d'Espagne, Trophée des champions, Supercoupe d'Italie, Supercoupe d'Allemagne</td><td>Non</td><td colspan="2">Estimés</td></tr>
+    <tr><td>Autres continents</td><td>Copa Libertadores, Copa Sudamericana</td><td>Oui, avec la clé The Odds API (saison 2027 dès février)</td><td>Non</td><td>Non</td></tr>
+    <tr><td></td><td>Ligue des champions de l'AFC ; Ligue des champions de la CAF, Coupe de la Confédération</td><td>Non</td><td>Non</td><td>Non</td></tr>
     <tr><td>Autres championnats</td><td>Ligue saoudienne (Roshn Saudi League)</td><td>Oui, avec la clé The Odds API</td><td>Non</td><td>Non</td></tr>
     <tr><td>Football féminin</td><td>Women's Super League, Frauen-Bundesliga, Arkema Première Ligue, Liga F, Serie A féminine, Ligue des champions féminine</td><td>Ligue des champions féminine et Frauen-Bundesliga avec la clé The Odds API ; les autres : non</td><td>Non</td><td>Non</td></tr>
   </table>
@@ -524,6 +531,31 @@ tr:nth-child(even) td { background: #FAFBFC; }
     grand championnat (étiquette « Calé sur les cotes », confiance « élevée » possible) ; sans clé, ou quand le quota du mois est épuisé, il reste
     au modèle seul. La Women's Super League n'est pas proposée par The Odds API. Le football féminin a son analyse mais n'entre
     pas dans les paris du jour (règle inchangée, même avec des cotes). La liste est dans <code>probalis/football/leagues.py</code> (code, numéro TheSportsDB, noms FR/EN, catégorie).</p>
+  <h3>Coupes et nouveaux championnats (ajoutés le 4/12/2026)</h3>
+  <ul>
+    <li><strong>Écosse, Grèce, 2. Bundesliga, Serie B</strong> : moteur complet, comme les autres championnats (tirs, corners, cartons, cotes).</li>
+    <li><strong>Brésil, Argentine, MLS, Liga MX</strong> : football-data ne donne pour eux que les buts et la cote 1-N-2. L'analyse est calée sur
+      cette cote ; le total de buts qu'on en tire est rapproché de la moyenne du championnat (70 % match, 30 % moyenne), ce qui améliore tous les
+      paris sur les buts sur une saison jamais vue (partie 6). Pas de corners ni de cartons.</li>
+    <li><strong>Coupes nationales</strong> : un seul modèle par pays, qui réunit toutes les divisions suivies du pays et ses coupes. Chaque
+      division a sa force, chaque club son écart à sa division : un match entre un club de 1re et un club de 3e division se calcule donc
+      directement. Un club d'une division non suivie (amateur, 4e division française…) prend la force moyenne des clubs « hors divisions
+      suivies » de son pays, apprise sur leurs matchs de coupe : confiance « faible », avertissement sur la fiche, jamais dans les paris du jour.
+      Sans cotes : confiance au plus « moyenne ».</li>
+    <li><strong>Prolongation et tirs au but</strong> : les paris des coupes se règlent sur le score à la fin du temps réglementaire (90 minutes),
+      lu chez ESPN. Si ESPN ne répond pas et que TheSportsDB indique une prolongation, le match attend au lieu d'être réglé de travers. Pour
+      apprendre, un match fini après prolongation compte comme un nul à 90 minutes dans les coupes nationales et des autres continents
+      (un peu mieux au test) ; pas dans les coupes d'Europe, où ce n'était pas mieux (partie 6).</li>
+    <li><strong>Match retour</strong> : la fiche montre le score de l'aller, ce qu'il faut à chaque club et ses chances d'être qualifié à la fin
+      du temps réglementaire, tirées de la même matrice des scores (aucun calcul en plus).</li>
+    <li><strong>Noms des tours</strong> : « 32e de finale », « Quart de finale », « Tour 3 », « Barrages » (Ligue des champions)…</li>
+    <li><strong>Autres continents</strong> : Libertadores et Sudamericana reliées par les championnats du Brésil et d'Argentine ; Ligue des
+      champions de l'AFC reliée par la Ligue saoudienne (TheSportsDB) et les championnats du Japon et de Chine (fichiers « new ») : modèle seul,
+      confiance au plus « moyenne », souvent « faible ». Afrique : aucun championnat suivi, confiance « faible » partout, jamais dans les paris du jour.</li>
+    <li><strong>Écartées</strong> : Coupe de la Ligue française (supprimée), coupes de Turquie et de Belgique (absentes d'ESPN), Coupe du monde des
+      clubs et Coupe intercontinentale (trop peu de matchs pour vérifier), championnats d'Égypte, du Maroc et du Cameroun (pas de source gratuite
+      fiable). Les équipes nationales restent prévues pour avril–mai 2027.</li>
+  </ul>
 </section>
 
 <!-- ============================== 5 ============================== -->
@@ -541,18 +573,39 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
 
   <h3>5.2 Données</h3>
   <ul>
-    <li><strong>football-data.co.uk</strong> : résultats, tirs, corners, cartons et cotes de 15 championnats (fichiers CSV par saison),
-      plus les résultats d'autres championnats européens (Écosse, Grèce, Autriche, Suisse, Scandinavie…) pour situer les clubs des coupes.</li>
+    <li><strong>football-data.co.uk</strong> : résultats, tirs, corners, cartons et cotes de 19 championnats (fichiers CSV par saison),
+      plus les résultats d'autres championnats européens (Autriche, Suisse, Scandinavie…) pour situer les clubs des coupes, et les divisions
+      écossaises 2 à 4 pour la Coupe d'Écosse. Fichiers « new » (une page par pays : buts et cote 1-N-2 de clôture) : Brésil, Argentine, MLS,
+      Liga MX (affichés), Japon et Chine (pour situer les clubs de la Ligue des champions de l'AFC). Leurs cotes des matchs à venir viennent de
+      <code>new_league_fixtures.csv</code> (gardé en cache comme <code>fixtures.csv</code>).</li>
     <li><strong>TheSportsDB</strong> (clé publique gratuite, environ 10 appels par minute) : calendrier, résultats tout récents, logos,
-      coupes d'Europe, football féminin, Ligue saoudienne.</li>
+      coupes d'Europe, football féminin, Ligue saoudienne, coupes nationales et des autres continents. Pour une coupe, on lit chaque tour
+      (<code>eventsround</code>) sur 3 saisons ; un tour jamais demandé coûte un appel, au plus <strong>90 par calcul</strong> (environ 10 minutes) :
+      les premiers calculs après la mise en ligne se partagent le téléchargement de l'historique, puis seul le tour en cours est redemandé.
+      Numéros des tours chez TheSportsDB : 400 = tour préliminaire, 1 à 8 = tours, 64 = 32es, 32 = 16es (barrages en Ligue des champions),
+      16 = 8es, 125 = quarts, 150 = demies, 200 = finale, 0 = tour mal rangé (la Coupe de France y met parfois ses quarts, demies et finale).
+      <strong>Supercoupes</strong> (Community Shield, Trophée des champions, Supercoupes d'Italie, d'Allemagne, d'Espagne et de l'UEFA) : rangées
+      tantôt en tour 0, tantôt en 200, et nommées par année (« 2026 ») sauf l'Espagne (« 2025-2026 ») : on lit la saison entière en une demande
+      (<code>eventsseason</code>, champ <code>by_season</code> de <code>leagues.py</code>).</li>
+    <li><strong>Matchs des premiers tours pris chez ESPN</strong> (<code>coupes.espn_missing</code>, depuis le 5/12/2026) : quand une coupe nationale
+      a un match annoncé dans les 8 jours, on lit chez ESPN les matchs des 4 jours qui suivent (<code>scoreboard</code>, gardé 6 h). Ceux que
+      TheSportsDB n'a pas (même équipes et même heure à 3 h près : <code>espn.link</code>) sont ajoutés avec un numéro <code>espn-&lt;n°&gt;</code>.
+      Leurs clubs reçoivent un numéro <code>espn:&lt;nom&gt;</code>, relié dans <code>coupes.national_data</code> : même club que chez TheSportsDB
+      (il garde ses matchs de coupe), sinon club football-data libre, sinon club hors des divisions suivies. Un nom court d'ESPN
+      (« Wigan » pour « Wigan Athletic ») ne sert que s'il ne désigne qu'un club (« Plymouth » vaut pour Plymouth Argyle et Plymouth Parkway).
+      Ces matchs se règlent avec le score à 90 minutes d'ESPN (jamais demandés à TheSportsDB). Essai du 5/12/2026 : 18 matchs du 2e tour de
+      FA Cup sur 18 (contre 1), 4 clubs amateurs reconnus comme tels.</li>
     <li><strong>The Odds API</strong> (offre gratuite : 500 crédits par mois ; <code>probalis/football/oddsapi.py</code>) : cotes 1X2 et
       plus/moins de 2,5 buts des bookmakers européens (dont 1xBet et Pinnacle) pour les compétitions absentes des fichiers football-data :
-      Ligue des champions, Ligue Europa, Ligue Conférence, Ligue des champions féminine, Frauen-Bundesliga, Ligue saoudienne. On prend la
+      Ligue des champions, Ligue Europa, Ligue Conférence, Ligue des champions féminine, Frauen-Bundesliga, Ligue saoudienne, et depuis le
+      4/12/2026 FA Cup, Carabao Cup, Coupe du Roi, Coupe de France, Coupe d'Italie, DFB-Pokal, Copa Libertadores, Copa Sudamericana. On prend la
       <strong>moyenne d'au moins deux bookmakers</strong>, la marge est retirée, puis le moteur se cale dessus comme pour un grand championnat.
       Les matchs sont reliés à ceux de TheSportsDB par le nom des équipes et l'horaire (écart de 6 h au plus).
       <strong>Quota gardé :</strong> 2 crédits par appel (un par marché ; une réponse vide est gratuite) ; une compétition n'est redemandée
       que si elle a un match dans les 3 jours, au plus toutes les 12 h (toutes les 24 h si le match est à plus d'un jour) ; budget du mois par
-      compétition (UCL 90, UEL 80, UECL 80, UWCL 40, Frauen-Bundesliga 60, Ligue saoudienne 80, soit 430) ; plus aucun appel sous 40 crédits
+      compétition (UCL 60, UEL 50, UECL 50, UWCL 40, Frauen-Bundesliga 60, Ligue saoudienne 80, FA Cup 15, Carabao Cup 10, Coupe du Roi 15,
+      Coupe de France 15, Coupe d'Italie 10, DFB-Pokal 10, Libertadores 8, Sudamericana 7, soit toujours 430 : les coupes d'Europe ont cédé
+      une partie de leur budget, qu'elles n'utilisaient pas en entier) ; plus aucun appel sous 40 crédits
       restants (chiffre renvoyé par The Odds API) ; cotes gardées au plus 30 h. Compteur dans <code>data/cache/oddsapi/quota.json</code>,
       remis à zéro chaque mois. Sans la clé <code>PROBALIS_ODDS_API_KEY</code>, rien n'est demandé. Conditions lues le 22/11/2026 : affichage
       et calculs permis, y compris sur un site payant ; revente des cotes brutes interdite. La page du match cite alors « The Odds API »
@@ -560,7 +613,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <li><strong>ESPN</strong> (accès ouvert, sans clé ni compte ; <code>probalis/football/espn.py</code>, depuis le 26/11/2026) : pour chaque
       championnat, la liste des matchs d'un jour (<code>…/soccer/&lt;championnat&gt;/scoreboard?dates=AAAAMMJJ</code>, un seul jour par demande :
       une plage de dates est refusée) et le déroulé d'un match (<code>…/summary?event=&lt;n°&gt;</code> : temps forts, statistiques, compositions,
-      environ 420 Ko). 23 de nos 25 compétitions y sont (pas la Frauen-Bundesliga ni la Serie A féminine). Sert à trois choses :
+      environ 420 Ko). 51 de nos 53 compétitions y sont (pas la Frauen-Bundesliga ni la Serie A féminine) ; les coupes nationales ont des noms avec un tiret bas (<code>esp.copa_del_rey</code>), acceptés par le relais et la fonction des alertes. Sert à trois choses :
       <strong>(1)</strong> relier nos matchs aux siens (<code>espn.link</code> : même championnat, coup d'envoi à 3 h près, ressemblance des noms
       d'équipes avec la même méthode que pour football-data, répartition optimale ; un seul nom suffit s'il est sûr et à la même heure, par
       exemple « Köln » / « FC Cologne ») : 241 matchs sur 253 reliés du 20 au 26/11/2026 ; le n° ESPN est gardé dans
@@ -570,7 +623,8 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
       (ESPN considéré en panne : rien d'autre ne bloque). Nom envoyé : <code>Probalis/0.1</code> (ESPN refuse les noms « Mozilla … Bot »).
       Cache : <code>data/cache/espn/</code> (jours passés 24 h, hier et aujourd'hui 12 min, jours à venir 6 h ; bilan d'un match fini gardé pour toujours).</li>
     <li>Tout est gardé en cache dans <code>data/cache/</code> (non versionné). Le premier calcul dure environ 30 minutes, les suivants
-      environ 20 minutes (25 compétitions).</li>
+      environ 20 minutes (25 compétitions ; avec les 53, compter quelques minutes de plus, et jusqu'à 10 minutes de plus tant que
+      l'historique des coupes se télécharge).</li>
   </ul>
 
   <h3>5.3 Le moteur v2 « fait maison » (<code>probalis/football/engine.py</code>)</h3>
@@ -591,6 +645,17 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     loi binomiale négative, écarts réduits vers la moyenne du championnat. Coupes d'Europe : estimés à partir du championnat de chaque club.</p>
   <p><strong>Compétitions sans fichier</strong> (coupes, féminin, saoudienne) : « modèle relié » (<code>probalis/football/linked.py</code>) qui
     relie tous les clubs entre championnats grâce aux matchs européens.</p>
+  <p><strong>Coupes nationales et autres continents</strong> (<code>probalis/football/coupes.py</code>, depuis le 4/12/2026) : même modèle relié,
+    un par pays (toutes les divisions suivies du pays + ses coupes ; groupe « hors:&lt;pays&gt; » pour les clubs des divisions non suivies) ou
+    par continent (championnats suivis du continent + ses coupes ; groupe « pays:&lt;pays&gt; » pour un pays sans championnat suivi). Règles de
+    confiance : <code>coupes.confidence_cap</code> (au plus « moyenne » sans cotes ; « faible » pour un club hors divisions suivies et pour
+    l'Afrique) ; avertissements de la fiche : <code>coupes.warnings</code>. Sans cotes, l'écart entre les deux équipes est réduit face à
+    un club hors divisions suivies (70 %) et dans les coupes des autres continents (<code>coupes.spread_k</code>, parts apprises
+    sur la saison d'avant, partie 6). Matchs retour : <code>pipeline.first_leg</code> et
+    <code>pipeline.tie</code> (tours 64, 32, 16, 125, 150, et la finale quand elle n'est pas sur terrain neutre, comme en Afrique).</p>
+  <p><strong>Amériques</strong> (Brésil, Argentine, MLS, Liga MX : cote 1-N-2 sans cote plus/moins) : avant le calage, une cote « juste » du
+    plus/moins 2,5 est fabriquée à partir du total de buts rapproché de la moyenne du championnat (<code>engine.shrunk_over</code>, 70 % match,
+    30 % moyenne). Elle sert seulement de cible au calcul, n'est jamais affichée comme une cote.</p>
 
   <h3>5.4 Verdicts OUI / NON (<code>probalis/core/verdicts.py</code>)</h3>
   <p>Pour chaque match : plus de 1,5 / 2,5 / 3,5 buts, les deux équipes marquent, meilleure double chance, chaque équipe marque, résultat,
@@ -769,11 +834,14 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/football/espn.py</code></td><td>ESPN : rapprochement de nos matchs, corners et cartons des matchs finis</td></tr>
     <tr><td><code>probalis/site/live.mjs</code> (copié dans <code>functions/live/</code>)</td><td>Relais du match en direct (tests : <code>live.test.mjs</code>, données d'un vrai match allégé dans <code>tests/fixtures/</code>)</td></tr>
     <tr><td><code>probalis/football/form.py</code></td><td>Forme récente et face-à-face affichés dans les fiches</td></tr>
-    <tr><td><code>probalis/football/oddsapi.py</code></td><td>Cotes de The Odds API (coupes d'Europe, football féminin, Ligue saoudienne) et garde du quota gratuit</td></tr>
+    <tr><td><code>probalis/football/coupes.py</code></td><td>Coupes nationales et des autres continents : tours chez TheSportsDB (budget de 90 tours
+      neufs par calcul), modèles par pays ou par continent, règles de confiance, avertissements, indice petit club (depuis le 4/12/2026).
+      Test : <code>backtest_coupes.py</code></td></tr>
+    <tr><td><code>probalis/football/oddsapi.py</code></td><td>Cotes de The Odds API (coupes d'Europe, coupes nationales, Libertadores, football féminin, Ligue saoudienne) et garde du quota gratuit</td></tr>
     <tr><td><code>probalis/site/shots.py</code>, <code>probalis/deploy.py</code></td><td>Captures de la vitrine ; mise en ligne par petits paquets</td></tr>
     <tr><td><code>.github/workflows/</code></td><td>Calcul automatique (rythme en 7.5) et e-mails du jour (bloqués, voir 10), lancés par le minuteur Cloudflare</td></tr>
     <tr><td><code>cloudflare/horloge/</code></td><td>Minuteur Cloudflare <code>probalis-horloge</code> : appuie sur « Run workflow » aux heures du calcul et des e-mails du jour (<code>worker.mjs</code>, tests dans <code>test.mjs</code>, mode d'emploi dans <code>README.md</code>)</td></tr>
-    <tr><td><code>tests/</code></td><td>Tests automatiques (126 tests, tous réussis le 04/12/2026, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
+    <tr><td><code>tests/</code></td><td>Tests automatiques (150 tests, tous réussis le 04/12/2026, dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
       <code>conftest.py</code> empêche tout appel à ESPN pendant les tests), lancés aussi par GitHub Actions</td></tr>
   </table>
 </section>
@@ -816,6 +884,27 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     Le petit gain des coupons vient d'un petit nombre de coupons : ce n'est pas un avantage durable, on ne le présente jamais comme tel.</p></div>
   <p>Autres tests : coupes d'Europe et football féminin (modèle relié), « les premiers matchs annoncent la tendance du jour » (faux :
     corrélation ≈ 0 sur 14 320 matchs). Tout est dans <code>docs/05-fiabilite.md</code>.</p>
+  <h3>Compétitions ajoutées le 4/12/2026 (log-loss, plus petit = meilleur)</h3>
+  <table>
+    <tr><th>Groupe</th><th>Matchs testés</th><th>Résultat</th><th>Décision</th></tr>
+    <tr><td>Écosse, Grèce, 2. Bundesliga, Serie B (2025/26)</td><td>1 087</td><td>1X2 modèle seul 1,0075 (ancien moteur 1,0139) ; avec cotes 0,9974 ;
+      « le plus sûr » réussi 83,3 % pour 82,8 % annoncés</td><td>moteur complet</td></tr>
+    <tr><td>Brésil, Argentine, MLS, Liga MX (dernière saison)</td><td>1 748</td><td>calé sur la cote 1-N-2 : 1,0031 ; plus/moins 2,5 :
+      0,6733, puis 0,6705 avec le total de buts rapproché de la moyenne (plus/moins 1,5 et 3,5 et « les deux marquent » aussi meilleurs)</td>
+      <td>total rapproché adopté</td></tr>
+    <tr><td>Coupes nationales, 9 pays (2025/26)</td><td>984</td><td>moteur 0,988, repère 1,103 ; favoris entre clubs connus : 73,1 % annoncés,
+      72,4 % gagnés</td><td>adopté</td></tr>
+    <tr><td>Indice petit club (écart réduit à 70 % face à un club d'une division non suivie)</td><td>984</td><td>0,9878 → 0,9858
+      (avant : favoris annoncés 75,6 %, gagnés 67,7 %)</td><td>adopté</td></tr>
+    <tr><td>Indice coupe (favoris moins sûrs dans tous les matchs de coupe)</td><td>984</td><td>0,9878 → 0,9888</td><td>pas adopté</td></tr>
+    <tr><td>Prolongation comptée comme un nul à 90 minutes pour apprendre</td><td>984 / 679</td><td>coupes nationales 0,9880 → 0,9878 ;
+      coupes d'Europe 0,9663 → 0,9666</td><td>adopté en coupes nationales, pas en coupes d'Europe</td></tr>
+    <tr><td>Coupes des autres continents (modèle seul, écart réduit appris sur la saison d'avant)</td><td>615</td><td>AFC 1,027 → 1,013 ;
+      CAF 0,983 → 0,980 ; Confédération 1,042 → 1,031 ; Sudamericana 1,085 → 1,060 (repère 1,084) ; Libertadores 0,972 (inchangée)</td>
+      <td>adopté (<code>coupes.CONTINENTAL_K</code>)</td></tr>
+  </table>
+  <p>Commande : <code>python -m probalis.football.backtest_coupes</code> (seulement les tours déjà en cache, sans nouvel appel). Détails :
+    <code>docs/05-fiabilite.md</code>.</p>
 </section>
 
 <!-- ============================== 7 ============================== -->
@@ -1022,6 +1111,17 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       direct (ESPN), commencée le même jour (ligne suivante). <strong>TheSportsDB payant</strong> vérifié : direct,
       compositions, statistiques et déroulé, mais seulement pour les grandes compétitions (rien pour l'Arabie saoudite, le football féminin, la Ligue 2,
       la National League), ni cotes ni absents : il ne remplace pas ESPN.</td></tr>
+    <tr><td>04/12/2026</td><td><strong>Coupes et nouveaux championnats</strong> (demande du porteur du projet : « les différentes coupes qui
+      accompagnent les championnats de chaque pays… et même certains championnats un peu plus populaires » ; proposition validée : « Oui, tout ») :
+      de 25 à <strong>53 compétitions</strong>. Écosse, Grèce, 2. Bundesliga, Serie B (moteur complet) ; Brésil, Argentine, MLS, Liga MX (cote 1-N-2
+      seulement, total de buts rapproché de la moyenne) ; 9 coupes nationales (6 avec cotes The Odds API) et 5 supercoupes ; Supercoupe de l'UEFA ;
+      Libertadores, Sudamericana (cotes), Ligue des champions de l'AFC (modèle seul), coupes africaines (confiance « faible », jamais dans les paris du jour).
+      Budget de The Odds API redistribué, toujours 430 crédits + 40 de réserve. Paris des coupes réglés sur le score à 90 minutes (ESPN). Match retour
+      sur la fiche (score de l'aller, ce qu'il faut, chances à la 90e). Noms des tours. Tests sur une saison jamais vue (partie 6) : indice petit club et
+      prolongation = nul adoptés en coupes nationales, écart réduit dans les coupes des autres continents ; indice coupe général et prolongation = nul en coupes d'Europe pas adoptés. Écartés : Coupe de
+      la Ligue (supprimée), coupes de Turquie et de Belgique (absentes d'ESPN), Coupe du monde des clubs et Intercontinentale (trop peu de matchs),
+      Égypte, Maroc, Cameroun (pas de source gratuite fiable). Le 5/12/2026 : premiers tours des coupes complétés par ESPN
+      (TheSportsDB gratuit s'arrête à 50 matchs par tour). Reste : remettre en ligne la fonction Supabase des alertes (partie 10).</td></tr>
     <tr><td>04/12/2026</td><td><strong>Mise à niveau 5, 2e partie : alertes des équipes suivies</strong> (« Les alertes ») : 1 h avant
       le match, coup d'envoi, buts, cartons rouges, fin du match, pour les équipes suivies ; en Premium, pari le plus sûr, « déjà validé /
       perdu » et bilan des paris du match. Réglage « Alertes de mes équipes » dans Mon compte, message « Tu suis maintenant… » qui le rappelle
@@ -1158,6 +1258,20 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Clé GitHub du minuteur</td><td><strong>Posée le 22/11/2026</strong> par le porteur du projet (secret Cloudflare <code>GITHUB_TOKEN</code> du minuteur
       <code>probalis-horloge</code>). Reste : noter ici sa date d'expiration et, avant cette date, créer une nouvelle clé et la reposer
       (<code>cloudflare/horloge/README.md</code>). Sans clé valable, le site ne se met plus à jour tout seul.</td></tr>
+  </table>
+  <h3>Après la mise en ligne des coupes (4/12/2026)</h3>
+  <table>
+    <tr><th style="width:34%">Tâche</th><th>Comment</th></tr>
+    <tr><td>Fonction Supabase des alertes</td><td>Les noms ESPN des coupes ont un tiret bas (<code>esp.copa_del_rey</code>) : la fonction
+      <code>alerts</code> a été corrigée pour les accepter, mais doit être <strong>remise en ligne</strong> dans Supabase
+      (<code>supabase functions deploy alerts</code>), avec l'accord du porteur du projet. Sans cela, les alertes des matchs de coupe sont refusées.</td></tr>
+    <tr><td>Historique des coupes</td><td>Les premiers calculs en ligne téléchargent l'historique des coupes (au plus 90 tours par calcul, environ
+      10 minutes de plus) : vérifier au bout d'une journée que les coupes ont toutes leurs matchs (rapport du calcul : « train_matches »).</td></tr>
+    <tr><td>Libertadores et Sudamericana</td><td>Saison 2027 à partir de février : vérifier que les cotes arrivent (The Odds API) et que les clubs
+      sont bien reconnus.</td></tr>
+    <tr><td>Indice coupe et Elo</td><td>À refaire en juin 2027 avec une saison de plus (voir partie 6).</td></tr>
+    <tr><td>Premiers tours des coupes</td><td><strong>Fait le 5/12/2026</strong> : les matchs que TheSportsDB ne donne pas sont pris chez ESPN
+      (voir 5.2). Reste à vérifier sur le site en ligne au prochain tour chargé (FA Cup, Coupe de France, Coupe des Pays-Bas).</td></tr>
   </table>
   <h3>Version 2 proposée (étude de Scouter, 23/11/2026, pas encore validée)</h3>
   <p><strong>Scouter</strong> (Artlines Web Solutions, iPhone et Android, 4,9/5 sur 1 200 avis App Store, version 1.4.45 du 22/11/2026) est l'appli
@@ -1316,6 +1430,17 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <li>La traduction automatique de Chrome fait planter le tableau de bord Supabase : la désactiver sur cette page.</li>
     <li>Le service worker garde d'anciennes versions en cache pendant les essais locaux : le désinscrire pour voir les changements.</li>
     <li>TheSportsDB limite les appels (environ 10 par minute) : le premier calcul est long, ensuite le cache aide.</li>
+    <li>Coupes chez TheSportsDB : les numéros de tours ne sont pas toujours rangés (voir 5.2 : 400 = tour préliminaire, 0 = tour mal rangé). Un
+      score fini après prolongation y compte les buts de la prolongation (statut « AET » ou « PEN ») : pour régler un pari, toujours prendre le
+      score à 90 minutes d'ESPN (<code>espn.regulation</code>). La finale de la Coupe de France est parfois rangée en tour 0 : elle n'est alors
+      pas reconnue comme finale (nom du tour absent, avantage du terrain compté à tort pour ce seul match).</li>
+    <li>TheSportsDB gratuit renvoie <strong>au plus 50 matchs par tour</strong> (<code>eventsround</code>) et 3 par jour (<code>eventsday</code>).
+      Les premiers tours des coupes en ont plus, et la FA Cup range ses tours de qualification et ses premiers tours proprement dits sous le même
+      numéro : jusqu'au 2e tour de la FA Cup, au 1er tour de la Coupe des Pays-Bas, de la Coupe du Roi ou de la Coupe de France, une partie des
+      matchs manque (essai du 4/12/2026 : 1 match de FA Cup trouvé sur 18 au 2e tour du week-end). À partir des 32es de finale, tout y est.
+      <strong>Compensé depuis le 5/12/2026</strong> : les matchs manquants sont pris chez ESPN (voir 5.2).</li>
+    <li>Dans un dossier de travail séparé (<code>.claude/worktrees/…</code>), un script Python lancé hors du dossier prend le code du dossier
+      principal (le paquet <code>probalis</code> y est installé) : lancer avec <code>PYTHONPATH</code> réglé sur le dossier de travail.</li>
     <li>ESPN : refuse les noms de robot « Mozilla … Bot » (403) ; une plage de dates (<code>dates=A-B</code>) répond 400, un jour à la fois ;
       ne répond plus un moment après environ 80 demandes très rapprochées (d'où l'espacement de 0,6 s dans <code>espn.py</code>). Le relais
       <code>/live/</code> ne marche pas avec <code>python -m probalis serve</code> (simple serveur de fichiers) : pour l'essayer en local,
@@ -1348,7 +1473,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 4 décembre 2026 (version 1.18), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 5 décembre 2026 (version 1.20), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
 </section>
 
 </body>

@@ -16,8 +16,8 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from .data import MatchRow, load_extra, load_history
-from .fixtures import match_names, next_event, round_events, score
-from .leagues import LEAGUES, League, season_codes
+from .fixtures import match_names, next_event, round_events, score, season_events
+from .leagues import BY_CODE, LEAGUES, League, is_neutral, season_codes
 from .model import Game, LinkedModel, fit_linked
 
 CUP_ROUNDS = (1, 2, 3, 4, 5, 6, 7, 8, 32, 16, 125, 150, 200, 400)  # numérotation TheSportsDB des tours
@@ -73,6 +73,9 @@ def cup_events(lg: League, seasons: list[str], current: str) -> list[dict]:
     """Tous les matchs connus d'une coupe (joués ou non) sur les saisons demandées."""
     out = []
     for s in seasons:
+        if lg.by_season:  # supercoupe : la saison entière en une demande (nommée « 2026 » si calendar)
+            out += season_events(lg.tsdb_id, s[:4] if lg.calendar else s, past_season=(s != current))
+            continue
         for r in CUP_ROUNDS:
             out += round_events(lg.tsdb_id, s, r, past_season=(s != current))
     return out
@@ -94,6 +97,30 @@ def league_events(lg: League, seasons: list[str], current: str, next_round: int 
     return out
 
 
+_EXTRA_TIME = {"aet", "pen", "ap"}  # statuts TheSportsDB d'un match fini après prolongation (ou aux tirs au but)
+
+
+def extra_time(e: dict) -> bool:
+    return (e.get("strStatus") or "").strip().lower() in _EXTRA_TIME
+
+
+# Pour apprendre, un match fini après prolongation compte comme un nul à 90 minutes seulement dans les coupes
+# nationales et des autres continents : test du 4/12/2026 sur 2025/26, un peu mieux en coupes nationales, pas mieux en
+# coupes d'Europe (0,9666 contre 0,9663 : on y garde le score de la fin du match, comme avant).
+_ET_AS_DRAW = ("national", "continental")
+
+
+def _draw_at_90(e: dict) -> bool:
+    lg = BY_CODE.get(_CODE_OF_TSDB.get(str(e.get("idLeague") or ""), ""))
+    return bool(lg and lg.category in _ET_AS_DRAW and extra_time(e))
+
+
+def neutral_event(e: dict) -> bool:
+    """Match sur terrain neutre : finale, ou tour joué sur terrain neutre dans cette coupe (supercoupes…)."""
+    lg = BY_CODE.get(_CODE_OF_TSDB.get(str(e.get("idLeague") or ""), ""))
+    return is_neutral(lg, e.get("intRound")) if lg else str(e.get("intRound")) == FINAL_ROUND
+
+
 def _games_from_events(events: list[dict], node_of, kind: str) -> list[Game]:
     seen, out = set(), []
     for e in events:
@@ -108,8 +135,8 @@ def _games_from_events(events: list[dict], node_of, kind: str) -> list[Game]:
         if not h or not a or h == a:
             continue
         seen.add(eid)
-        out.append(Game(d, h, a, sc[0], sc[1], kind, neutral=str(e.get("intRound")) == FINAL_ROUND,
-                        comp=_CODE_OF_TSDB.get(str(e.get("idLeague") or ""), "")))
+        out.append(Game(d, h, a, sc[0], sc[1], kind, neutral=neutral_event(e),
+                        comp=_CODE_OF_TSDB.get(str(e.get("idLeague") or ""), ""), extra_time=_draw_at_90(e)))
     return out
 
 

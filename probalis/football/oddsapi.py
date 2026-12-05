@@ -1,5 +1,6 @@
 """Cotes des compétitions absentes des fichiers football-data.co.uk : coupes d'Europe, Ligue des champions féminine,
-Frauen-Bundesliga, Ligue saoudienne. Source : The Odds API, offre gratuite (500 crédits par mois, conditions lues
+Frauen-Bundesliga, Ligue saoudienne, coupes nationales (FA Cup, Carabao Cup, Coupe du Roi, Coupe de France,
+Coupe d'Italie, DFB-Pokal) et Copa Libertadores et Sudamericana. Source : The Odds API, offre gratuite (500 crédits par mois, conditions lues
 le 22/11/2026 : affichage et calculs dérivés permis, y compris sur un site payant ; revente des données brutes
 interdite).
 
@@ -33,11 +34,24 @@ SPORTS = {  # notre code -> clé de la compétition chez The Odds API
     "UWCL": "soccer_uefa_champs_league_women",
     "FBL": "soccer_germany_bundesliga_women",
     "SA": "soccer_saudi_arabia_pro_league",
+    # Coupes nationales et d'Amérique du Sud (ajoutées le 04/12/2026)
+    "FAC": "soccer_fa_cup",
+    "EFL": "soccer_england_efl_cup",
+    "CDR": "soccer_spain_copa_del_rey",
+    "CDF": "soccer_france_coupe_de_france",
+    "CIT": "soccer_italy_coppa_italia",
+    "DFB": "soccer_germany_dfb_pokal",
+    "LIB": "soccer_conmebol_copa_libertadores",
+    "SUD": "soccer_conmebol_copa_sudamericana",
 }
 REGION = "eu"                # bookmakers européens (1xBet, Pinnacle, Unibet, Betclic, Winamax…)
 MARKETS = ("h2h", "totals")  # 1X2 et plus/moins de buts
 COST = len(MARKETS)
-BUDGET = {"UCL": 90, "UEL": 80, "UECL": 80, "UWCL": 40, "FBL": 60, "SA": 80}  # crédits par mois (total 430)
+# Crédits par mois (total 430). Le 04/12/2026, les coupes d'Europe (environ 14 crédits par semaine de matchs, au
+# plus 2 semaines par mois) ont cédé 90 crédits aux coupes nationales et sud-américaines (une manche par mois
+# environ, 6 à 12 crédits chacune).
+BUDGET = {"UCL": 60, "UEL": 50, "UECL": 50, "UWCL": 40, "FBL": 60, "SA": 80,
+          "FAC": 15, "EFL": 10, "CDR": 15, "CDF": 15, "CIT": 10, "DFB": 10, "LIB": 8, "SUD": 7}
 RESERVE = 40                 # crédits jamais dépensés (marge pour les lancements depuis le PC)
 AHEAD_H = 72                 # on ne demande les cotes que pour un match dans les 3 jours
 FRESH_NEAR_H = 12            # match dans les 24 h : cotes redemandées au plus toutes les 12 h

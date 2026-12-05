@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
 
     // Le direct de chaque match suivi, puis ce qui s'y est passé
     const lives = await Promise.all(watched.map((m) =>
-      phase(m, now) === "live" && /^[a-z0-9.]{3,24}\/\d{5,12}$/.test(m.e) ? getJson(`${SITE_URL}/live/ev/${m.e}.json`) : null));
+      phase(m, now) === "live" && /^[a-z0-9._]{3,24}\/\d{5,12}$/.test(m.e) ? getJson(`${SITE_URL}/live/ev/${m.e}.json`) : null));
     const found = watched.flatMap((m, i) => events(m, phase(m, now), lives[i], now)
       .map((e: Record<string, unknown>) => ({ m, e, key: `al:${m.e.split("/")[1] ?? m.s}:${e.key}` })));
     if (!found.length) return json({ ok: true, active: active.length, watched: watched.length, alerts: 0 });

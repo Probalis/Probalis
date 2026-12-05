@@ -36,9 +36,10 @@ class Played:
 
 
 def league_country(code: str) -> str | None:
-    """Pays d'un championnat à fichiers football-data (« england » pour E0, E1, E2, E3, EC…)."""
+    """Pays d'un championnat à fichiers football-data (« england » pour E0, E1, E2, E3, EC… ; « brazil » pour le
+    Brasileirão des fichiers « new »)."""
     lg = BY_CODE.get(code)
-    return country_key(lg.country_en) if lg and lg.category == "domestic" else None
+    return country_key(lg.country_en) if lg and lg.category in ("domestic", "extra") else None
 
 
 def team_key(m: dict, side: str) -> str | None:

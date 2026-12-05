@@ -28,6 +28,7 @@ ALIASES = {
     "nottingham forest": "Nott'm Forest",
     "sheffield wednesday": "Sheffield Weds",
     "queens park rangers": "QPR",
+    "bristol rovers": "Bristol Rvs",
     "west bromwich albion": "West Brom",
     "borussia monchengladbach": "M'gladbach",
     "eintracht frankfurt": "Ein Frankfurt",
@@ -313,6 +314,12 @@ def round_events(league_id: int, season: str, rnd: int, past_season: bool) -> li
         if ev is not None and (past_season or (ev and all(score(e) for e in ev))):
             return ev
     return _get("eventsround", q, 24 * 365 if past_season else _round_max_age(ev)).get("events") or []
+
+
+def season_events(league_id: int, season: str, past_season: bool) -> list[dict]:
+    """Tous les matchs d'une saison en une demande (15 au plus avec la clé gratuite : assez pour une supercoupe).
+    Saison finie : gardée en cache un an ; saison en cours : redemandée toutes les 12 h."""
+    return _get("eventsseason", {"id": league_id, "s": season}, 24 * 365 if past_season else 12).get("events") or []
 
 
 def next_event(league_id: int) -> dict | None:

@@ -6,14 +6,16 @@ import re
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
 
+import numpy as np
+
 from ..core.value import Outcome
 from .engine import (LeagueModels, add_counts, analyse, factors as engine_factors, fit_league, load_params,
-                     market_rates, mix)
-from .data import load_history, load_upcoming_odds, MatchRow
-from . import form
+                     ensemble_rates, market_rates, mix, shrunk_over)
+from .data import load_extra, load_history, load_upcoming_odds, MatchRow
+from . import coupes, form
 from .fixtures import Fixture, finished, league_badge, league_rounds, match_names, upcoming_fixtures
-from .leagues import LEAGUES, League, current_season_start, season_codes
-from .linked import DOMESTIC_SOURCES, FINAL_ROUND, Linked, men_cups, women, world
+from .leagues import BY_CODE, LEAGUES, League, current_season_start, is_neutral, season_codes
+from .linked import DOMESTIC_SOURCES, Linked, country_key, men_cups, women, world
 from . import oddsapi
 from .predict import Prediction, confidence, predict, predict_from_rates
 
@@ -69,9 +71,20 @@ def _priced(pred: Prediction, odds: dict) -> dict:
     return priced
 
 
-def _season_teams(hist: list[MatchRow], season_start: int) -> list[str]:
-    start = date(season_start, 7, 1)
+def _season_teams(hist: list[MatchRow], season_start: int, lg: League | None = None,
+                  today: date | None = None) -> list[str]:
+    """Équipes de la saison en cours. Championnats des fichiers « new » (Brésil, MLS…, saisons de dates
+    variées) : les équipes qui ont joué dans les 300 derniers jours."""
+    if lg is not None and lg.category == "extra" and today is not None:
+        start = today - timedelta(days=300)
+    else:
+        start = date(season_start, 7, 1)
     return sorted({m.home for m in hist if m.date >= start} | {m.away for m in hist if m.date >= start})
+
+
+def _extra_history(code: str, today: date) -> list[MatchRow]:
+    """Championnats des fichiers « new » : les 4 dernières années de résultats."""
+    return [m for m in load_extra(code) if m.played and (today - m.date).days <= 4 * 365]
 
 
 def _upcoming(lg: League, today: date, events: list[dict] | None = None) -> list[Fixture]:
@@ -121,21 +134,67 @@ def _match_dict(lg: League, f: Fixture, h: str, a: str, pred: Prediction, model_
     }
 
 
+# Tours à élimination directe pouvant se jouer en aller-retour (codes TheSportsDB) : barrages, 32es, 16es, 8es,
+# quarts, demies, et la finale quand elle n'est pas sur terrain neutre (coupes africaines).
+TWO_LEG_ROUNDS = {"64", "32", "16", "125", "150", "200"}
+
+
+def first_leg(games: list, code: str, h: str, a: str, day: date, rnd: str | None):
+    """Match aller d'un match retour : même coupe, équipes inversées, joué dans les 45 jours d'avant (tour à
+    élimination directe seulement : en phase de groupes, deux matchs entre les mêmes clubs ne font pas un cumul ;
+    une finale sur terrain neutre se joue en un seul match)."""
+    r = str(rnd or "")
+    lg = BY_CODE.get(code)
+    if r not in TWO_LEG_ROUNDS or (lg and is_neutral(lg, r)):
+        return None
+    legs = [g for g in games if g.comp == code and g.home == a and g.away == h and not g.neutral
+            and 0 < (day - g.date).days <= 45]
+    return max(legs, key=lambda g: g.date) if legs else None
+
+
+def tie(leg, pred: Prediction) -> dict:
+    """Score de l'aller (club qui reçoit ce soir à l'extérieur à l'aller) et chances, d'après la matrice des scores
+    de CE match (aucun calcul en plus) : qualifié à la fin du temps réglementaire, égalité au cumul (prolongation
+    ou tirs au but selon la coupe), qualifié pour l'autre club."""
+    d = leg.hg - leg.ag   # avance du club qui reçoit à l'aller (l'équipe à l'extérieur ce soir)
+    ft = pred.ft / pred.ft.sum()
+    diff = np.subtract.outer(np.arange(ft.shape[0]), np.arange(ft.shape[1]))  # buts domicile - extérieur
+    q = [float(ft[diff > d].sum()), float(ft[diff == d].sum()), float(ft[diff < d].sum())]
+    return {"sc": [leg.hg, leg.ag], "date": leg.date.isoformat(), "q": [round(x, 4) for x in q]}
+
+
+def _country_codes(country: str) -> list[str]:
+    """Championnats à fichiers football-data d'un pays (toutes divisions suivies par l'appli)."""
+    codes = [lg.code for lg in LEAGUES if lg.category == "domestic" and country_key(lg.country_en) == country]
+    src = DOMESTIC_SOURCES.get(country)
+    if src and src[0] == "main" and src[1] not in codes:
+        codes.append(src[1])
+    return codes
+
+
 def _cup_count_rates(h: str, a: str, league_models: dict, kind: str, neutral: bool) -> tuple | None:
-    """Corners (ou cartons) attendus d'un match de coupe d'Europe, à partir du championnat de chaque club.
+    """Corners (ou cartons) attendus d'un match de coupe, à partir du championnat de chaque club.
 
     Chaque club garde son écart à la moyenne de son championnat (obtenir des corners, en concéder) ;
     la base est la moyenne des deux championnats. Un club dont le championnat n'a pas ces chiffres compte
-    comme un club moyen (« estimation moins sûre »)."""
+    comme un club moyen (« estimation moins sûre »). Un club qui a joué dans deux divisions (promu, relégué) est
+    pris dans celle où il a le plus de matchs récents."""
     def side(node: str):
         if "|" not in node:
             return None
         country, team = node.split("|", 1)
-        src = DOMESTIC_SOURCES.get(country)
-        lm = league_models.get(src[1]) if src and src[0] == "main" else None
-        m = getattr(lm, kind) if lm else None
-        if m is None or not m.knows(team):
+        best = None
+        for code in _country_codes(country):
+            lm = league_models.get(code)
+            m = getattr(lm, kind) if lm else None
+            if m is None or not m.knows(team):
+                continue
+            w = m.weight_by_team.get(team, 0.0)
+            if best is None or w > best[0]:
+                best = (w, m)
+        if best is None:
             return None
+        m = best[1]
         i = m._idx[team]  # noqa: SLF001
         return m, float(m.attack[i]), float(m.defence[i])
 
@@ -159,7 +218,8 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
     (football/oddsapi.py), l'analyse est calée sur les cotes comme en championnat (même règle : engine.market_rates
     puis mix) ; sans cotes, elle vient du modèle seul et la confiance est plafonnée à « moyenne ».
     """
-    fixtures = _upcoming(lg, today)
+    events = coupes.cup_events(lg, today, 1) if lg.category in ("national", "continental") else None
+    fixtures = _upcoming(lg, today, events)
     odds_by_id = oddsapi.odds_for(lg.code, fixtures)
     kind = "cup" if lg.cup else "dom"
     m = linked.model
@@ -173,10 +233,14 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
         if not (h and a):
             report["unmatched"].append(f"{lg.code}: {f.home_tsdb} - {f.away_tsdb}")
             continue
-        view = m.view(kind, neutral=str(f.round) == FINAL_ROUND)
+        neutral = is_neutral(lg, f.round)
+        view = m.view(kind, neutral=neutral)
         model_pred = pred = predict(view, h, a)
-        conf = confidence(view, h, a)
-        conf = "medium" if conf == "high" else conf
+        groups = (m.group_of.get(h, ""), m.group_of.get(a, ""))
+        k = coupes.spread_k(lg, groups)  # petit club, autres continents : favori moins sûr (tests du 4/12/2026)
+        if k:
+            model_pred = pred = predict_from_rates(view, h, a, *coupes.small_club_rates(pred.lam, pred.mu, k))
+        conf = coupes.confidence_cap(lg, confidence(view, h, a), groups)
         odds = odds_by_id.get(f.event_id, {})
         source, mkt_terms = "model", None
         if ("1x2", None) in odds:
@@ -186,12 +250,14 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
             lam_m, mu_m = market_rates(o12, oou, view.rho, p, start=(pred.lam, pred.mu))
             lam, mu = mix((pred.lam, pred.mu), (lam_m, mu_m), p.w_mkt)
             pred = predict_from_rates(view, h, a, lam, mu)
-            source, conf = "market", "high"
+            # Calé sur les cotes : confiance « élevée », sauf club hors des divisions suivies (coupes nationales)
+            source = "market"
+            conf = "low" if coupes.unknown_club(lg, groups) else "high"
             mkt_terms = (math.log(lam / model_pred.lam), math.log(mu / model_pred.mu))
         rates, partial = {}, False
-        if lg.category == "europe" and league_models:
+        if lg.category in ("europe", "national") and league_models:
             for k in ("corners", "cards"):
-                r = _cup_count_rates(h, a, league_models, k, str(f.round) == FINAL_ROUND)
+                r = _cup_count_rates(h, a, league_models, k, neutral)
                 if r:
                     rates[k] = r[0]
                     partial = partial or not r[1]
@@ -199,10 +265,14 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
         if counts and partial:
             counts["partial"] = True
         facts = engine_factors(LeagueModels(view, season_teams=pool), h, a, pred.lam, pred.mu, {}, mkt_terms, conf)
+        facts = coupes.warnings(lg, groups) + facts
         d = _match_dict(lg, f, h, a, pred, model_pred, source, quality[h] + quality[a], conf,
                         _priced(pred, odds), facts, counts, p.version)
         if source == "market":
             d["odds_src"] = "oddsapi"   # cotes de The Odds API (les championnats : football-data.co.uk)
+        leg = first_leg(linked.games, lg.code, h, a, f.kickoff_utc.date(), f.round)
+        if leg:
+            d["leg1"] = tie(leg, pred)
         out.append(d)
     report["leagues"][lg.code] = {"fixtures": len(fixtures), "predicted": len(out), "train_matches": m.n_matches,
                                   "odds": sum(1 for x in out if x["source"] == "market"),
@@ -249,8 +319,8 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
     league_info: dict[str, dict] = {}
     league_models: dict[str, LeagueModels] = {}
     book = form.Book()  # tous les matchs joués : forme récente et face-à-face affichés dans les fiches
-    for lg in (lg for lg in leagues if lg.category == "domestic"):
-        hist = load_history(lg.code, seasons)
+    for lg in (lg for lg in leagues if lg.category in ("domestic", "extra")):
+        hist = load_history(lg.code, seasons) if lg.category == "domestic" else _extra_history(lg.code, today)
         if len(hist) < 100:
             report["leagues"][lg.code] = "pas assez de données"
             continue
@@ -259,7 +329,7 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
         league_info[lg.code] = _badge(lg, fixtures)
         tsdb_teams = {f.home_tsdb for f in fixtures} | {f.away_tsdb for f in fixtures}
         tsdb_teams |= {n for e, _, _ in finished(events) for n in (e.get("strHomeTeam"), e.get("strAwayTeam")) if n}
-        names = match_names(sorted(tsdb_teams), _season_teams(hist, start))
+        names = match_names(sorted(tsdb_teams), _season_teams(hist, start, lg, today))
         fresh = _fresh_results(lg, events, hist, names)
         if fresh:
             hist = sorted(hist + fresh, key=lambda m: m.date)
@@ -268,10 +338,13 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
         for shown, fd in names.items():
             book.names.setdefault(f"{country}|{fd}", shown)
         params = load_params()
-        lm = fit_league(hist, today, params, include_ref_day=True, season_teams=_season_teams(hist, start))
+        lm = fit_league(hist, today, params, include_ref_day=True,
+                        season_teams=_season_teams(hist, start, lg, today))
         league_models[lg.code] = lm
         model = lm.goals
         quality = {t: a - d for t, a, d in model.ratings()}  # attaque moins défense : sert à choisir le match à la une
+        last_year = [r for r in hist if r.played and (today - r.date).days <= 365]
+        mean_total = sum(r.fthg + r.ftag for r in last_year) / max(len(last_year), 1) or 2.6
         n_ok = 0
         for f in fixtures:
             h, a = names.get(f.home_tsdb), names.get(f.away_tsdb)
@@ -286,6 +359,9 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
             o12 = [odds[("1x2", None)][k]["avg"] for k in ("1", "X", "2")] if ("1x2", None) in odds else None
             ou = odds.get(("ou", 2.5))
             oou = [ou["over"]["avg"], ou["under"]["avg"]] if ou else None
+            if lg.category == "extra" and o12 and not oou:  # Amériques : total de buts rapproché de la moyenne
+                oou = shrunk_over(o12, model.rho, params, mean_total,
+                                  start=ensemble_rates(lm, h, a, params)[:2])
             an = analyse(lm, h, a, o12, oou, params)
             matches.append(_match_dict(lg, f, h, a, an.pred, an.model_pred, an.source, quality[h] + quality[a],
                                        an.confidence, _priced(an.pred, odds), an.factors, an.counts,
@@ -303,6 +379,11 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
                   f"({model.n_matches} matchs d'entraînement{extra})")
     _run_linked("europe", men_cups, [lg for lg in leagues if lg.category == "europe"], today, matches, report,
                 league_info, verbose, league_models, book)
+    coupes.reset_budget()
+    for cat, builder in (("national", coupes.national), ("continental", coupes.continental)):
+        for lgs in coupes.groups_of(cat, leagues):
+            _run_linked(f"{cat}-{country_key(lgs[0].country_en)}", builder, lgs, today, matches, report,
+                        league_info, verbose, league_models, book)
     _run_linked("world", world, [lg for lg in leagues if lg.category == "world"], today, matches, report,
                 league_info, verbose, book=book)
     _run_linked("women", women, [lg for lg in leagues if lg.category == "women"], today, matches, report,

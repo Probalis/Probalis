@@ -291,3 +291,89 @@ modèle relié est déjà bien réglé.
   il y a des cotes, elles battent tous nos modèles. **Branché le 22/11/2026** (clé posée, premier relevé : 18 matchs de Ligue des champions sur 18) : avec la clé, les coupes
   d'Europe, la Ligue des champions féminine, la Frauen-Bundesliga et la Ligue saoudienne se calent sur les cotes ; le
   modèle relié (et ce test Elo) ne sert plus qu'aux matchs sans cotes.
+
+## Nouveaux championnats et coupes (tests du 4/12/2026)
+
+Même règle que pour le reste : un indice n'entre dans le calcul que s'il améliore les prédictions sur une saison jamais
+vue. Chaque saison est rejouée semaine par semaine (deux semaines pour les coupes) ; le moteur ne connaît que les matchs
+d'avant.
+
+**Écosse, Grèce, 2. Bundesliga, Serie B** (saison 2025/26, 1 087 matchs, réglages actuels du moteur) : le moteur actuel
+fait mieux que l'ancien, comme dans les autres championnats.
+
+| Chemin | Marché | Ancien moteur | Moteur actuel |
+|---|---|---|---|
+| Modèle seul | 1X2 | 1,0139 | 1,0075 |
+| Modèle seul | Plus/moins 2,5 | 0,6927 | 0,6880 |
+| Avec cotes | 1X2 | 0,9999 | 0,9974 |
+| Avec cotes | Plus/moins 2,5 | 0,6829 | 0,6832 (égalité) |
+
+Verdicts : « le plus sûr » réussi 83,3 % pour 82,8 % annoncés ; paris du match 67,4 % pour 68,1 % annoncés. Corners
+dans la moyenne, cartons un peu mieux que la moyenne. **Adoptés avec le moteur complet.**
+
+**Brésil, Argentine, MLS, Liga MX** (fichiers « new » : buts et cote 1-N-2 seulement ; dernière saison complète,
+1 748 matchs avec cote de clôture) :
+
+| Marché | Repère (fréquences) | Moteur seul | Calé sur la cote 1-N-2 | Calé + total de buts rapproché |
+|---|---|---|---|---|
+| 1X2 | 1,0659 | 1,0362 | 1,0031 | 1,0036 |
+| Plus/moins 1,5 | | | 0,5414 | 0,5401 |
+| Plus/moins 2,5 | 0,6750 | 0,6807 | 0,6733 | 0,6705 |
+| Plus/moins 3,5 | | | 0,5774 | 0,5750 |
+| Les deux marquent | | | 0,6864 | 0,6834 |
+
+- Sans cote plus/moins, le total de buts tiré de la seule cote 1-N-2 est trop sûr de lui (au Brésil et au Mexique, il
+  fait moins bien que la simple moyenne du championnat). On le rapproche de la moyenne du championnat : 70 % match,
+  30 % moyenne (part apprise sur 2025, Liga MX 2024/25 ; testée sur 2026, Liga MX 2025/26). Tous les paris sur les buts
+  s'améliorent ; le 1-N-2 reste calé sur la cote (0,0005 d'écart). **Adopté** (`engine.shrunk_over`, catégorie « extra »).
+
+**Coupes d'Europe : un match fini après prolongation compté comme un nul à 90 minutes ?** (2025/26, 679 matchs, dont 45
+finis après prolongation) : 0,9666 avec, 0,9663 sans. **Pas adopté** pour les coupes d'Europe (pas mieux). Le moteur
+y garde 0,967 contre 1,052 pour le repère ; favoris annoncés à 60 % ou plus : 71,9 % annoncés, 69,3 % gagnés à 90 minutes
+(238 matchs). Les paris des coupes, eux, se règlent toujours sur le score à 90 minutes.
+
+**Coupes nationales** (saison 2025/26, 984 matchs de 9 pays ; repère : fréquences 1-N-2 des matchs de coupe de
+l'année d'avant ; vérité : résultat à 90 minutes, une prolongation compte comme un nul). Modèle seul (les cotes, quand
+elles existent, passent avant) :
+
+| Pays | Matchs | Moteur | Repère | Favoris à 60 % ou plus : annoncés / gagnés |
+|---|---|---|---|---|
+| Angleterre (FA Cup, Carabao Cup) | 361 | 1,021 | 1,063 | 74,6 % / 67,2 % (64) |
+| Espagne (Coupe du Roi) | 53 | 0,973 | 1,205 | 83,2 % / 77,8 % (9) |
+| France (Coupe de France) | 114 | 0,895 | 1,040 | 75,8 % / 77,8 % (27) |
+| Italie (Coupe d'Italie) | 46 | 0,858 | 1,020 | 69,1 % / 83,3 % (18) |
+| Allemagne (DFB-Pokal) | 63 | 0,762 | 1,144 | 75,7 % / 84,2 % (38) |
+| Pays-Bas (KNVB) | 74 | 1,099 | 1,384 | 75,4 % / 52,4 % (21) |
+| Portugal (Taça) | 150 | 1,052 | 1,119 | 71,9 % / 55,6 % (36) |
+| Écosse (Scottish Cup) | 123 | 1,002 | 1,056 | 74,4 % / 68,0 % (25) |
+| **Toutes** | **984** | **0,988** | **1,103** | **74,5 % / 69,7 % (238)** |
+
+- Le moteur bat le repère dans les 9 pays.
+- **Entre clubs connus** (les deux dans une division suivie), ses chances tiennent : favoris annoncés 73,1 %,
+  gagnés 72,4 % (105 matchs).
+- **Face à un club d'une division non suivie**, il était trop sûr du favori : 75,6 % annoncés, 67,7 % gagnés (133
+  matchs). **Indice petit club** : l'écart entre les deux équipes est réduit à 70 % dans ces matchs-là ; part apprise
+  sur 2024/25 (644 matchs), testée sur 2025/26 : 0,9878 → 0,9858. **Adopté** (`coupes.small_club_rates`). Ces matchs
+  gardent la confiance « faible » et n'entrent jamais dans les paris du jour.
+- **Indice coupe** (favoris moins sûrs dans TOUS les matchs de coupe) : appris sur 2024/25 (k = 0,7, 0,977 → 0,962),
+  mais moins bon sur 2025/26 (0,9878 → 0,9888). **Pas adopté.**
+- **Prolongation comptée comme un nul à 90 minutes** pour apprendre : 0,9878 avec, 0,9880 sans. **Adopté** pour les
+  coupes nationales (et celles des autres continents, même logique), pas pour les coupes d'Europe (voir plus haut).
+- Méthode : `python -m probalis.football.backtest_coupes` (modèle relié réentraîné toutes les deux semaines, seulement sur les
+  tours déjà gardés en cache, sans nouvel appel à TheSportsDB).
+
+**Coupes des autres continents** (modèle seul ; saison 2025/26, ou 2025 pour l'Amérique du Sud). Écart entre les deux
+équipes réduit (part k apprise sur la saison d'avant, testée sur la saison jamais vue) :
+
+| Coupe | Matchs | Moteur | Repère | Favoris à 60 % ou plus : annoncés / gagnés | k appris | Moteur avec k | Décision |
+|---|---|---|---|---|---|---|---|
+| Ligue des champions de l'AFC | 117 | 1,0267 | 1,0764 | 72,3 % / 61,5 % (52) | 0,8 | 1,0125 | adopté |
+| Ligue des champions de la CAF | 102 | 0,9833 | 1,0585 | 73,2 % / 74,2 % (31) | 0,8 | 0,9800 | adopté |
+| Coupe de la Confédération | 105 | 1,0419 | 1,0685 | 74,7 % / 76,5 % (34) | 0,9 | 1,0306 | adopté |
+| Copa Libertadores | 154 | 0,9717 | 1,0505 | 70,8 % / 66,7 % (42) | 1,0 | 0,9717 | rien ne change |
+| Copa Sudamericana | 137 | 1,0853 | 1,0839 | 70,3 % / 52,8 % (36) | 0,7 | 1,0602 | adopté |
+
+- Sans correction, la Sudamericana n'était pas meilleure que le repère ; corrigée, elle l'est. Les échantillons
+  d'apprentissage sont petits (47 à 148 matchs) : à refaire en juin 2027. Avec des cotes (Libertadores, Sudamericana),
+  le calage sur les cotes passe avant tout cela.
+- Confiance inchangée : au plus « moyenne » sans cotes, « faible » pour les coupes africaines (jamais dans les paris du jour).
