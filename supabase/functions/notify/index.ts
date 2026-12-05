@@ -1,8 +1,9 @@
 // Fonction « notify » : appelée une fois par jour par la tâche des e-mails (GitHub Actions), avec la clé secrète.
 //  - notification « Les analyses du jour sont prêtes » aux téléphones abonnés (une fois par jour au plus) ;
+//  - rappel « Ton Premium se termine » 3 jours avant la fin, puis le dernier jour ;
 //  - ménage : cadeaux non ouverts expirés, récompenses du parrainage pas encore annoncées.
 import { json, preflight, readJson, rest, same, SUPABASE_URL } from "../_shared/http.ts";
-import { notifyRewards, pushSubs } from "../_shared/notify.ts";
+import { look, notifyPremiumEnding, notifyRewards, pushSubs } from "../_shared/notify.ts";
 
 type Msg = { title: string; body: string; url?: string };
 
@@ -66,11 +67,16 @@ Deno.serve(async (req) => {
         const off = new Set((await rest<{ id: string }[]>("GET", "profiles?push_daily=is.false&select=id&limit=100000")).map((p) => p.id));
         const subs = (await rest<{ id: number; user_id: string; endpoint: string; p256dh: string; auth: string; lang: string }[]>(
           "GET", "push_subs?select=id,user_id,endpoint,p256dh,auth,lang&limit=20000")).filter((s) => !off.has(s.user_id));
-        out.daily = await pushSubs(subs, (l) => ({ ...(l === "en" ? en : fr), tag: "daily" }));
+        out.daily = await pushSubs(subs, (l) => ({ ...(l === "en" ? en : fr), tag: "daily", ...look("analyses"), ttl: 12 * 3600 }));
         // Les marques des jours passés ne servent plus
         await rest("DELETE", `app_secrets?key=like.daily_push_*&key=neq.daily_push_${day}`).catch(() => {});
       }
     }
+    // 4) Premium qui se termine bientôt (une seule fois par étape)
+    out.premium_end = await notifyPremiumEnding().catch((e) => {
+      console.error("premium_end", e);
+      return 0;
+    });
     return json({ ok: true, ...out });
   } catch (e) {
     console.error(e);

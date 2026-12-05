@@ -4,7 +4,14 @@
 
 export type Keys = { publicKey: string; privateJwk: JsonWebKey };
 export type Subscription = { endpoint: string; p256dh: string; auth: string };
-export type Message = { title: string; body: string; url?: string; tag?: string; lang?: string };
+/** Ce que le service worker du site affiche (sw.template.js) : titre, texte, page à ouvrir, regroupement (tag),
+ *  image à droite (icon), petite icône de la barre d'état d'Android (badge), boutons (actions) et n° du match à
+ *  couper (mute). ttl et urgency règlent la livraison et ne sont pas envoyés au téléphone. */
+export type Message = {
+  title: string; body: string; url?: string; tag?: string; lang?: string; icon?: string; badge?: string;
+  actions?: { action: string; title: string }[]; mute?: string;
+  ttl?: number; urgency?: "very-low" | "low" | "normal" | "high";
+};
 
 const enc = new TextEncoder();
 
@@ -83,13 +90,16 @@ export type SendResult = { ok: boolean; status: number; gone: boolean };
 /** Envoie une notification. gone = l'abonnement n'existe plus (à effacer). */
 export async function send(sub: Subscription, msg: Message, keys: Keys, subject: string,
   ttlSeconds = 24 * 3600): Promise<SendResult> {
-  const body = await encrypt(sub, enc.encode(JSON.stringify(msg)));
+  const { ttl, urgency, ...shown } = msg;
+  const body = await encrypt(sub, enc.encode(JSON.stringify(shown)));
   const headers: Record<string, string> = {
     Authorization: await vapidHeader(sub.endpoint, keys, subject),
     "Content-Encoding": "aes128gcm",
     "Content-Type": "application/octet-stream",
-    TTL: String(ttlSeconds),
-    Urgency: "normal",
+    // Durée pendant laquelle le service de notifications garde le message si le téléphone est éteint
+    TTL: String(Math.max(60, Math.round(ttl ?? ttlSeconds))),
+    // « high » : livré tout de suite même si le téléphone est en veille (buts, cartons rouges…)
+    Urgency: urgency ?? "normal",
   };
   if (msg.tag && /^[A-Za-z0-9_-]{1,32}$/.test(msg.tag)) headers.Topic = msg.tag;
   try {

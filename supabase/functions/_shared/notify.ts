@@ -21,6 +21,17 @@ export function giftLabel(kind: string, plan: string | null, amount: number | nu
 }
 
 // ---------- Notifications ----------
+// Pas d'emojis : de vraies petites icônes dessinées (probalis/site/notif_icons.py, fichiers dans /icons/).
+const LOOKS = {
+  cadeau: { icon: "/icons/notif-cadeau.png", badge: "/icons/badge-cadeau.png" },
+  premium: { icon: "/icons/notif-premium.png", badge: "/icons/badge-etoile.png" },
+  analyses: { icon: "/icons/notif-analyses.png", badge: "/icons/badge-analyses.png" },
+  ok: { icon: "/icons/notif-ok.png", badge: "/icons/badge-coche.png" },
+};
+
+/** Image à droite et petite icône de la barre d'état d'une notification qui ne parle pas d'un match. */
+export const look = (kind: keyof typeof LOOKS) => LOOKS[kind];
+
 let keysCache: Keys | null = null;
 
 /** Clés VAPID de Probalis : créées une seule fois, puis gardées dans app_secrets (jamais envoyées au téléphone,
@@ -115,7 +126,7 @@ export async function notifyRewards(ids: string[]): Promise<void> {
         await pushUser(p.id, (x) => ({
           title: x === "fr" ? `Bienvenue : +${n} analyses offertes` : `Welcome: +${n} free analyses`,
           body: x === "fr" ? "Ton ami t'a invité : elles t'attendent dans Récompenses." : "Your friend invited you: they're waiting in Rewards.",
-          url: `/${x}/recompenses.html`, tag: "reward",
+          url: `/${x}/recompenses.html`, tag: "reward", ...look("cadeau"),
         }));
         continue;
       }
@@ -123,7 +134,7 @@ export async function notifyRewards(ids: string[]): Promise<void> {
       await pushUser(p.id, (x) => ({
         title: x === "fr" ? `+${n} analyses offertes` : `+${n} free analyses`,
         body: x === l ? reason : (x === "fr" ? "Grâce à ton invitation. Elles t'attendent dans Récompenses." : "Thanks to your invitation. They're waiting in Rewards."),
-        url: `/${x}/recompenses.html`, tag: "reward",
+        url: `/${x}/recompenses.html`, tag: "reward", ...look("cadeau"),
       })).catch((e) => console.error("notification", e));
       if (!p.email || !(await claim(p.id, "reward", r.id))) continue;
       const ok = await sendEmail("reward", l, p.email, {
@@ -145,9 +156,9 @@ export async function sendGift(r: Reward, token: string): Promise<{ url: string;
   if (!p) return { url, emailed: false, pushed: 0 };
   const gift = giftLabel(r.kind, r.plan, r.amount, l);
   const pushed = await pushUser(p.id, (x) => ({
-    title: x === "fr" ? "Un cadeau t'attend sur Probalis" : "A gift is waiting for you on Probalis",
-    body: `${giftLabel(r.kind, r.plan, r.amount, x)}. ${x === "fr" ? "Touche pour l'activer." : "Tap to activate it."}`,
-    url: `/${l}/recompenses.html?r=${r.id}&t=${token}`, tag: "gift",
+    title: x === "fr" ? "Un cadeau t'attend" : "A gift is waiting for you",
+    body: `${giftLabel(r.kind, r.plan, r.amount, x)} · ${x === "fr" ? "touche pour l'activer." : "tap to activate it."}`,
+    url: `/${l}/recompenses.html?r=${r.id}&t=${token}`, tag: "gift", ...look("cadeau"), ttl: 3 * 24 * 3600,
   })).catch(() => 0);
   let emailed = false;
   if (p.email) {
@@ -178,11 +189,57 @@ export async function notifyPremiumOn(userId: string, r: { id: string; plan: str
   await pushUser(p.id, (x) => ({
     title: x === "fr" ? "Ton Premium est activé" : "Your Premium is on",
     body: (x === "fr" ? "Toutes les analyses sont ouvertes jusqu'au " : "Every analysis is open until ") + fmtDate(until, x) + ".",
-    url: `/${x}/`, tag: "premium",
+    url: `/${x}/`, tag: "premium", ...look("premium"),
   })).catch(() => 0);
   if (!p.email || !(await claim(p.id, "premium_on", r.id))) return;
   const ok = await sendEmail("premium_on", l, p.email, {
     name: firstName(p.name, p.email), gift: giftLabel("premium", r.plan, null, l), until: fmtDate(until, l),
   }, `premium-on-${r.id}`);
   if (!ok) await unclaim(p.id, "premium_on", r.id);
+}
+
+// ---------- Premium qui se termine ----------
+const HOUR = 3600_000;
+
+/** Étape du rappel selon le temps qui reste : « 3 » (entre 48 et 72 h), « 1 » (dernières 24 h), sinon null. */
+export function endingStage(until: string, now: number): "3" | "1" | null {
+  const left = Date.parse(until) - now;
+  if (!(left > 0)) return null;
+  if (left > 48 * HOUR && left <= 72 * HOUR) return "3";
+  if (left <= 24 * HOUR) return "1";
+  return null;
+}
+
+/** Le rappel « Ton Premium se termine » (sans emoji, icône étoile). */
+export function endingMessage(stage: "3" | "1", until: string, l: L) {
+  const fr = l === "fr";
+  return {
+    title: stage === "3" ? (fr ? "Ton Premium se termine dans 3 jours" : "Your Premium ends in 3 days")
+      : (fr ? "Dernier jour de ton Premium" : "Last day of your Premium"),
+    body: fr ? `Il reste jusqu'au ${fmtDate(until, "fr")}. Prolonge-le depuis la page Premium.`
+      : `It's on until ${fmtDate(until, "en")}. Extend it from the Premium page.`,
+    url: `/${l}/premium.html`, tag: "premium-end", ...look("premium"), ttl: 12 * 3600,
+  };
+}
+
+/** Appelée une fois par jour (fonction « notify ») : prévient 3 jours avant la fin du Premium, puis le dernier jour.
+ *  Seulement si le membre a gardé « Rappel avant la fin du Premium » (Mon compte, colonne email_reminders : le même
+ *  choix que pour l'e-mail). Chaque rappel ne part qu'une fois (marque « al:pe:… » dans app_secrets, effacée après
+ *  3 jours par la base). Renvoie le nombre de notifications parties. */
+export async function notifyPremiumEnding(now = Date.now()): Promise<number> {
+  const lo = new Date(now).toISOString();
+  const hi = new Date(now + 72 * HOUR).toISOString();
+  const rows = await rest<{ id: string; premium_until: string }[]>("GET",
+    `profiles?premium_until=gt.${lo}&premium_until=lte.${hi}&email_reminders=is.true&select=id,premium_until&limit=5000`);
+  let sent = 0;
+  for (const p of rows) {
+    const stage = endingStage(p.premium_until, now);
+    if (!stage) continue;
+    const key = `al:pe:${p.id}:${p.premium_until.slice(0, 10)}:${stage}`;
+    const took = await rest<unknown[]>("POST", "app_secrets?on_conflict=key", [{ key, value: { at: lo } }],
+      "resolution=ignore-duplicates,return=representation").catch(() => []);
+    if (!took?.length) continue;
+    sent += await pushUser(p.id, (x) => endingMessage(stage, p.premium_until, x)).catch(() => 0);
+  }
+  return sent;
 }

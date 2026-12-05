@@ -425,9 +425,10 @@ _EXTRA = {
         "push_device": "Notifications sur ce téléphone",
         "push_device_help": "Les alertes de tes équipes, tes récompenses, tes cadeaux et l'activation de ton Premium.",
         "push_teams": "Alertes de mes équipes",
-        "push_teams_help": "Pour les équipes que tu suis : 1 h avant le match, coup d'envoi, buts, cartons rouges et fin du "
-                           "match. En Premium, en plus : le pari le plus sûr, « déjà validé » quand un but règle un pari, et le "
-                           "bilan des paris du match.",
+        "push_teams_help": "Pour les équipes que tu suis : 1 h avant le match, coup d'envoi, buts, cartons rouges, mi-temps "
+                           "et fin du match, avec le logo du club. En Premium, en plus : le pari le plus sûr, « déjà validé » "
+                           "quand un but règle un pari, et le bilan des paris du match. Bouton « Couper ce match » sur Android "
+                           "et sur ordinateur.",
         "push_daily": "Analyses du jour prêtes", "push_daily_help": "Une notification par jour, le matin.",
         "push_ios": "Sur iPhone : ajoute d'abord Probalis à ton écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil »), ouvre-le depuis là, puis reviens ici.",
         "push_unsupported": "Ce navigateur ne permet pas les notifications. Essaie avec Chrome.",
@@ -470,7 +471,7 @@ _EXTRA = {
         "email_news": "Grands chocs : une alerte la veille",
         "email_news_help": "Au plus un e-mail par jour, seulement pour les plus belles affiches.",
         "email_reminders": "Rappel avant la fin du Premium",
-        "email_reminders_help": "Un seul e-mail, deux jours avant la fin de ton pass.",
+        "email_reminders_help": "Un e-mail deux jours avant la fin de ton pass, et une notification trois jours avant puis le dernier jour.",
         "email_note": "Le message de bienvenue et les reçus d'achat sont toujours envoyés. Chaque e-mail contient un lien de désinscription.",
         "prefs_title": "Préférences", "language": "Langue",
         "fav_title": "Championnats favoris",
@@ -491,7 +492,7 @@ _EXTRA = {
                      ["Les 5 paris les plus sûrs du jour (3 niveaux), coupons du jour, constructeur de coupons complet", "N°1 de chaque liste", "Tout"],
                      ["Générateur de coupons : un ou plusieurs jours, nombre de matchs ou cote visée, filtres", 0, 1],
                      ["Chance des paris du match recalculée en direct (score et minute)", 0, 1],
-                     ["Alertes de tes équipes : 1 h avant, buts, cartons rouges, fin du match", 1, 1],
+                     ["Alertes de tes équipes : 1 h avant, buts, cartons rouges, mi-temps, fin du match", 1, 1],
                      ["Dans ces alertes : le pari le plus sûr et le bilan des paris du match", 0, 1],
                      ["Équipes suivies et championnats favoris, sur tous tes appareils (avec un compte)", 1, 1],
                      ["Alertes personnalisées (bientôt)", 0, 1]],
@@ -565,9 +566,9 @@ _EXTRA = {
         "push_device": "Notifications on this phone",
         "push_device_help": "Your teams' alerts, your rewards, your gifts and your Premium activation.",
         "push_teams": "My teams' alerts",
-        "push_teams_help": "For the teams you follow: 1 hour before the match, kick-off, goals, red cards and full time. "
-                           "With Premium, also: the safest pick, “already won” when a goal settles a pick, and how the "
-                           "match picks did.",
+        "push_teams_help": "For the teams you follow: 1 hour before the match, kick-off, goals, red cards, half-time and "
+                           "full time, with the club's crest. With Premium, also: the safest pick, “already won” when a goal "
+                           "settles a pick, and how the match picks did. “Mute this match” button on Android and computers.",
         "push_daily": "Today's analyses are ready", "push_daily_help": "One notification a day, in the morning.",
         "push_ios": "On iPhone: first add Probalis to your Home Screen (Share button, then “Add to Home Screen”), open it from there, then come back here.",
         "push_unsupported": "This browser doesn't support notifications. Try Chrome.",
@@ -609,7 +610,7 @@ _EXTRA = {
         "email_news": "Big matches: an alert the day before",
         "email_news_help": "At most one email a day, only for the biggest matches.",
         "email_reminders": "Reminder before Premium ends",
-        "email_reminders_help": "A single email, two days before your pass ends.",
+        "email_reminders_help": "An email two days before your pass ends, and a notification three days before and on the last day.",
         "email_note": "Welcome messages and receipts are always sent. Every email has an unsubscribe link.",
         "prefs_title": "Preferences", "language": "Language",
         "fav_title": "Favourite competitions",
@@ -629,7 +630,7 @@ _EXTRA = {
                      ["The 5 safest bets of the day (3 levels), daily accumulators, full accumulator builder", "#1 of each list", "Everything"],
                      ["Accumulator generator: one or more days, number of matches or target odds, filters", 0, 1],
                      ["Match picks' chance recalculated live (score and minute)", 0, 1],
-                     ["Alerts for your teams: 1 hour before, goals, red cards, full time", 1, 1],
+                     ["Alerts for your teams: 1 hour before, goals, red cards, half-time, full time", 1, 1],
                      ["In those alerts: the safest pick and how the match picks did", 0, 1],
                      ["Followed teams and favourite competitions, on all your devices (with an account)", 1, 1],
                      ["Personal alerts (coming soon)", 0, 1]],

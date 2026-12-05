@@ -4,7 +4,9 @@
 //
 // Un match (fichier /lk/data/alerts.json écrit à chaque construction du site, voir build._alerts_data) :
 //   { s: adresse de la fiche, e: « championnat ESPN/n° du match », k: coup d'envoi (ISO), h, a: équipes,
-//     top: { fr, en } le pari le plus sûr avec sa chance (Premium), pk: [[marché, ligne, sélection, OUI=1/NON=0, { fr, en }], …] }
+//     top: { fr, en } le pari le plus sûr avec sa chance (Premium), pk: [[marché, ligne, sélection, OUI=1/NON=0, { fr, en }], …],
+//     lg: { fr, en } nom de la compétition, hl / al: début de l'adresse des logos avec pastille (« /logos/<nom>-n1 »,
+//     suivi de « -but.png »…) ou null }
 // Le direct : la réponse du relais /live/ev/ de notre site (probalis/site/live.mjs, compactSummary).
 
 export const PRE = [65, 45];   // alerte « dans 1 h » : envoyée entre 65 et 45 minutes avant le coup d'envoi
@@ -125,7 +127,7 @@ export function events(m, ph, d, now) {
   const clock = d.s === "in" ? minuteOf(d.cl) : Math.max(90, ...mins);
   const fresh = (min) => clock == null || min == null || clock - min <= STALE;
 
-  out.push({ key: "ko", kind: "ko", send: d.s === "in" && clock != null && clock <= KO_MAX });
+  out.push({ key: "ko", kind: "ko", send: d.s === "in" && clock != null && clock <= KO_MAX, score: sc || [0, 0] });
 
   const g = goals(ev, sc);
   let gi = 0;
@@ -151,9 +153,14 @@ export function events(m, ph, d, now) {
     } else if (x.k === "r" || x.k === "jr") {
       out.push({
         key: uid(`r:${x.p ?? ""}:${minuteOf(x.m) ?? ""}:${x.e ?? ""}`), kind: "red", send: fresh(minuteOf(x.m)) && (x.e === "h" || x.e === "a"),
-        min: x.m, who: (x.n || [])[0] || null, side: x.e, score: g.odd ? sc : [h, a],
+        min: x.m, who: (x.n || [])[0] || null, side: x.e, score: g.odd ? sc : [h, a], second: x.k === "jr",
       });
     }
+  }
+
+  // Mi-temps (pas celle de la prolongation) : tant que le match est à la pause, l'alerte part (une seule fois)
+  if (d.s === "in" && d.sn === "STATUS_HALFTIME") {
+    out.push({ key: "ht", kind: "ht", send: true, score: g.odd ? sc : [h, a] });
   }
 
   if (fin && sc) {
@@ -176,8 +183,35 @@ export function events(m, ph, d, now) {
 }
 
 // ---------- Messages ----------
+// Modèles validés par le porteur du projet le 05/12/2026 : titre court en mots (pas d'emojis), le score dans le texte,
+// le logo du club avec une pastille de couleur à droite (horloge, sifflet, ballon, carton, pause, drapeau : voir
+// probalis/site/notif_icons.py), une petite icône blanche par type dans la barre d'état d'Android, une seule
+// notification par match qui se met à jour (tag), et un bouton « Couper ce match » (Android et ordinateur).
+
+/** Type d'alerte -> [nom de l'image (pastille), petite icône de la barre d'état]. */
+export const LOOK = {
+  pre: ["avant", "horloge"], ko: ["envoi", "sifflet"], goal: ["but", "ballon"],
+  red: ["rouge", "carton"], ht: ["mitemps", "pause"], ft: ["fin", "drapeau"],
+};
+const LIVE_TTL = 15 * 60;  // but, rouge, mi-temps, coup d'envoi : pas livrés plus de 15 minutes après coup
+const FT_TTL = 6 * 3600;
+const PRE_TTL = 3600;
 
 const line = (m, s) => `${m.h} ${s ? s[0] : "?"}-${s ? s[1] : "?"} ${m.a}`;
+const plural = (n, w) => `${n} ${w}${n > 1 ? "s" : ""}`;
+
+/** Numéro ESPN du match (« eng.1/740000 » -> « 740000 »), ou null. */
+export const espnId = (m) => {
+  const id = String(m.e || "").split("/")[1] || "";
+  return /^\d{5,12}$/.test(id) ? id : null;
+};
+
+/** Image à droite : le logo de l'équipe (h ou a) avec la pastille du type, sinon le rond de couleur du type. */
+export function iconOf(m, side, kind) {
+  const base = side === "a" ? m.al : m.hl;
+  const name = LOOK[kind][0];
+  return typeof base === "string" && /^\/logos\/[a-z0-9]{6,20}-n\d{0,2}$/.test(base) ? `${base}-${name}.png` : `/icons/notif-${name}.png`;
+}
 
 /** Paris du match tout juste joués par ce but (Premium) : [« libellé », gagné ?]. */
 export function newlyDecided(m, e) {
@@ -191,55 +225,92 @@ export function newlyDecided(m, e) {
   return out;
 }
 
-/** La notification d'une alerte, dans la langue du téléphone. prem : le membre a Premium. */
-export function message(m, e, l, prem) {
+/** Où en sont les paris du match à ce score : { won, lost, open } (corners et cartons : encore en jeu). */
+export function standing(pks, h, a) {
+  let won = 0;
+  let lost = 0;
+  let open = 0;
+  for (const pk of pks || []) {
+    const r = decided(pk, h, a);
+    if (r === true) won++;
+    else if (r === false) lost++;
+    else open++;
+  }
+  return { won, lost, open };
+}
+
+/** La notification d'une alerte, dans la langue du téléphone. prem : le membre a Premium. mine : l'équipe qu'il suit
+ *  (« h » ou « a » ; « h » s'il suit les deux). Champs : title, body, url, tag, icon, badge, actions, mute (lus par
+ *  le service worker du site), ttl et urgency (pour le service de notifications, pas envoyés au téléphone). */
+export function message(m, e, l, prem, mine = "h") {
   const fr = l !== "en";
-  const page = `/${fr ? "fr" : "en"}/match/${m.s}.html`;
-  const live = e.kind === "goal" || e.kind === "red" || e.kind === "ko";
-  const base = { url: page + (live ? "#p-match" : ""), tag: `m-${m.s}` };
-  const vs = `${m.h} – ${m.a}`;
+  const L = fr ? "fr" : "en";
+  const page = `/${L}/match/${m.s}.html`;
+  const live = e.kind === "goal" || e.kind === "red" || e.kind === "ko" || e.kind === "ht";
+  const id = espnId(m);
+  const side = e.kind === "goal" || e.kind === "red" ? (e.side === "a" ? "a" : "h") : (mine === "a" ? "a" : "h");
+  const out = {
+    url: page + (live ? "#p-match" : ""), tag: `m-${id || m.s}`.slice(0, 32),
+    icon: iconOf(m, side, e.kind), badge: `/icons/badge-${LOOK[e.kind][1]}.png`,
+    ttl: e.kind === "ft" ? FT_TTL : e.kind === "pre" ? PRE_TTL : LIVE_TTL,
+    urgency: live ? "high" : "normal",
+  };
+  if (id && e.kind !== "ft") {
+    out.actions = [{ action: "mute", title: fr ? "Couper ce match" : "Mute this match" }];
+    out.mute = id;
+  }
+  const team = side === "a" ? m.a : m.h;
+  const lines = [];
+
   if (e.kind === "pre") {
-    const top = prem && m.top ? m.top[fr ? "fr" : "en"] : null;
-    return {
-      ...base, title: fr ? `Dans 1 h : ${vs}` : `In 1 hour: ${vs}`,
-      body: top ? (fr ? `Le pari le plus sûr : ${top}` : `Safest pick: ${top}`)
-        : (fr ? "L'analyse du match est prête sur Probalis." : "The match analysis is ready on Probalis."),
-    };
-  }
-  if (e.kind === "ko") {
-    return {
-      ...base, title: fr ? `C'est parti : ${vs}` : `Kick-off: ${vs}`,
-      body: fr ? "Suis le match en direct sur Probalis." : "Follow the match live on Probalis.",
-    };
-  }
-  if (e.kind === "goal") {
+    const lg = m.lg && typeof m.lg === "object" ? m.lg[L] : m.lg;
+    const top = prem && m.top ? m.top[L] : null;
+    out.title = fr ? "Coup d'envoi dans 1 h" : "Kick-off in 1 hour";
+    lines.push(`${m.h} – ${m.a}` + (lg ? ` · ${lg}` : ""));
+    lines.push(top ? (fr ? `Le plus sûr : ${top}` : `Safest pick: ${top}`)
+      : (fr ? "L'analyse du match est prête." : "The match analysis is ready."));
+  } else if (e.kind === "ko") {
+    out.title = fr ? "C'est parti" : "Kick-off";
+    lines.push(line(m, e.score || [0, 0]));
+  } else if (e.kind === "goal") {
+    const level = e.score && e.score[0] === e.score[1];
+    out.title = level ? (fr ? `Égalisation pour ${team}` : `Equaliser for ${team}`) : (fr ? `But pour ${team}` : `Goal for ${team}`);
     const how = e.x === "pen" ? (fr ? " (penalty)" : " (pen.)") : e.x === "csc" ? (fr ? " (contre son camp)" : " (own goal)") : "";
-    const parts = [[e.min, e.who ? e.who + how : how.trim()].filter(Boolean).join(" · ")];
+    const who = [e.who, e.min].filter(Boolean).join(" ") + how;
+    lines.push(line(m, e.score) + (who.trim() ? ` · ${who.trim()}` : ""));
     if (prem) {
       for (const [lbl, won] of newlyDecided(m, e)) {
-        const q = lbl[fr ? "fr" : "en"] || "";
-        if (q) parts.push(fr ? `« ${q} » : ${won ? "déjà validé" : "déjà perdu"}` : `“${q}”: ${won ? "already won" : "already lost"}`);
+        const q = lbl[L] || "";
+        if (q) lines.push(fr ? `« ${q} » : ${won ? "déjà validé" : "déjà perdu"}` : `“${q}”: ${won ? "already won" : "already lost"}`);
       }
     }
-    return { ...base, title: (fr ? "But ! " : "Goal! ") + line(m, e.score), body: parts.filter(Boolean).join(" · ") };
-  }
-  if (e.kind === "red") {
-    const team = e.side === "h" ? m.h : m.a;
-    return {
-      ...base, title: fr ? `Carton rouge pour ${team}` : `Red card for ${team}`,
-      body: [e.min, e.who, line(m, e.score)].filter(Boolean).join(" · "),
-    };
-  }
-  // Fin du match
-  const after = e.aet ? (fr ? " (après prolongation)" : " (after extra time)") : e.pen ? (fr ? " (tirs au but)" : " (penalties)") : "";
-  let body = fr ? "Revois le match et l'analyse sur Probalis." : "See the match and the analysis on Probalis.";
-  if (prem && e.s90 && (m.pk || []).length) {
-    const t = tally(m.pk, e.s90[0], e.s90[1]);
-    if (t.n) {
-      body = fr ? `Paris du match : ${t.won} gagné${t.won > 1 ? "s" : ""} sur ${t.n}` : `Match picks: ${t.won} won out of ${t.n}`;
-      if (t.later) body += fr ? " (corners et cartons réglés plus tard)" : " (corners and cards settled later)";
-      body += ".";
+  } else if (e.kind === "red") {
+    out.title = fr ? `Carton rouge pour ${team}` : `Red card for ${team}`;
+    const who = [e.who, e.min].filter(Boolean).join(" ") + (e.second ? (fr ? " (deuxième jaune)" : " (second yellow)") : "");
+    lines.push(line(m, e.score) + (who.trim() ? ` · ${who.trim()}` : ""));
+  } else if (e.kind === "ht") {
+    out.title = fr ? "Mi-temps" : "Half-time";
+    lines.push(line(m, e.score));
+    if (prem && e.score && (m.pk || []).length) {
+      const s = standing(m.pk, e.score[0], e.score[1]);
+      const parts = fr
+        ? [s.won && plural(s.won, "déjà validé"), s.lost && plural(s.lost, "déjà perdu"), s.open && `${s.open} encore en jeu`]
+        : [s.won && `${s.won} already won`, s.lost && `${s.lost} already lost`, s.open && `${s.open} still open`];
+      lines.push((fr ? "Paris du match : " : "Match picks: ") + parts.filter(Boolean).join(", "));
+    }
+  } else {
+    out.title = fr ? "Fin du match" : "Full time";
+    const after = e.aet ? (fr ? " (après prolongation)" : " (after extra time)") : e.pen ? (fr ? " (tirs au but)" : " (penalties)") : "";
+    lines.push(line(m, e.score) + after);
+    if (prem && e.s90 && (m.pk || []).length) {
+      const t = tally(m.pk, e.s90[0], e.s90[1]);
+      if (t.n) {
+        let s = fr ? `Paris du match : ${t.won} gagné${t.won > 1 ? "s" : ""} sur ${t.n}` : `Match picks: ${t.won} won out of ${t.n}`;
+        if (t.later) s += fr ? " · corners et cartons réglés plus tard" : " · corners and cards settled later";
+        lines.push(s);
+      }
     }
   }
-  return { ...base, title: (fr ? "Fin du match : " : "Full time: ") + line(m, e.score) + after, body };
+  out.body = lines.join("\n");
+  return out;
 }

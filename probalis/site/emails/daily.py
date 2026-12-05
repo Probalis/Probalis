@@ -361,7 +361,8 @@ def run(dry: bool = False) -> int:
 
 
 def today_push(data: dict | None, now: datetime, site: str) -> dict:
-    """Texte de la notification du jour (sans aucun chiffre Premium) : nombre de matchs et l'affiche du jour."""
+    """Texte de la notification du jour (sans aucun chiffre Premium) : nombre de matchs et l'affiche du jour. Titre en
+    mots, sans emoji ; l'icône (rond vert avec les barres) est ajoutée par la fonction « notify »."""
     start = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     end = start + timedelta(days=1)
     ms = [m for m in (data or {}).get("matches") or [] if m.get("kickoff") and start <= _parse(m["kickoff"]) < end]
@@ -374,8 +375,8 @@ def today_push(data: dict | None, now: datetime, site: str) -> dict:
         else:
             n = len(ms)
             name = f"{top['home']['name']} – {top['away']['name']}"
-            body = (f"{n} match{'s' if n > 1 else ''} analysé{'s' if n > 1 else ''} aujourd'hui. À la une : {name}."
-                    if lang == "fr" else f"{n} match{'es' if n > 1 else ''} analysed today. Top match: {name}.")
+            body = (f"{n} match{'s' if n > 1 else ''} analysé{'s' if n > 1 else ''} aujourd'hui · À la une : {name}"
+                    if lang == "fr" else f"{n} match{'es' if n > 1 else ''} analysed today · Top match: {name}")
         out[lang] = {"title": "Les analyses du jour sont prêtes" if lang == "fr" else "Today's analyses are ready",
                      "body": body, "url": f"/{lang}/"}
     return out

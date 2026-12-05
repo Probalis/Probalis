@@ -239,9 +239,11 @@ SITE = {
              "Premium. Ton ami reçoit {welcome} analyses à son arrivée. Tu les utilises sur les matchs de ton choix."),
             ("Probalis m'envoie-t-il des notifications ?",
              "Seulement si tu les actives dans Mon compte : les alertes des équipes que tu suis (1 h avant le match, coup "
-             "d'envoi, buts, cartons rouges, fin du match ; en Premium, le pari le plus sûr et le bilan des paris du match), "
-             "un rappel par jour au plus quand les paris du jour sont prêts, et un message quand tu reçois un cadeau. Sur "
-             "iPhone, ajoute d'abord Probalis à ton écran d'accueil. Tu les coupes quand tu veux, d'un geste."),
+             "d'envoi, buts, cartons rouges, mi-temps, fin du match, avec le logo du club ; en Premium, le pari le plus sûr "
+             "et le bilan des paris du match), un rappel par jour au plus quand les paris du jour sont prêts, un message "
+             "quand tu reçois un cadeau et un rappel avant la fin de ton Premium. Une seule notification par match, qui se "
+             "met à jour, et un bouton « Couper ce match » sur Android et sur ordinateur. Sur iPhone, ajoute d'abord "
+             "Probalis à ton écran d'accueil. Tu les coupes quand tu veux, d'un geste."),
             ("Combien coûte Premium ?",
              "Dès {week} pour 7 jours, {month} pour 30 jours, et jusqu'à {year} pour un an : plus le pass est long, "
              "moins le jour coûte cher. Sans abonnement, et le compte gratuit reste gratuit."),
@@ -482,9 +484,11 @@ SITE = {
              "Your friend gets {welcome} analyses when they join. Use them on the matches you choose."),
             ("Does Probalis send notifications?",
              "Only if you turn them on in My account: alerts for the teams you follow (1 hour before the match, kick-off, "
-             "goals, red cards, full time; with Premium, the safest pick and how the match picks did), at most one reminder "
-             "a day when today's bets are ready, and a message when you receive a gift. On iPhone, first add Probalis to "
-             "your Home Screen. Turn them off whenever you like."),
+             "goals, red cards, half-time, full time, with the club's crest; with Premium, the safest pick and how the match "
+             "picks did), at most one reminder a day when today's bets are ready, a message when you receive a gift and a "
+             "reminder before your Premium ends. One notification per match that updates itself, and a “Mute this match” "
+             "button on Android and computers. On iPhone, first add Probalis to your Home Screen. Turn them off whenever "
+             "you like."),
             ("How much is Premium?",
              "From {week} for 7 days, {month} for 30 days, up to {year} for a year: the longer the pass, the less each "
              "day costs. No subscription, and the free account stays free."),

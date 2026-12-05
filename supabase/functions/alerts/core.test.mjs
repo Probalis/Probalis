@@ -45,60 +45,142 @@ assert.equal(A.decided(M.pk[1], 1, 1), false);         // « les deux marquent ?
 assert.equal(A.decided(["1x2", null, "1", 1], 3, 0), null); // une victoire n'est jamais jouée avant la fin
 assert.deepEqual(A.tally(M.pk, 2, 0), { won: 2, n: 2, later: 1 });
 
-// Avant-match
-let ev = A.events(M, "pre", null, at(-60));
-assert.deepEqual(keys(ev), ["pre"]);
-let msg = A.message(M, ev[0], "fr", true);
-assert.equal(msg.title, "Dans 1 h : Arsenal – Manchester City");
-assert.equal(msg.body, "Le pari le plus sûr : Plus de 1,5 buts ? OUI · 72 %");
-assert.equal(msg.url, "/fr/match/2026-11-29-arsenal-manchester-city.html");
-assert.equal(msg.tag, "m-2026-11-29-arsenal-manchester-city");
-assert.equal(A.message(M, ev[0], "fr", false).body, "L'analyse du match est prête sur Probalis.");
-assert.equal(A.message(M, ev[0], "en", true).body, "Safest pick: Over 1.5 goals? YES · 72%");
+// ---------- Messages (modèles du 05/12/2026 : titres en mots, logo avec pastille, une notification par match) ----------
+const MM = { ...M, lg: { fr: "Premier League", en: "Premier League" }, hl: "/logos/a8fd26687f3dca-n1", al: "/logos/61f4f1dd0ad732-n1" };
+const ARS = (k) => `/logos/a8fd26687f3dca-n1-${k}.png`;
+const MCI = (k) => `/logos/61f4f1dd0ad732-n1-${k}.png`;
+const EMOJI = /\p{Extended_Pictographic}/u;
 
-// En direct : coup d'envoi, buts, rouge
+// Avant-match
+let ev = A.events(MM, "pre", null, at(-60));
+assert.deepEqual(keys(ev), ["pre"]);
+let msg = A.message(MM, ev[0], "fr", true);
+assert.equal(msg.title, "Coup d'envoi dans 1 h");
+assert.equal(msg.body, "Arsenal – Manchester City · Premier League\nLe plus sûr : Plus de 1,5 buts ? OUI · 72 %");
+assert.equal(msg.url, "/fr/match/2026-11-29-arsenal-manchester-city.html");
+assert.equal(msg.tag, "m-740000");
+assert.equal(msg.icon, ARS("avant"));                 // l'équipe suivie (h par défaut)
+assert.equal(msg.badge, "/icons/badge-horloge.png");
+assert.deepEqual(msg.actions, [{ action: "mute", title: "Couper ce match" }]);
+assert.equal(msg.mute, "740000");
+assert.equal(msg.urgency, "normal");
+assert.equal(A.message(MM, ev[0], "fr", true, "a").icon, MCI("avant"));  // il suit Manchester City
+assert.equal(A.message(MM, ev[0], "fr", false).body, "Arsenal – Manchester City · Premier League\nL'analyse du match est prête.");
+msg = A.message(MM, ev[0], "en", true);
+assert.equal(msg.title, "Kick-off in 1 hour");
+assert.equal(msg.body, "Arsenal – Manchester City · Premier League\nSafest pick: Over 1.5 goals? YES · 72%");
+assert.deepEqual(msg.actions, [{ action: "mute", title: "Mute this match" }]);
+// Sans logo (équipe sans image, ou adresse inattendue) : le rond de couleur du type
+assert.equal(A.message(M, ev[0], "fr", false).icon, "/icons/notif-avant.png");
+assert.equal(A.message({ ...MM, hl: "https://evil.example/x" }, ev[0], "fr", false).icon, "/icons/notif-avant.png");
+// Sans numéro ESPN : pas de bouton « Couper »
+assert.equal(A.message({ ...MM, e: "" }, ev[0], "fr", false).actions, undefined);
+
+// En direct, d'après le vrai Arsenal 2-2 Manchester City du 29/11/2026 (temps forts ESPN, vrais paris Probalis)
 const live = (cl, evs, sc, s = "in", sn = "STATUS_SECOND_HALF") => ({ s, sn, cl, sc, ev: evs });
 const g = (m, e, n, x = "", p = 1) => ({ k: "b", m, e, n: [n], x, p });
-ev = A.events(M, "live", live("3'", [], [0, 0], "in", "STATUS_FIRST_HALF"), at(3));
+ev = A.events(MM, "live", live("3'", [], [0, 0], "in", "STATUS_FIRST_HALF"), at(3));
 assert.deepEqual(sent(ev), ["ko"]);
-assert.deepEqual(A.message(M, ev[0], "en", false).title, "Kick-off: Arsenal – Manchester City");
-ev = A.events(M, "live", live("24'", [g("12'", "h", "Bukayo Saka"), g("23'", "h", "Declan Rice")], [2, 0]), at(26));
-assert.deepEqual(sent(ev), ["goal"]);                  // le 1er but (12e) est trop vieux pour une alerte, le coup d'envoi aussi
-const second = ev.find((e) => e.kind === "goal" && e.send);
-assert.deepEqual(second.score, [2, 0]);
-msg = A.message(M, second, "fr", true);
-assert.equal(msg.title, "But ! Arsenal 2-0 Manchester City");
-assert.equal(msg.body, "23' · Declan Rice · « Plus de 1,5 buts ? OUI » : déjà validé");
+msg = A.message(MM, ev[0], "fr", false);
+assert.equal(msg.title, "C'est parti");
+assert.equal(msg.body, "Arsenal 0-0 Manchester City");
+assert.equal(msg.icon, ARS("envoi"));
+assert.equal(msg.badge, "/icons/badge-sifflet.png");
 assert.equal(msg.url, "/fr/match/2026-11-29-arsenal-manchester-city.html#p-match");
-assert.equal(A.message(M, second, "fr", false).body, "23' · Declan Rice");
-// Les clés ne bougent pas d'un passage à l'autre
+assert.equal(msg.urgency, "high");
+assert.equal(msg.ttl, 900);
+assert.equal(A.message(MM, ev[0], "en", false).title, "Kick-off");
+
+const PK = [["ou", 1.5, "over", 1, { fr: "Plus de 1,5 buts ? OUI", en: "Over 1.5 goals? YES" }],
+            ["ca", 4.5, "over", 0, { fr: "Plus de 4,5 cartons ? NON", en: "Over 4.5 cards? NO" }],
+            ["tt2", 0.5, "over", 1, { fr: "Manchester City marque ? OUI", en: "Manchester City to score? YES" }]];
+const AM = { ...MM, pk: PK, e: "eng.1/401878753" };
+const haaland = g("34'", "a", "Erling Haaland");
+const havertz = g("40'", "h", "Kai Havertz");
+ev = A.events(AM, "live", live("35'", [haaland], [0, 1], "in", "STATUS_FIRST_HALF"), at(36));
+let goal = ev.find((e) => e.kind === "goal");
+assert.ok(goal.send);
+msg = A.message(AM, goal, "fr", true);
+assert.equal(msg.title, "But pour Manchester City");
+assert.equal(msg.body, "Arsenal 0-1 Manchester City · Erling Haaland 34'\n« Manchester City marque ? OUI » : déjà validé");
+assert.equal(msg.icon, MCI("but"));                   // logo de l'équipe qui marque
+assert.equal(msg.badge, "/icons/badge-ballon.png");
+assert.equal(msg.tag, "m-401878753");
+assert.equal(A.message(AM, goal, "fr", false).body, "Arsenal 0-1 Manchester City · Erling Haaland 34'");
+assert.equal(A.message(AM, goal, "en", true).body, "Arsenal 0-1 Manchester City · Erling Haaland 34'\n“Manchester City to score? YES”: already won");
+ev = A.events(AM, "live", live("41'", [haaland, havertz], [1, 1], "in", "STATUS_FIRST_HALF"), at(42));
+goal = ev.filter((e) => e.kind === "goal" && e.send).pop();
+msg = A.message(AM, goal, "fr", true);
+assert.equal(msg.title, "Égalisation pour Arsenal");
+assert.equal(msg.body, "Arsenal 1-1 Manchester City · Kai Havertz 40'\n« Plus de 1,5 buts ? OUI » : déjà validé");
+assert.equal(msg.icon, ARS("but"));
+assert.equal(A.message(AM, goal, "en", false).title, "Equaliser for Arsenal");
+// Mi-temps : où en sont les paris du match (Premium)
+ev = A.events(AM, "live", live("HT", [haaland, havertz], [1, 1], "in", "STATUS_HALFTIME"), at(50));
+const ht = ev.find((e) => e.kind === "ht");
+assert.ok(ht.send);
+msg = A.message(AM, ht, "fr", true);
+assert.equal(msg.title, "Mi-temps");
+assert.equal(msg.body, "Arsenal 1-1 Manchester City\nParis du match : 2 déjà validés, 1 encore en jeu");
+assert.equal(msg.icon, ARS("mitemps"));
+assert.equal(msg.badge, "/icons/badge-pause.png");
+assert.equal(A.message(AM, ht, "fr", false).body, "Arsenal 1-1 Manchester City");
+assert.equal(A.message(AM, ht, "en", true).body, "Arsenal 1-1 Manchester City\nMatch picks: 2 already won, 1 still open");
+assert.equal(A.events(AM, "live", live("HT", [], [0, 0], "in", "STATUS_HALFTIME_ET"), at(50)).find((e) => e.kind === "ht"), undefined);
+// Fin du match
+const full = [haaland, havertz, g("48'", "a", "Enzo Fernández", "", 2), g("83'", "h", "Jurriën Timber", "", 2)];
+ev = A.events(AM, "live", live("90'+6'", full, [2, 2], "post", "STATUS_FULL_TIME"), at(115));
+const ft = ev.find((e) => e.kind === "ft");
+assert.ok(ft.send);
+msg = A.message(AM, ft, "fr", true);
+assert.equal(msg.title, "Fin du match");
+assert.equal(msg.body, "Arsenal 2-2 Manchester City\nParis du match : 2 gagnés sur 2 · corners et cartons réglés plus tard");
+assert.equal(msg.icon, ARS("fin"));
+assert.equal(msg.badge, "/icons/badge-drapeau.png");
+assert.equal(msg.actions, undefined);                 // plus rien à couper
+assert.equal(msg.ttl, 6 * 3600);
+assert.equal(msg.url, "/fr/match/2026-11-29-arsenal-manchester-city.html");
+assert.equal(A.message(AM, ft, "en", true).body, "Arsenal 2-2 Manchester City\nMatch picks: 2 won out of 2 · corners and cards settled later");
+assert.equal(A.message(AM, ft, "fr", false).body, "Arsenal 2-2 Manchester City");
+// Aucun emoji, dans aucune langue
+for (const e of [...ev, ...A.events(AM, "pre", null, at(-60))]) {
+  for (const l of ["fr", "en"]) for (const p of [true, false]) {
+    const x = A.message(AM, e, l, p);
+    assert.ok(!EMOJI.test(x.title + x.body + JSON.stringify(x.actions || [])), x.title + x.body);
+  }
+}
+
+// Le 1er but trop vieux pour une alerte, les clés stables d'un passage à l'autre
+ev = A.events(M, "live", live("24'", [g("12'", "h", "Bukayo Saka"), g("23'", "h", "Declan Rice")], [2, 0]), at(26));
+assert.deepEqual(sent(ev), ["goal"]);
 const again = A.events(M, "live", live("30'", [g("12'", "h", "Bukayo Saka"), g("23'", "h", "Declan Rice")], [2, 0]), at(32));
 assert.deepEqual(keys(again), keys(ev));
-// Contre son camp rangé du côté du joueur : retourné pour coller au score
+// Penalty, contre son camp (rangé du côté du joueur : retourné pour coller au score)
+ev = A.events(M, "live", live("71'", [g("70'", "h", "Bukayo Saka", "pen", 2)], [1, 0]), at(75));
+assert.equal(A.message(M, ev.find((e) => e.kind === "goal"), "fr", false).body, "Arsenal 1-0 Manchester City · Bukayo Saka 70' (penalty)");
 ev = A.events(M, "live", live("40'", [g("38'", "a", "Gabriel", "csc")], [1, 0]), at(42));
 const og = ev.find((e) => e.kind === "goal");
 assert.equal(og.side, "h");
-assert.equal(A.message(M, og, "en", false).body, "38' · Gabriel (own goal)");
-// Carton rouge
-ev = A.events(M, "live", live("56'", [g("23'", "h", "Declan Rice"), { k: "r", m: "55'", e: "a", n: ["Rodri"], p: 2 }], [1, 0]), at(60));
+msg = A.message(M, og, "en", false);
+assert.equal(msg.title, "Goal for Arsenal");
+assert.equal(msg.body, "Arsenal 1-0 Manchester City · Gabriel 38' (own goal)");
+// Carton rouge, d'après le vrai Sunderland – Tottenham Hotspur du 29/11/2026 (Thomas Meunier, 12e)
+const SU = { s: "2026-11-29-sunderland-tottenham-hotspur", e: "eng.1/401879224", k: "2026-11-29T16:30:00+00:00", h: "Sunderland",
+  a: "Tottenham Hotspur", top: null, pk: [], hl: "/logos/8b16332c05f354-n1", al: "/logos/8aed430d873f4b-n1" };
+ev = A.events(SU, "live", live("13'", [{ k: "r", m: "12'", e: "h", n: ["Thomas Meunier"], p: 1 }], [0, 0], "in", "STATUS_FIRST_HALF"), at(14));
 const red = ev.find((e) => e.kind === "red");
 assert.ok(red.send);
-assert.deepEqual(A.message(M, red, "fr", false), {
-  url: "/fr/match/2026-11-29-arsenal-manchester-city.html#p-match", tag: "m-2026-11-29-arsenal-manchester-city",
-  title: "Carton rouge pour Manchester City", body: "55' · Rodri · Arsenal 1-0 Manchester City",
-});
+msg = A.message(SU, red, "fr", false, "a");
+assert.equal(msg.title, "Carton rouge pour Sunderland");
+assert.equal(msg.body, "Sunderland 0-0 Tottenham Hotspur · Thomas Meunier 12'");
+assert.equal(msg.icon, "/logos/8b16332c05f354-n1-rouge.png");  // l'équipe qui prend le rouge, même pour un fan de Tottenham
+assert.equal(msg.badge, "/icons/badge-carton.png");
+ev = A.events(SU, "live", live("61'", [{ k: "jr", m: "60'", e: "a", n: ["Rodrigo Bentancur"], p: 2 }], [0, 0]), at(64));
+assert.equal(A.message(SU, ev.find((e) => e.kind === "red"), "fr", false).body,
+  "Sunderland 0-0 Tottenham Hotspur · Rodrigo Bentancur 60' (deuxième jaune)");
 
-// Fin du match : bilan des paris (Premium), corners réglés plus tard
-const end = [g("23'", "h", "Declan Rice"), g("70'", "h", "Bukayo Saka", "pen", 2)];
-ev = A.events(M, "live", live("90'+4'", end, [2, 0], "post", "STATUS_FULL_TIME"), at(115));
-const ft = ev.find((e) => e.kind === "ft");
-assert.ok(ft.send);
-msg = A.message(M, ft, "fr", true);
-assert.equal(msg.title, "Fin du match : Arsenal 2-0 Manchester City");
-assert.equal(msg.body, "Paris du match : 2 gagnés sur 2 (corners et cartons réglés plus tard).");
-assert.equal(A.message(M, ft, "en", true).body, "Match picks: 2 won out of 2 (corners and cards settled later).");
-assert.equal(A.message(M, ft, "fr", false).body, "Revois le match et l'analyse sur Probalis.");
 // Fin vue trop tard (fonction en panne) : notée, sans alerte
+const end = [g("23'", "h", "Declan Rice"), g("70'", "h", "Bukayo Saka", "pen", 2)];
 assert.ok(!A.events(M, "live", live("90'", end, [2, 0], "post", "STATUS_FULL_TIME"), at(170)).find((e) => e.kind === "ft").send);
 // Après prolongation : les paris se règlent sur le score à 90 minutes
 const aet = [g("23'", "h", "Declan Rice"), g("105'", "a", "Erling Haaland", "", 3)];
@@ -107,8 +189,7 @@ const fe = ev.find((e) => e.kind === "ft");
 assert.deepEqual(fe.s90, [1, 0]);
 assert.ok(fe.aet);
 msg = A.message(M, fe, "fr", true);
-assert.equal(msg.title, "Fin du match : Arsenal 1-1 Manchester City (après prolongation)");
-assert.equal(msg.body, "Paris du match : 1 gagné sur 2 (corners et cartons réglés plus tard).");
+assert.equal(msg.body, "Arsenal 1-1 Manchester City (après prolongation)\nParis du match : 1 gagné sur 2 · corners et cartons réglés plus tard");
 // Match reporté : rien
 assert.deepEqual(A.events(M, "live", live("0'", [], [0, 0], "post", "STATUS_POSTPONED"), at(0)), []);
 // Pas encore commencé : rien

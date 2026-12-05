@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.18 · 4 décembre 2026</div>
+    <div><b>Version</b>1.19 · 5 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -142,6 +142,14 @@ tr:nth-child(even) td { background: #FAFBFC; }
       27/11/2026 : « Compare ta cote » et « Cotes du marché » passent du « Résumé » à un onglet « Cotes » ; « Les deux équipes en chiffres » compare
       en barres leurs derniers matchs (voir 3.1 et 5.7). Corrige aussi le nom de l'équipe à domicile invisible dans le face-à-face sur ordinateur
       (dès 1 280 px, depuis dffb7a9). Testé, vérifié dans le navigateur ; envoyé sur GitHub le 27/11/2026 avec la mise à niveau 3 (commit 45845a8, tests GitHub réussis) ; en ligne au prochain calcul automatique</td></tr>
+    <tr><td>Notifications refaites : icônes dessinées, logo du club, mi-temps, « Couper ce match », rappel de fin de Premium</td><td><span class="tag todo">Codé</span></td><td>Le
+      05/12/2026, demandé par le porteur du projet (« de vraies petites icônes pro et non des emojis ») : chaque notification a un titre en mots
+      (« But pour Manchester City », « Mi-temps », « Fin du match »…), une icône dessinée (logo du club avec une pastille but, carton, mi-temps…),
+      une petite icône blanche pour la barre du téléphone et un bouton « Couper ce match ». Nouveau : alerte de mi-temps, rappel « Ton Premium se
+      termine » 3 jours avant puis le dernier jour. Voir 3.5 et 5.4. Testé, vérifié sur une copie locale ; branche <code>notifications</code>,
+      <strong>pas encore enregistrée (commit)</strong>. Restent, avec l'accord du porteur du projet : l'envoi sur GitHub, puis la remise en ligne
+      des fonctions Supabase <code>alerts</code>, <code>notify</code>, <code>member</code> et <code>admin</code> ; l'affichage réel se vérifie sur
+      un téléphone (le navigateur de test refuse les notifications)</td></tr>
     <tr><td>Alertes des équipes suivies (mise à niveau 5, 2e partie)</td><td><span class="tag todo">Prêt</span></td><td>Le
       04/12/2026 : pour les équipes suivies (bouton « Suivre »), notifications 1 h avant le match, au coup d'envoi, à chaque but, à chaque
       carton rouge et à la fin ; en Premium, en plus, le pari le plus sûr, « déjà validé / perdu » quand un but règle un pari du match et le
@@ -440,6 +448,28 @@ tr:nth-child(even) td { background: #FAFBFC; }
       chaque carton rouge et la fin du match (en Premium « Paris du match : 2 gagnés sur 3 », sur le score à 90 minutes). Les alertes d'un
       même match se remplacent au lieu de s'empiler ; toucher l'alerte ouvre la fiche. Seulement les matchs reliés à ESPN. Sur iPhone,
       l'appli doit être sur l'écran d'accueil. Le message « Tu suis maintenant… » le rappelle.</li>
+    <li><strong>Présentation des notifications</strong> (refaite le 05/12/2026, sur le modèle de Scouter, <strong>sans aucun emoji</strong>) :
+      un titre court en mots, une ou deux lignes de texte, une icône dessinée et une petite icône blanche pour la barre du téléphone.
+      <table>
+        <tr><th style="width:24%">Moment</th><th style="width:30%">Titre</th><th>Texte (exemple réel, Premium)</th></tr>
+        <tr><td>1 h avant</td><td>Coup d'envoi dans 1 h</td><td>Arsenal – Manchester City · Premier League / Le plus sûr : Plus de 1,5 buts ? OUI · 72 % (gratuit : « L'analyse du match est prête. »)</td></tr>
+        <tr><td>Coup d'envoi</td><td>C'est parti</td><td>Arsenal 0-0 Manchester City</td></tr>
+        <tr><td>But</td><td>But pour Manchester City (ou « Égalisation pour… »)</td><td>Arsenal 0-1 Manchester City · Erling Haaland 34' / « Manchester City marque ? OUI » : déjà validé (penalty et but contre son camp précisés)</td></tr>
+        <tr><td>Carton rouge</td><td>Carton rouge pour Sunderland</td><td>Sunderland 0-0 Tottenham Hotspur · Thomas Meunier 12' (« deuxième jaune » précisé)</td></tr>
+        <tr><td>Mi-temps (nouveau)</td><td>Mi-temps</td><td>Arsenal 1-1 Manchester City / Paris du match : 2 déjà validés, 1 encore en jeu</td></tr>
+        <tr><td>Fin du match</td><td>Fin du match</td><td>Arsenal 2-2 Manchester City / Paris du match : 2 gagnés sur 2 · corners et cartons réglés plus tard (« après prolongation » précisé)</td></tr>
+        <tr><td>Analyses du jour</td><td>Les analyses du jour sont prêtes</td><td>&lt;nombre&gt; matchs analysés aujourd'hui · À la une : &lt;grand match du jour&gt;</td></tr>
+        <tr><td>Fin du Premium (nouveau)</td><td>Ton Premium se termine dans 3 jours, puis Dernier jour de ton Premium</td><td>Il reste jusqu'au &lt;date de fin&gt;. Prolonge-le depuis la page Premium.</td></tr>
+        <tr><td>Cadeau, récompense</td><td>Un cadeau t'attend</td><td>Pass Premium 30 jours · touche pour l'activer.</td></tr>
+      </table>
+      Icône : pour un match, le <strong>logo du club</strong> avec une pastille ronde en bas à droite (but et coup d'envoi en vert, carton
+      en rouge, mi-temps en gris, 1 h avant et fin en bleu nuit) ; le logo est celui de l'équipe qui marque ou prend le carton, sinon celui de
+      l'équipe suivie. Sans logo, un rond de couleur avec le dessin seul. Les autres notifications ont leur rond (barres des analyses, étoile
+      dorée du Premium, cadeau, coche de l'essai). Bouton <strong>« Couper ce match »</strong> (sauf à la fin) : plus aucune alerte de ce
+      match sur ce téléphone, sans retirer l'équipe. Une seule notification par match, mise à jour à chaque nouvelle. Ce qui s'affiche
+      dépend du téléphone : Android montre tout ; <strong>iPhone</strong> (appli sur l'écran d'accueil) montre le titre et le texte avec
+      l'icône de Probalis, sans logo ni bouton ; sur Mac le bouton est sous « Options » ; Firefox n'a pas de bouton.
+      Pas encore possible : « coupon gagné / perdu » (les coupons ne sont pas encore enregistrés dans le compte).</li>
     <li><strong>Récompenses et parrainage :</strong> lien d'invitation <code>/i/CODE</code>. Le parrain gagne des <em>analyses de match</em>
       (jamais du Premium) : +2 à l'inscription de l'ami, +3 quand l'ami utilise Probalis 3 jours, +4 à +10 si l'ami achète un pass ;
       au plus 10 par mois. L'ami reçoit +2 analyses en bienvenue.</li>
@@ -625,6 +655,37 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     (<code>alerts_next</code>, 15 minutes au plus). Calcul pur dans <code>core.mjs</code> (testé avec Node, <code>core.test.mjs</code>),
     envoi par <code>_shared/notify.ts</code> (Web Push déjà en place). Essai sans rien envoyer : <code>{"dry": true}</code>. Mise en marche,
     vérification et arrêt : docs/07, partie 8.</p>
+  <p><strong>Présentation des notifications</strong> (depuis le 05/12/2026, voir 3.5 pour les textes) :</p>
+  <ul>
+    <li><strong>Icônes</strong> dessinées par <code>probalis/site/notif_icons.py</code> (Pillow, dessinées 8 fois plus grand puis réduites ;
+      aucun emoji nulle part, vérifié par les tests). Les icônes fixes sont faites par <code>python brand/notifs.py</code> et rangées dans
+      <code>brand/png/</code> : <code>badge-*.png</code> (96 px, dessin blanc sur fond transparent, pour la barre du téléphone : horloge,
+      sifflet, ballon, carton, pause, drapeau, barres, étoile, cadeau, coche) et <code>notif-*.png</code> (192 px, rond de couleur avec le
+      dessin) ; la construction les copie dans <code>/icons/</code>. Les logos avec pastille sont faits pendant la construction par
+      <code>Logos.push_base</code> (<code>logos.py</code>) à partir de notre copie 128 px du logo : <code>/logos/&lt;nom&gt;-n1-&lt;type&gt;.png</code>
+      (types <code>avant</code>, <code>envoi</code>, <code>but</code>, <code>rouge</code>, <code>mitemps</code>, <code>fin</code>), PNG en 256
+      couleurs (environ 9 Ko chacun, 6 Mo pour tous les clubs du moment), gardés dans <code>data/cache/logos/</code>. Logo presque blanc :
+      posé sur un rond bleu nuit. Si le dessin change, passer <code>PUSH = "n1"</code> à <code>"n2"</code> pour que les téléphones prennent
+      les nouveaux.</li>
+    <li><strong>alerts.json</strong> donne en plus, pour chaque match, le nom de la compétition (<code>lg</code>) et le début de l'adresse des
+      logos des deux équipes (<code>hl</code>, <code>al</code>). <code>core.mjs</code> (<code>message</code>) fabrique la notification :
+      titre, texte sur deux lignes au plus, icône, petite icône, <code>tag</code> « m-&lt;n° ESPN&gt; » (une seule notification par match,
+      remplacée à chaque nouvelle), durée de vie (1 h avant le match, 15 min pendant, 6 h pour la fin), urgence haute pendant le match, bouton
+      « Couper ce match ». Une adresse d'icône qui ne ressemble pas à nos fichiers est remplacée par l'icône fixe.</li>
+    <li><strong>Envoi</strong> (<code>_shared/webpush.ts</code>) : la durée de vie et l'urgence partent dans les en-têtes Web Push
+      (<code>TTL</code>, <code>Urgency</code>), le reste dans le message chiffré. La fonction <code>alerts</code> envoie un lot par
+      (gratuit ou Premium, équipe suivie à domicile ou à l'extérieur) : le logo est celui de l'équipe du membre, sauf pour un but ou un rouge.</li>
+    <li><strong>Téléphone</strong> (<code>sw.template.js</code>) : n'affiche que des icônes de notre site (adresse commençant par « / »),
+      un bouton au plus. « Couper ce match » appelle la fonction <code>alerts</code> (<code>{"action": "mute"}</code>, adresse écrite dans
+      <code>sw.js</code> à la construction ; sans Supabase, pas de bouton) : elle retrouve l'abonnement par son adresse dans
+      <code>push_subs</code> et pose la marque <code>al:mute:&lt;match&gt;:&lt;abonnement&gt;</code> (40 au plus par abonnement, effacées
+      après 3 jours comme les autres). Sans connexion : « Alertes pas coupées ».</li>
+    <li><strong>Rappel de fin de Premium</strong> (<code>notifyPremiumEnding</code>, appelé par la fonction <code>notify</code>) : 48 à 72 h
+      avant la fin, puis dans les dernières 24 h, seulement si le membre a gardé le rappel de fin de Premium (colonne
+      <code>email_reminders</code>, le même choix que pour l'e-mail) ; marque <code>al:pe:&lt;membre&gt;:&lt;date&gt;:&lt;étape&gt;</code>.
+      Il part avec la tâche « E-mails du jour » : tant que ses secrets <code>SUPABASE_URL</code> et <code>SUPABASE_SERVICE_ROLE_KEY</code>
+      manquent dans GitHub (partie 10), ni lui ni la notification des analyses du jour ne partent.</li>
+  </ul>
   <p><strong>Chance en direct</strong> (<code>probalis/core/inplay.py</code>, <code>InPlay</code> dans <code>app.js</code>, depuis le
     28/11/2026) : les buts déjà marqués sont acquis ; ceux qui restent suivent la loi de Poisson de l'analyse (buts attendus <code>xg</code>
     du match), réduite à la part du match qui reste à jouer d'après un <strong>profil des buts minute par minute</strong> (on marque plus en
@@ -764,6 +825,8 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/i18n.py</code>, <code>site_text.py</code></td><td>Tous les textes FR/EN de l'appli et de la vitrine</td></tr>
     <tr><td><code>probalis/site/history.py</code>, <code>picks.py</code>, <code>explain.py</code>, <code>logos.py</code></td><td>Historique, paris du jour, raisons « Pourquoi », logos</td></tr>
     <tr><td><code>probalis/site/emails/</code></td><td>E-mails (gabarits, envoi quotidien, programme Gmail)</td></tr>
+    <tr><td><code>probalis/site/notif_icons.py</code>, <code>brand/notifs.py</code></td><td>Icônes des notifications dessinées (petites icônes blanches, ronds de couleur, logos des clubs avec pastille) ; <code>brand/notifs.py</code> refait les icônes fixes de <code>brand/png/</code></td></tr>
+    <tr><td><code>supabase/functions/alerts/</code></td><td>Alertes des équipes suivies : calcul et textes des notifications (<code>core.mjs</code>, tests <code>core.test.mjs</code>), envoi et bouton « Couper ce match » (<code>index.ts</code>)</td></tr>
     <tr><td><code>supabase/</code></td><td>Base de données (migrations SQL) et fonctions serveur (admin, member, notify, checkout…)</td></tr>
     <tr><td><code>functions/lk/</code></td><td>Gardien des chiffres Premium (Cloudflare Pages Function)</td></tr>
     <tr><td><code>probalis/football/espn.py</code></td><td>ESPN : rapprochement de nos matchs, corners et cartons des matchs finis</td></tr>
@@ -773,7 +836,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/shots.py</code>, <code>probalis/deploy.py</code></td><td>Captures de la vitrine ; mise en ligne par petits paquets</td></tr>
     <tr><td><code>.github/workflows/</code></td><td>Calcul automatique (rythme en 7.5) et e-mails du jour (bloqués, voir 10), lancés par le minuteur Cloudflare</td></tr>
     <tr><td><code>cloudflare/horloge/</code></td><td>Minuteur Cloudflare <code>probalis-horloge</code> : appuie sur « Run workflow » aux heures du calcul et des e-mails du jour (<code>worker.mjs</code>, tests dans <code>test.mjs</code>, mode d'emploi dans <code>README.md</code>)</td></tr>
-    <tr><td><code>tests/</code></td><td>Tests automatiques (126 tests, tous réussis le 04/12/2026, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
+    <tr><td><code>tests/</code></td><td>Tests automatiques (138 tests, tous réussis le 05/12/2026, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct et <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji), <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
       <code>conftest.py</code> empêche tout appel à ESPN pendant les tests), lancés aussi par GitHub Actions</td></tr>
   </table>
 </section>
@@ -1022,6 +1085,19 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       direct (ESPN), commencée le même jour (ligne suivante). <strong>TheSportsDB payant</strong> vérifié : direct,
       compositions, statistiques et déroulé, mais seulement pour les grandes compétitions (rien pour l'Arabie saoudite, le football féminin, la Ligue 2,
       la National League), ni cotes ni absents : il ne remplace pas ESPN.</td></tr>
+    <tr><td>05/12/2026</td><td><strong>Notifications refaites, sur le modèle de Scouter</strong> : un modèle proposé pour chaque type
+      (coup d'envoi bientôt, but, carton rouge, mi-temps, fin du match, analyses du jour, fin du Premium, cadeau), validé par le porteur du
+      projet (« Oui, code-les »), puis redessiné à sa demande « avec de vraies petites icônes pro et non des emojis ». Fait : titres en mots,
+      texte sur deux lignes, icônes dessinées (petite icône blanche pour la barre du téléphone, logo du club avec une pastille but, carton,
+      mi-temps… ; rond de couleur sans logo), une seule notification par match, bouton « Couper ce match », alerte de mi-temps (nouvelle),
+      rappel « Ton Premium se termine » 3 jours avant puis le dernier jour (seulement si le rappel de fin de Premium est gardé dans Mon compte),
+      durée de vie et urgence réglées par type. Choix : pas d'emoji nulle part (vérifié par les tests) ; logos en PNG 256 couleurs (9 Ko au
+      lieu de 38) ; seules les icônes de notre site sont affichées. Pas encore possible : « coupon gagné / perdu » (les coupons ne sont pas
+      enregistrés dans le compte). Aide de Mon compte, FAQ de la vitrine (français et anglais), docs/07 partie 8 et cahier mis à jour. Vérifié
+      sur une copie locale (logos avec pastille servis pour les 58 matchs du fichier des alertes, <code>sw.js</code> en place, aucune erreur) ;
+      l'affichage réel reste à voir sur un téléphone. Tests : 138 réussis, plus <code>live.test.mjs</code> et <code>core.test.mjs</code>.
+      Branche <code>notifications</code>, pas encore enregistrée ; <code>supabase/functions/alerts/index.ts</code> est très changé : attention
+      au mélange avec la branche <code>coupes-championnats</code> (même correction des noms ESPN à tiret bas déjà reprise ici).</td></tr>
     <tr><td>04/12/2026</td><td><strong>Mise à niveau 5, 2e partie : alertes des équipes suivies</strong> (« Les alertes ») : 1 h avant
       le match, coup d'envoi, buts, cartons rouges, fin du match, pour les équipes suivies ; en Premium, pari le plus sûr, « déjà validé /
       perdu » et bilan des paris du match. Réglage « Alertes de mes équipes » dans Mon compte, message « Tu suis maintenant… » qui le rappelle
@@ -1178,7 +1254,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Générateur de coupon (2 à 8 matchs, niveau de risque, marchés, cote mini)</td><td>Ticket (3 modes) et 3 coupons tout prêts</td><td>Ajouter le niveau de risque, les marchés préférés et une cote mini par match ; toujours la vraie chance du coupon</td><td>Nos calculs</td></tr>
     <tr><td>Cotes de plusieurs bookmakers et leur mouvement</td><td>Cote moyenne du marché</td><td><strong>Mouvement du marché</strong> (ouverture puis maintenant) ; cotes DraftKings pour la WSL et l'Arabie saoudite</td><td>The Odds API, ESPN</td></tr>
     <tr><td>Réussite affichée : hier, semaine, mois</td><td>Bilan d'hier et historique gelé</td><td>Bilan sur 7 et 30 jours et courbe « annoncé contre réussi »</td><td>Historique</td></tr>
-    <tr><td>Alertes (but, carton rouge, début, fin) et équipes favorites</td><td>Fait le 04/12/2026 (1 h avant, coup d'envoi, buts, rouges, fin ; pari le plus sûr en Premium), en marche dans Supabase</td><td>Alertes sur l'appli installée, envoyées par le minuteur Cloudflare</td><td>ESPN + Cloudflare</td></tr>
+    <tr><td>Alertes (but, carton rouge, début, fin) et équipes favorites</td><td>Fait le 04/12/2026 (1 h avant, coup d'envoi, buts, rouges, fin ; pari le plus sûr en Premium), en marche dans Supabase ; présentation refaite le 05/12/2026 (icônes dessinées, logo du club, mi-temps, « Couper ce match »)</td><td>Alertes sur l'appli installée, envoyées par le minuteur Cloudflare</td><td>ESPN + Cloudflare</td></tr>
     <tr><td>Fiches joueurs, absents, blessures</td><td>Rien</td><td>Plus tard : les absents demandent une source payante</td><td>API payante</td></tr>
     <tr><td>Abonnement 5,99 $ la semaine, 15,99 $ le mois</td><td>Pass sans abonnement : 1 000 FCFA la semaine, 3 000 le mois</td><td>Garder nos prix ; l'analyse gratuite du jour sert déjà d'essai</td><td>—</td></tr>
   </table>
@@ -1290,6 +1366,10 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
   </ol>
   <h3>Pièges connus</h3>
   <ul>
+    <li>Notifications : on ne peut pas les voir dans le navigateur de test (permission refusée) ; l'affichage se vérifie sur un vrai
+      téléphone, l'appli installée. Chrome montre 2 boutons au plus, l'iPhone aucun, ni logo ni petite icône : le titre et le texte doivent
+      se suffire. Le <code>tag</code> d'une notification sert aussi d'en-tête <code>Topic</code> (32 caractères au plus). Après un changement
+      du dessin des logos avec pastille, changer <code>PUSH</code> dans <code>logos.py</code>, sinon les téléphones gardent les anciens.</li>
     <li>ESPN : sans « Accept-Encoding: gzip », chaque journée pèse environ 80 Ko au lieu de 10 : sur une connexion lente, le relevé de deux
       saisons passe de 20 minutes à près de 2 heures (<code>endirect._get</code> demande la version compressée). L'adresse
       <code>scoreboard?dates=AAAAMMJJ-AAAAMMJJ</code> (plusieurs jours) répond « 400 » pour le football : une demande par jour.</li>
@@ -1348,7 +1428,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 4 décembre 2026 (version 1.18), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 5 décembre 2026 (version 1.19), notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
 </section>
 
 </body>

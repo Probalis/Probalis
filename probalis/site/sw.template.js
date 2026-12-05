@@ -103,23 +103,52 @@ self.addEventListener('fetch', (e) => {
 });
 
 // ---------- Notifications ----------
+// Modèles (titres en mots, logo du club avec pastille, petites icônes de la barre d'état) : supabase/functions/alerts/
+// core.mjs et _shared/notify.ts. Une seule notification par match (tag) qui se met à jour et sonne à chaque nouvel
+// événement (renotify). Bouton « Couper ce match » : Android et ordinateur (l'iPhone n'affiche pas de bouton).
+const ALERTS = '__ALERTS__';  // adresse de la fonction « alerts » de Supabase (vide en mode démo)
+const LOCAL = (u, def) => (typeof u === 'string' && /^\/[A-Za-z0-9/_.-]{1,120}$/.test(u) ? u : def);
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  const actions = Array.isArray(d.actions) ? d.actions.filter((a) => a && a.action === 'mute' && d.mute && ALERTS)
+    .slice(0, 1).map((a) => ({ action: 'mute', title: String(a.title || '').slice(0, 40) })) : [];
   e.waitUntil(self.registration.showNotification(d.title || 'Probalis', {
     body: d.body || '',
-    icon: '/icons/icone-192.png',
-    badge: '/icons/badge-96.png',
+    icon: LOCAL(d.icon, '/icons/icone-192.png'),
+    badge: LOCAL(d.badge, '/icons/badge-96.png'),
     tag: d.tag || 'probalis',
     renotify: !!d.tag,
     lang: d.lang || undefined,
-    data: { url: d.url || '/' }
+    timestamp: Date.now(),
+    actions,
+    data: { url: d.url || '/', mute: d.mute || null, lang: d.lang || 'fr' }
   }));
+});
+
+// « Couper ce match » : plus aucune alerte de ce match sur ce téléphone (la fonction reconnaît le téléphone à
+// l'adresse de son abonnement). Si ça n'a pas marché (pas de réseau…), une petite notification le dit.
+const mute = (data) => self.registration.pushManager.getSubscription().then((sub) => {
+  if (!sub || !ALERTS) throw new Error('abonnement');
+  return fetch(ALERTS, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'mute', endpoint: sub.endpoint, m: data.mute }) });
+}).then((r) => { if (!r.ok) throw new Error('réponse'); }).catch(() => {
+  const en = data.lang === 'en';
+  return self.registration.showNotification(en ? 'Alerts not muted' : 'Alertes pas coupées', {
+    body: en ? 'No connection. Try again from the match page.' : 'Pas de connexion. Réessaie depuis la fiche du match.',
+    icon: '/icons/icone-192.png', badge: '/icons/badge-96.png', tag: 'mute-' + data.mute, data: { url: data.url || '/' }
+  });
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  const data = e.notification.data || {};
+  if (e.action === 'mute' && data.mute) {
+    e.waitUntil(mute(data));
+    return;
+  }
+  const target = new URL(data.url || '/', self.location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) if (c.url === target && 'focus' in c) return c.focus();
     for (const c of list) if ('navigate' in c && new URL(c.url).origin === self.location.origin) {
