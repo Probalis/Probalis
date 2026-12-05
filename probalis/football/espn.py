@@ -96,8 +96,9 @@ def _fetch(url: str) -> dict | None:
     return None
 
 
-def _cached(name: str, max_age_hours: float | None, make) -> object:
-    """Fichier du cache s'il est assez récent (None : toujours bon), sinon make() ; l'ancien fichier en cas de panne."""
+def _cached(name: str, max_age_hours: float | None, make, ok=None) -> object:
+    """Fichier du cache s'il est assez récent (None : toujours bon) et, si ok est donné, ok(fichier) vrai ; sinon
+    make() ; l'ancien fichier en cas de panne."""
     path = DIR / name
     old = None
     if path.exists():
@@ -106,7 +107,7 @@ def _cached(name: str, max_age_hours: float | None, make) -> object:
         except ValueError:
             old = None
         age = (time.time() - path.stat().st_mtime) / 3600
-        if old is not None and (max_age_hours is None or age < max_age_hours):
+        if old is not None and (max_age_hours is None or age < max_age_hours) and (ok is None or ok(old)):
             return old
     new = make()
     if new is None:
@@ -138,9 +139,20 @@ def _slim_event(ev: dict) -> dict | None:
             return int(c.get("score"))
         except (TypeError, ValueError):
             return None
-    return {"id": str(ev.get("id")), "ko": ev.get("date"), "st": st.get("state"), "sn": st.get("name"),
-            "h": _names(sides["home"].get("team") or {}), "a": _names(sides["away"].get("team") or {}),
-            "sc": [goals(sides["home"]), goals(sides["away"])]}
+    out = {"id": str(ev.get("id")), "ko": ev.get("date"), "st": st.get("state"), "sn": st.get("name"),
+           "h": _names(sides["home"].get("team") or {}), "a": _names(sides["away"].get("team") or {}),
+           "sc": [goals(sides["home"]), goals(sides["away"])],
+           # Logos ESPN : servent aux matchs que seul ESPN donne (premiers tours des coupes), voir coupes.espn_missing
+           "hl": _logo(sides["home"].get("team") or {}), "al": _logo(sides["away"].get("team") or {})}
+    if comp.get("timeValid") is False:
+        out["tbd"] = True  # heure pas encore fixée : ESPN met une heure de remplissage (voir completer)
+    return out
+
+
+def _logo(team: dict) -> str | None:
+    """Adresse du logo ESPN d'un club (https://a.espncdn.com/…), ou None : ESPN n'en a pas pour tous les petits clubs."""
+    url = team.get("logo") or next((x.get("href") for x in team.get("logos") or [] if x.get("href")), None)
+    return url if isinstance(url, str) and url.startswith("https://") else None
 
 
 def scoreboard(slug: str, day: date, now: datetime | None = None) -> list[dict]:
@@ -150,8 +162,10 @@ def scoreboard(slug: str, day: date, now: datetime | None = None) -> list[dict]:
         max_age = 24.0      # jours passés : les matchs ne bougent plus (sauf report)
     elif day <= today:
         max_age = 0.2       # hier et aujourd'hui : redemandé à chaque calcul (scores, matchs finis)
-    else:
+    elif day <= today + timedelta(days=2):
         max_age = 6.0       # jours à venir : heures et adversaires
+    else:
+        max_age = 12.0      # au-delà (lus pour completer.py) : bougent rarement, moins de demandes à ESPN
     url = API.format(slug=slug, what="scoreboard") + f"?dates={day:%Y%m%d}"
 
     def make():
@@ -159,7 +173,8 @@ def scoreboard(slug: str, day: date, now: datetime | None = None) -> list[dict]:
         if data is None:
             return None
         return [s for s in (_slim_event(e) for e in data.get("events") or []) if s]
-    return _cached(f"sb_{slug}_{day:%Y%m%d}.json", max_age, make) or []
+    # Journée gardée avant le 5/12/2026 (sans les logos « hl », « al ») : redemandée une fois
+    return _cached(f"sb_{slug}_{day:%Y%m%d}.json", max_age, make, lambda evs: all("hl" in e for e in evs)) or []
 
 
 def _name_score(ours: str, theirs: list[str]) -> float:

@@ -75,6 +75,42 @@
         <h2 id="money-title">Encaissé sur 30 jours</h2>
         <div class="money-rows" id="money-rows"></div>
       </section>
+      {% if check %}
+      {# Contrôle des matchs du dernier calcul (football/controle.py) : nos matchs comparés à ceux d'ESPN #}
+      <section class="card adm-check" aria-labelledby="check-title">
+        <div class="card-head"><h2 id="check-title">Contrôle des matchs</h2>
+          <b class="num {{ 'warn' if check.rows else 'ok' }}">{{ check.analysed }}/{{ check.announced }}</b></div>
+        <p class="adm-check-sub">Calcul du {{ check.when }} (heure du Cameroun) : matchs analysés sur matchs annoncés, et
+          matchs des 3 prochains jours comparés à ceux d'ESPN.</p>
+        {% set t = check.totals %}
+        {% if check.fixed %}
+        <details class="check-fixed"><summary>Corrigé avec ESPN :
+          {%- if t.moved %} {{ t.moved }} heure{{ 's' if t.moved > 1 }} ou date{{ 's' if t.moved > 1 }} changée{{ 's' if t.moved > 1 }}{% endif %}
+          {%- if t.added %}{{ ',' if t.moved }} {{ t.added }} match{{ 's' if t.added > 1 }} ajouté{{ 's' if t.added > 1 }}{% endif %}
+          {%- if t.off %}{{ ',' if t.moved or t.added }} {{ t.off }} match{{ 's' if t.off > 1 }} reporté{{ 's' if t.off > 1 }} retiré{{ 's' if t.off > 1 }}{% endif %}</summary>
+          <ul>{% for f in check.fixed %}<li><b>{{ f.name }}</b> : {{ f.parts|join(' ; ') }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% if check.rows %}
+        <ul class="check-list">
+          {% for r in check.rows %}
+          <li><b>{{ r.name }}</b> <span>{{ r.country }}</span>
+            {% if r.status %}<p>{{ r.status }}</p>{% endif %}
+            {% if r.analysed < r.announced %}<p>{{ r.analysed }} analysés sur {{ r.announced }} annoncés</p>{% endif %}
+            {% if r.missing %}<p>Manquant{{ 's' if r.missing|length > 1 }} (annoncé{{ 's' if r.missing|length > 1 }} par ESPN) :</p>
+            <ul>{% for x in r.missing %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+            {% if r.doubtful %}<p>Inconnu{{ 's' if r.doubtful|length > 1 }} d'ESPN, peut-être reporté{{ 's' if r.doubtful|length > 1 }} :</p>
+            <ul>{% for x in r.doubtful %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+            {% if r.unknown %}<p>Équipes non reconnues :</p><ul>{% for x in r.unknown %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="adm-check-ok">Tout est complet : {{ check.n }} compétitions, aucun match manquant ni douteux, toutes les équipes reconnues.</p>
+        {% endif %}
+        {% if check.errors %}<p class="adm-check-sub">ESPN n'a pas répondu pour : {{ check.errors|join(', ') }}.</p>{% endif %}
+      </section>
+      {% endif %}
       <div class="adm-quick">
         <button class="btn ghost" type="button" data-go="members">{{ icon('gift', 18, 2.2) }}Offrir un cadeau</button>
         <button class="btn ghost" type="button" data-go="members" data-then="pay">{{ icon('card', 18, 2.2) }}Paiement WhatsApp reçu</button>

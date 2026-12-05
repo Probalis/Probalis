@@ -193,6 +193,10 @@ def espn_missing(lg: League, today: date, events: list[dict], nxt: dict | None) 
                     "intAwayScore": None, "intRound": (nxt or {}).get("intRound"), "strSeason": (nxt or {}).get("strSeason"),
                     "idHomeTeam": side["Home"][0], "strHomeTeam": side["Home"][1],
                     "idAwayTeam": side["Away"][0], "strAwayTeam": side["Away"][1], "strVenue": None,
+                    # Logo ESPN du club, sinon recherché chez TheSportsDB (la construction du site préfère celui de
+                    # TheSportsDB s'il connaît déjà le club)
+                    "strHomeTeamBadge": ev.get("hl") or fixtures.search_badge(ev["h"], lg.country_en),
+                    "strAwayTeamBadge": ev.get("al") or fixtures.search_badge(ev["a"], lg.country_en),
                     "strCountry": None, "espn": [slug, ev["id"], espn.espn_day(ko).strftime("%Y%m%d")],
                     "espnNames": {side["Home"][0]: side["Home"][2], side["Away"][0]: side["Away"][2]}})
     return out

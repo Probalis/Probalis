@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.21 · 5 décembre 2026</div>
+    <div><b>Version</b>1.22 · 5 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -505,7 +505,10 @@ tr:nth-child(even) td { background: #FAFBFC; }
   <p>Appli séparée à l'adresse <code>/office/</code> (aucun lien public, non indexée, icône dorée). Seules les adresses listées dans le secret
     Supabase <code>ADMIN_EMAILS</code> y entrent ; le serveur vérifie à chaque action. Tableau de bord (membres, actifs, Premium, parrainages,
     paiements, inscriptions), fiche de chaque membre, <strong>Offrir le Premium</strong> ou des analyses, <strong>Paiement WhatsApp reçu</strong>
-    (active le Premium, envoie le reçu, crédite le parrain), récompenses, e-mails envoyés, journal, réglages du parrainage, annonce par notification.</p>
+    (active le Premium, envoie le reçu, crédite le parrain), récompenses, e-mails envoyés, journal, réglages du parrainage, annonce par notification.
+    Carte <strong>« Contrôle des matchs »</strong> (depuis le 5/12/2026, voir 5.2) : pour le dernier calcul, matchs analysés sur matchs annoncés,
+    ce qu'ESPN a permis de corriger (heures, matchs ajoutés, matchs reportés retirés) et, compétition par compétition, ce qui reste à voir :
+    match annoncé par ESPN et absent chez nous, match de chez nous inconnu d'ESPN (souvent reporté), match non analysé, équipe non reconnue.</p>
 
   <h3>3.9 E-mails</h3>
   <p>Envoyés par un petit programme Google Apps Script (<code>probalis/site/emails/gmail_script.js</code>) depuis un compte Gmail
@@ -627,6 +630,35 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
       (« Wigan » pour « Wigan Athletic ») ne sert que s'il ne désigne qu'un club (« Plymouth » vaut pour Plymouth Argyle et Plymouth Parkway).
       Ces matchs se règlent avec le score à 90 minutes d'ESPN (jamais demandés à TheSportsDB). Essai du 5/12/2026 : 18 matchs du 2e tour de
       FA Cup sur 18 (contre 1), 4 clubs amateurs reconnus comme tels.</li>
+    <li><strong>Logos des clubs venus d'ESPN</strong> (depuis le 5/12/2026, signalé par le porteur du projet : des initiales à la place des logos
+      en FA Cup) : ESPN donne aussi le logo des clubs (<code>espn._slim_event</code>, champs <code>hl</code> et <code>al</code>). Ordre suivi :
+      logo TheSportsDB du club (le sien, ou celui du même nom vu dans une autre compétition : <code>build._badge_registry</code>, un nom porté par
+      deux logos différents est écarté), sinon logo ESPN, sinon recherche par nom chez TheSportsDB (<code>fixtures.search_badge</code> : club de
+      football du même pays au nom très proche et sans rival, au plus 8 recherches par calcul, gardées 30 jours), sinon initiales. Les journées ESPN
+      gardées sans logo sont redemandées une fois. Essai du 5/12/2026 : 2e tour de FA Cup, de 17 clubs sans logo à 0.</li>
+    <li><strong>Matchs complétés et corrigés avec ESPN</strong> (<code>probalis/football/completer.py</code>, depuis le 5/12/2026, demande du
+      porteur du projet : « une bonne vérification en profondeur … pour éviter ce genre d'erreur maintenant et à l'avenir »). Les 53 compétitions
+      ont été comparées à ESPN le 5/12/2026 : TheSportsDB gratuit oublie des matchs et garde parfois de vieilles dates. Causes trouvées et
+      corrigées : (1) son « prochain match » peut être un vieux match reporté (League Two annoncée à la 9e journée au lieu de la 19e, Arabie
+      saoudite à la 10e au lieu de la 15e) : <code>fixtures.league_rounds</code> traverse maintenant les journées déjà jouées (gardées en
+      cache sans limite, au plus 30) jusqu'aux journées à venir ; (2) dates et heures périmées ou de remplissage (Serie B : 15 matchs mis à
+      14 h, joués à d'autres heures ou le lendemain ; Grèce : 2 heures fausses) ; (3) matchs absents (phases finales de la MLS, matchs de poule
+      des coupes africaines, un match reporté d'Arabie saoudite). À chaque calcul, pour chaque compétition suivie chez ESPN, sur les 8 jours à
+      venir : même affiche (mêmes clubs, à 10 jours près) → date et heure d'ESPN (sauf heure « pas encore fixée » chez ESPN,
+      champ <code>tbd</code>) ; match reporté ou annulé chez ESPN → plus proposé ; club nommé autrement chez ESPN (« Iraklis » pour
+      « Iraklis 1908 », « Alavés » pour « Deportivo Alavés ») → reconnu par son adversaire (même affiche à 3 jours près, noms encore un peu
+      proches), puis son nom ESPN sert pour ses autres matchs ; clubs féminins reconnus sans les mots « Women », « WFC »… que TheSportsDB
+      ajoute (« Everton FC Women » / « Everton ») ; un jour de plus que l'horizon est lu, pour qu'un match qu'ESPN met le lendemain sorte de la
+      liste au lieu de rester au mauvais jour ; match annoncé par ESPN et absent chez nous → ajouté (numéro <code>espn-&lt;n°&gt;</code>, réglé comme les matchs de coupe
+      pris chez ESPN), avec les clubs de TheSportsDB quand on les reconnaît. Garde-fous : jamais d'ajout si aucun des deux clubs n'est reconnu
+      (hors championnats d'Europe et d'Amérique — coupes, Arabie saoudite, football féminin — les deux doivent l'être, car le modèle relié ne
+      connaît que les clubs de TheSportsDB), jamais si un des
+      deux clubs a déjà un match à moins de 36 heures (doublon). Une panne d'ESPN ne change rien : on garde les matchs de TheSportsDB. Résumé
+      dans le rapport du calcul (<code>espn_fix</code>). Les journées ESPN lointaines (au-delà de 2 jours) sont gardées 12 h.</li>
+    <li><strong>Contrôle des matchs</strong> (<code>probalis/football/controle.py</code>, depuis le 5/12/2026) : après cette correction, les
+      matchs des 3 prochains jours sont encore comparés à ceux d'ESPN : ce qui manque (rapport <code>gaps</code>) et nos matchs inconnus d'ESPN un
+      jour où il donne d'autres matchs de la même compétition (<code>doubtful</code>, souvent un match reporté que TheSportsDB annonce encore).
+      Tout s'affiche dans Probalis Office (carte « Contrôle des matchs », voir 3.8). Une panne ne bloque jamais le calcul.</li>
     <li><strong>The Odds API</strong> (offre gratuite : 500 crédits par mois ; <code>probalis/football/oddsapi.py</code>) : cotes 1X2 et
       plus/moins de 2,5 buts des bookmakers européens (dont 1xBet et Pinnacle) pour les compétitions absentes des fichiers football-data :
       Ligue des champions, Ligue Europa, Ligue Conférence, Ligue des champions féminine, Frauen-Bundesliga, Ligue saoudienne, et depuis le
@@ -1176,6 +1208,24 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       direct (ESPN), commencée le même jour (ligne suivante). <strong>TheSportsDB payant</strong> vérifié : direct,
       compositions, statistiques et déroulé, mais seulement pour les grandes compétitions (rien pour l'Arabie saoudite, le football féminin, la Ligue 2,
       la National League), ni cotes ni absents : il ne remplace pas ESPN.</td></tr>
+    <tr><td>05/12/2026</td><td><strong>Matchs manquants, heures fausses et logos : vérification en profondeur</strong> (signalé par le
+      porteur du projet : clubs de FA Cup avec des initiales au lieu du logo, Ligue 2 avec « un seul match » au lieu de 2 ou 3 ; « une bonne
+      vérification en profondeur … pour éviter ce genre d'erreur maintenant et à l'avenir », puis « vérifie pour les championnats anglais, League
+      Two, One… et pour les autres championnats des autres pays »). Les 53 compétitions comparées à ESPN sur 4 jours (programme d'essai, hors
+      dépôt) : 47 complètes ; manquaient des matchs en Serie B, League Two, Arabie saoudite, MLS et coupes africaines, et 17 clubs de FA Cup sur 36
+      n'avaient pas de logo. Ligue 2 : les 3 matchs du 5 au 8/12 (dont 2 le 5/12) étaient bien là en local ; ce qu'affichait le site en ligne n'a
+      pas pu être vu depuis le PC (pare-feu, ligne suivante). <strong>Corrigé</strong> (voir 5.2) : logos venus d'ESPN puis cherchés chez
+      TheSportsDB ; journées de championnat lues même quand le « prochain match » de TheSportsDB est un vieux match reporté ; matchs complétés et
+      corrigés avec ESPN (<code>completer.py</code>) ; contrôle des matchs restants affiché dans Probalis Office (<code>controle.py</code>).
+      Nouvel essai le même jour : 52 compétitions sur 53 complètes ; 15 heures de Serie B et 2 de Grèce corrigées, matchs ajoutés en Arabie saoudite (Abha – Al-Kholood), en MLS
+      (3 matchs des phases finales) et en Coupe de la Confédération, plus aucun club de FA Cup sans logo. Reste signalé : en Ligue des champions
+      de la CAF, Petro de Luanda (« Atlético Petróleos » chez TheSportsDB, nom trop différent pour être reconnu sans risque) ; en Grèce,
+      Olympiacos – AEK annoncé par TheSportsDB et inconnu d'ESPN (signalé « peut-être reporté »). 180 tests réussis (18 nouveaux).
+      <strong>Connexion Orange du voisin</strong> (l'appli ne s'ouvre pas, « vous n'êtes pas connecté », alors que d'autres réseaux marchent) :
+      le pare-feu Fortinet de cette connexion bloque probalis.pages.dev faute de note FortiGuard (page de blocage : « no correct FortiGuard
+      information ») ; FortiGuard range le site en « Information Technology ». Les sites de paris passent : ce n'est pas un blocage des paris.
+      Conseillé : demander une note « Sports » sur fortiguard.com (voir partie 10), utiliser les données mobiles en attendant, et plus tard un nom
+      de domaine à nous.</td></tr>
     <tr><td>05/12/2026</td><td><strong>Notifications refaites, sur le modèle de Scouter</strong> : un modèle proposé pour chaque type
       (coup d'envoi bientôt, but, carton rouge, mi-temps, fin du match, analyses du jour, fin du Premium, cadeau), validé par le porteur du
       projet (« Oui, code-les »), puis redessiné à sa demande « avec de vraies petites icônes pro et non des emojis ». Fait : titres en mots,
@@ -1193,7 +1243,12 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       production), puis vérifiées sans rien envoyer. Mélange essayé à blanc avec <code>coupes-championnats</code> : le code se mélange tout
       seul (même correction des noms ESPN à tiret bas déjà reprise dans <code>alerts/index.ts</code>), seul le cahier et son PDF sont à
       reprendre à la main. Ajoutée à <code>main</code> le même jour avec les coupes (« ajoute-les une fois et pousse tout ») :
-      cahier réuni en version 1.21, tests : 162 réussis.</td></tr>
+      cahier réuni en version 1.21, tests : 162 réussis. Envoyé sur GitHub (commit 4a1f389, tests GitHub réussis). Vérifié en ligne le même jour :
+      calcul de 8 h 05 (coupes) en 28 minutes, puis 12 minutes dès le suivant (avec les notifications) ; coupes visibles sur le site (vu par le porteur
+      du projet sur son téléphone) ; la fonction <code>alerts</code> lit bien le fichier des matchs du site (117 matchs, aucune erreur en 6 h,
+      relevé dans <code>net._http_response</code>). Depuis le PC, le site ne s'ouvre pas : un pare-feu Fortinet sur la connexion remplace son
+      certificat (seulement pour probalis.pages.dev) ; vérifier en ligne depuis un téléphone en données mobiles ou par la base. L'affichage des
+      nouvelles notifications reste à voir sur un téléphone, au prochain match d'une équipe suivie.</td></tr>
     <tr><td>04/12/2026</td><td><strong>Coupes et nouveaux championnats</strong> (demande du porteur du projet : « les différentes coupes qui
       accompagnent les championnats de chaque pays… et même certains championnats un peu plus populaires » ; proposition validée : « Oui, tout ») :
       de 25 à <strong>53 compétitions</strong>. Écosse, Grèce, 2. Bundesliga, Serie B (moteur complet) ; Brésil, Argentine, MLS, Liga MX (cote 1-N-2
@@ -1343,6 +1398,11 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Clé GitHub du minuteur</td><td><strong>Posée le 22/11/2026</strong> par le porteur du projet (secret Cloudflare <code>GITHUB_TOKEN</code> du minuteur
       <code>probalis-horloge</code>). Reste : noter ici sa date d'expiration et, avant cette date, créer une nouvelle clé et la reposer
       (<code>cloudflare/horloge/README.md</code>). Sans clé valable, le site ne se met plus à jour tout seul.</td></tr>
+    <tr><td>Note FortiGuard du site</td><td>Constaté le 5/12/2026 : sur une connexion protégée par un pare-feu Fortinet (box Orange du voisin),
+      probalis.pages.dev ne s'ouvre pas, faute de note FortiGuard (catégorie trouvée : « Information Technology »). À faire par le porteur du
+      projet : sur fortiguard.com, rubrique Web Filter, chercher l'adresse puis demander une nouvelle catégorie (« Sports »), avec une phrase
+      d'explication ; réponse en général sous quelques jours. Ensuite, faire essayer quelqu'un qui a une box Orange. Plus tard : un nom de domaine
+      à nous (noté une fois pour toutes).</td></tr>
   </table>
   <h3>Après la mise en ligne des coupes (4/12/2026)</h3>
   <table>
@@ -1352,12 +1412,23 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       autres fonctions des notifications (branche <code>notifications</code>, même correction). Cette branche est ajoutée à
       <code>main</code> depuis le 5/12/2026 : <code>main</code> a donc la même version que celle en marche.</td></tr>
     <tr><td>Historique des coupes</td><td>Les premiers calculs en ligne téléchargent l'historique des coupes (au plus 90 tours par calcul, environ
-      10 minutes de plus) : vérifier au bout d'une journée que les coupes ont toutes leurs matchs (rapport du calcul : « train_matches »).</td></tr>
+      10 minutes de plus). Le 5/12/2026 : le premier calcul a pris 28 minutes, les suivants 12 minutes (téléchargement fini) et les coupes sont
+      visibles sur le site. Le nombre exact de matchs appris par coupe (« train_matches », dans le journal du calcul) n'a pas été relu.</td></tr>
     <tr><td>Libertadores et Sudamericana</td><td>Saison 2027 à partir de février : vérifier que les cotes arrivent (The Odds API) et que les clubs
       sont bien reconnus.</td></tr>
     <tr><td>Indice coupe et Elo</td><td>À refaire en juin 2027 avec une saison de plus (voir partie 6).</td></tr>
     <tr><td>Premiers tours des coupes</td><td><strong>Fait le 5/12/2026</strong> : les matchs que TheSportsDB ne donne pas sont pris chez ESPN
       (voir 5.2). Reste à vérifier sur le site en ligne au prochain tour chargé (FA Cup, Coupe de France, Coupe des Pays-Bas).</td></tr>
+  </table>
+  <h3>Après le contrôle des matchs (5/12/2026)</h3>
+  <table>
+    <tr><th style="width:34%">Tâche</th><th>Comment</th></tr>
+    <tr><td>Carte « Contrôle des matchs »</td><td>Après la mise en ligne : ouvrir Probalis Office et lire la carte (matchs analysés sur annoncés,
+      corrections ESPN, ce qui reste). Si une compétition y revient souvent, regarder pourquoi (nom de club, source).</td></tr>
+    <tr><td>Clubs mal reconnus</td><td>Petro de Luanda (Ligue des champions de la CAF) : « Atlético Petróleos » chez TheSportsDB, ses matchs
+      que TheSportsDB n'a pas ne sont pas ajoutés. Si cela se répète, une petite table de noms (ESPN → TheSportsDB) réglerait ces cas.</td></tr>
+    <tr><td>Durée des calculs</td><td>Les journées ESPN des 8 prochains jours sont lues pour chaque compétition (gardées 6 à 12 h) : vérifier au
+      premier calcul en ligne que la durée reste raisonnable (12 minutes avant ; le premier calcul relit tout une fois).</td></tr>
   </table>
   <h3>Version 2 proposée (étude de Scouter, 23/11/2026, pas encore validée)</h3>
   <p><strong>Scouter</strong> (Artlines Web Solutions, iPhone et Android, 4,9/5 sur 1 200 avis App Store, version 1.4.45 du 22/11/2026) est l'appli

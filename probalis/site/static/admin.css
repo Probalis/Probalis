@@ -65,6 +65,24 @@
   font-size: 13px; font-weight: 700; color: var(--ink-2); }
 .mr:last-child { border-bottom: 0; }
 .mr b { font-family: var(--font-num); font-size: 16px; color: var(--ink); }
+/* Contrôle des matchs du dernier calcul (football/controle.py) */
+.adm-check { margin-top: 12px; }
+.adm-check .card-head b { font-family: var(--font-num); font-size: 15px; }
+.adm-check .card-head b.ok { color: var(--green-ink); }
+.adm-check .card-head b.warn { color: var(--bad-ink); }
+.adm-check-sub { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; line-height: 1.45; color: var(--muted); }
+.adm-check-ok { margin: 10px 0 0; font-size: 13.5px; font-weight: 700; color: var(--green-ink); }
+.check-list { margin: 10px 0 0; padding: 0; list-style: none; }
+.check-list > li { padding: 10px 0; border-bottom: 1px solid var(--divider); font-size: 13px; }
+.check-list > li:last-child { border-bottom: 0; }
+.check-list > li > b { font-weight: 800; }
+.check-list > li > span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.check-list p { margin: 4px 0 0; font-weight: 600; color: var(--ink-2); }
+.check-list ul { margin: 2px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); }
+.check-fixed { margin: 10px 0 0; font-size: 13px; }
+.check-fixed summary { cursor: pointer; font-weight: 700; color: var(--green-ink); }
+.check-fixed ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.check-fixed li b { font-weight: 800; }
 .adm-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .adm-quick .btn { padding: 0 10px; font-size: 13px; }
 
@@ -227,7 +245,7 @@ button.ai-main { cursor: pointer; }
   .adm-pane#pane-dash { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0 12px; align-items: start; }
   .adm-pane#pane-dash[hidden] { display: none; }
   #pane-dash .kpis { grid-column: 1 / -1; }
-  #pane-dash .adm-quick { grid-column: 1 / -1; }
+  #pane-dash .adm-quick, #pane-dash .adm-check { grid-column: 1 / -1; }
   .adm-tabs { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) {

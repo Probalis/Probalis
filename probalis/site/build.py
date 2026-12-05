@@ -22,6 +22,7 @@ from markupsafe import Markup, escape
 from ..core import mot
 from ..core import verdicts as vd
 from ..football import espn
+from ..football.fixtures import normalize
 from ..football.engine import load_params
 from ..football.leagues import BY_CODE, LEAGUES
 from . import config, explain, history, i18n, picks, qr, site_text
@@ -43,6 +44,9 @@ LEGAL_PAGES = (("confidentialite", "privacy_title"), ("conditions", "terms_title
 
 
 LOGOS: Logos | None = None   # logos servis par notre site (voir logos.py), préparés au début de build()
+# Logo TheSportsDB de chaque club, par nom simplifié : sert aux clubs venus d'ESPN (premiers tours des coupes) ou
+# enregistrés sans logo, pour qu'un club ait le même logo partout (voir _team_badge). Rempli au début de build().
+TEAM_BADGES: dict[str, str] = {}
 
 
 def _img(url: str | None, size: str) -> str | None:
@@ -52,12 +56,36 @@ def _img(url: str | None, size: str) -> str | None:
     return f"{url}/{size}" if url else None
 
 
+def _is_tsdb(url: str | None) -> bool:
+    return bool(url) and "thesportsdb.com" in url
+
+
+def _badge_registry(teams) -> dict[str, str]:
+    """{nom simplifié: logo TheSportsDB} des clubs déjà vus avec un logo TheSportsDB. Un nom simplifié porté par
+    deux logos différents (deux clubs homonymes) est écarté : on ne prend pas le risque du mauvais logo."""
+    seen: dict[str, set] = {}
+    for t in teams:
+        b = t.get("badge")
+        if _is_tsdb(b) and t.get("name"):
+            seen.setdefault(normalize(t["name"]), set()).add(b)
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1 and k}
+
+
+def _team_badge(team: dict) -> str | None:
+    """Logo d'un club : la table de remplacement, sinon son logo TheSportsDB (le sien, ou celui du même club vu ailleurs
+    quand il n'a pas de logo ou un logo ESPN), sinon le logo ESPN, sinon rien (initiales)."""
+    b = team.get("badge")
+    if not _is_tsdb(b):
+        b = TEAM_BADGES.get(normalize(team.get("name") or "")) or b
+    return LOGOS.team_url(team["name"], b) if LOGOS is not None else b
+
+
 def _crest(team: dict) -> dict:
     name = team["name"]
     words = [w for w in name.replace("-", " ").split() if w[0].isalnum()]
     initials = (words[0][:1] + (words[1][:1] if len(words) > 1 else words[0][1:2])).upper() if words else "?"
     color = CREST_COLORS[int(hashlib.md5(name.encode()).hexdigest(), 16) % len(CREST_COLORS)]
-    badge = LOGOS.team_url(name, team.get("badge")) if LOGOS is not None else team.get("badge")
+    badge = _team_badge(team)
     return {"initials": initials, "color": color, "img": _img(badge, "tiny"), "img_lg": _img(badge, "small"),
             "dark": bool(LOGOS is not None and LOGOS.light(badge))}
 
@@ -69,15 +97,21 @@ def _league_badge(code: str, info: dict) -> tuple[str | None, bool]:
     return url, bool(e.get("badge_on_dark")) or bool(LOGOS is not None and LOGOS.light(url))
 
 
+def _all_teams(data: dict, hist: dict) -> list[dict]:
+    """Les équipes des matchs à venir et de l'historique ({name, badge})."""
+    teams = [t for m in data["matches"] for t in (m["home"], m["away"])]
+    teams += [t for e in (hist.get("days") or {}).values() for mt in (e.get("matches") or {}).values()
+              for t in (mt["home"], mt["away"])]
+    return teams
+
+
 def _logo_urls(data: dict, hist: dict) -> set[str]:
     """Tous les logos dont les pages auront besoin (matchs à venir, historique, championnats)."""
     lg = Logos() if LOGOS is None else LOGOS
     urls = set()
-    teams = [t for m in data["matches"] for t in (m["home"], m["away"])]
-    teams += [t for e in (hist.get("days") or {}).values() for mt in (e.get("matches") or {}).values()
-              for t in (mt["home"], mt["away"])]
+    teams = _all_teams(data, hist)
     for t in teams:
-        urls.add(lg.team_url(t["name"], t.get("badge")))
+        urls.add(_team_badge(t) if LOGOS is not None else lg.team_url(t["name"], t.get("badge")))
     for code, e in (data.get("leagues") or {}).items():
         urls.add(lg.league_url(code, (e or {}).get("badge")))
     return {u for u in urls if u}
@@ -921,7 +955,7 @@ def _ticket_data(matches: list[dict], lang: str, now: datetime) -> dict:
 
 def _push_logo(team: dict) -> str | None:
     """Logos avec pastille d'une équipe, pour les notifications (« /logos/<nom>-n1 »), ou None."""
-    return LOGOS.push_base(LOGOS.team_url(team["name"], team.get("badge"))) if LOGOS is not None else None
+    return LOGOS.push_base(_team_badge(team)) if LOGOS is not None else None
 
 
 ALERTS_WINDOW = (4, 30)  # heures : des matchs commencés il y a 4 h au plus à ceux qui commencent dans 30 h
@@ -1261,7 +1295,66 @@ def _site_odds(lang: str, o: float = 1.5) -> dict:
             "fills": [f"{max(0.0, min(1.0, b * 10 - i)):.2f}" for i in range(10)]}
 
 
-def _office(env, lk, common: dict, cfg: dict) -> None:
+CAMEROUN = timezone(timedelta(hours=1))  # heure de l'administrateur (Cameroun, sans heure d'été)
+
+
+def _local_time(iso: str | None, with_day: bool = True) -> str:
+    """« 05/12 à 15 h 00 » à l'heure du Cameroun, à partir d'une heure ISO (UTC)."""
+    if not iso:
+        return "?"
+    try:
+        t = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(CAMEROUN)
+    except ValueError:
+        return iso
+    return t.strftime("%d/%m à %H h %M" if with_day else "%H h %M")
+
+
+def _controle_view(data: dict) -> dict:
+    """Carte « Contrôle des matchs » de Probalis Office (voir football/controle.py et completer.py) : pour le dernier
+    calcul, ce qu'ESPN a permis de corriger (heures, matchs ajoutés, matchs reportés retirés), puis les compétitions
+    où un match manque encore (annoncé par ESPN, absent chez nous), où un de nos matchs est inconnu d'ESPN (souvent
+    reporté), où un match n'a pas pu être analysé, où une équipe n'est pas reconnue, ou qui n'ont pas pu être calculées."""
+    rep = data.get("report") or {}
+    leagues, gaps, unmatched = rep.get("leagues") or {}, rep.get("gaps") or {}, rep.get("unmatched") or []
+    doubtful, fixes = rep.get("doubtful") or {}, rep.get("espn_fix") or {}
+
+    def label(m: dict) -> str:
+        return f"{_local_time(m.get('ko'))} : {m.get('h')} – {m.get('a')}"
+    rows, fixed, announced, analysed = [], [], 0, 0
+    totals = {"moved": 0, "added": 0, "off": 0}
+    for lg in LEAGUES:
+        r = leagues.get(lg.code)
+        missing = [label(m) for m in gaps.get(lg.code) or []]
+        unsure = [label(m) for m in doubtful.get(lg.code) or []]
+        unknown = [u.split(": ", 1)[1] for u in unmatched if u.startswith(f"{lg.code}: ")]
+        fx = fixes.get(lg.code) or {}
+        if any(fx.get(k) for k in totals):
+            for k in totals:
+                totals[k] += len(fx.get(k) or [])
+            parts, moved, added, off = [], len(fx.get("moved") or []), fx.get("added") or [], fx.get("off") or []
+            if moved:
+                parts.append(f"{moved} heure{'s' if moved > 1 else ''} corrigée{'s' if moved > 1 else ''}")
+            if added:
+                parts.append(f"ajouté{'s' if len(added) > 1 else ''} : {', '.join(added)}")
+            if off:
+                parts.append(f"reporté{'s' if len(off) > 1 else ''} : {', '.join(off)}")
+            fixed.append({"name": lg.name_fr, "parts": parts})
+        status = None
+        if isinstance(r, dict):
+            a, n = int(r.get("fixtures") or 0), int(r.get("predicted") or 0)
+            announced, analysed = announced + a, analysed + n
+        else:
+            a = n = 0
+            status = str(r) if r else "absente du dernier calcul"
+        if missing or unsure or unknown or n < a or status:
+            rows.append({"name": lg.name_fr, "country": lg.country_fr, "announced": a, "analysed": n,
+                         "status": status, "missing": missing, "doubtful": unsure, "unknown": unknown})
+    errors = sorted(set(rep.get("gaps_errors") or {}) | set(rep.get("espn_fix_errors") or {}))
+    return {"when": _local_time(data.get("generated_at")), "n": len(LEAGUES), "announced": announced,
+            "analysed": analysed, "rows": rows, "errors": errors, "fixed": fixed, "totals": totals}
+
+
+def _office(env, lk, common: dict, cfg: dict, check: dict | None = None) -> None:
     """Probalis Office : l'appli de l'administrateur, à part (/office/), avec son propre manifeste et ses icônes.
 
     Aucun lien public n'y mène ; le lien n'apparaît que dans « Mon compte » d'un administrateur. Les données ne
@@ -1272,7 +1365,8 @@ def _office(env, lk, common: dict, cfg: dict) -> None:
     lk.start("office")
     (out / "index.html").write_text(env.get_template("office.html").render(
         **common, page="office", root="/fr/", path="", noindex=True, no_lang=True,
-        plans=list(cfg["prices"]["plans"]), currencies=sorted(cfg["prices"]["currencies"])), encoding="utf-8")
+        plans=list(cfg["prices"]["plans"]), currencies=sorted(cfg["prices"]["currencies"]), check=check),
+        encoding="utf-8")
     (out / "manifest.webmanifest").write_text(json.dumps({
         "name": "Probalis Office", "short_name": "Office", "description": "L'espace de l'administrateur de Probalis",
         "id": "/office/", "start_url": "/office/", "scope": "/office/", "display": "standalone", "lang": "fr",
@@ -1362,8 +1456,9 @@ def build(data: dict) -> Path:
     live = history.live_scores(hist)  # matchs en cours : paris et verdicts déjà joués d'avance
     if live:
         print(f"Matchs en cours : {len(live)} (paris déjà gagnés ou perdus réglés tout de suite).")
-    global LOGOS
+    global LOGOS, TEAM_BADGES
     LOGOS = Logos()
+    TEAM_BADGES = _badge_registry(_all_teams(data, hist))
     added = LOGOS.prepare(_logo_urls(data, hist))
     if added:
         print(f"Logos : {added} logo(s) ajouté(s) à notre copie.")
@@ -1433,7 +1528,7 @@ def build(data: dict) -> Path:
         (out / "invite.html").write_text(env.get_template("invite.html").render(
             **common, page="compte", root="", path="invite.html", ref=ref, noindex=True), encoding="utf-8")
         if lang == "fr":
-            _office(env, lk, common, cfg)
+            _office(env, lk, common, cfg, _controle_view(data))
         cur = cfg["prices"]["default_currency"][lang]
         cp = cfg["prices"]["currencies"][cur]
         lk.start(f"{lang}/premium")

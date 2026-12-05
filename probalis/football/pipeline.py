@@ -12,7 +12,7 @@ from ..core.value import Outcome
 from .engine import (LeagueModels, add_counts, analyse, factors as engine_factors, fit_league, load_params,
                      ensemble_rates, market_rates, mix, shrunk_over)
 from .data import load_extra, load_history, load_upcoming_odds, MatchRow
-from . import coupes, form
+from . import completer, controle, coupes, form
 from .fixtures import Fixture, finished, league_badge, league_rounds, match_names, upcoming_fixtures
 from .leagues import BY_CODE, LEAGUES, League, current_season_start, is_neutral, season_codes
 from .linked import DOMESTIC_SOURCES, Linked, country_key, men_cups, women, world
@@ -85,6 +85,19 @@ def _season_teams(hist: list[MatchRow], season_start: int, lg: League | None = N
 def _extra_history(code: str, today: date) -> list[MatchRow]:
     """Championnats des fichiers « new » : les 4 dernières années de résultats."""
     return [m for m in load_extra(code) if m.played and (today - m.date).days <= 4 * 365]
+
+
+def _with_espn(lg: League, events: list[dict], today: date, report: dict) -> list[dict]:
+    """Matchs complétés et corrigés avec ESPN (dates, heures, reports, matchs absents : voir completer.py). Une panne
+    d'ESPN ne change rien : on garde les matchs de TheSportsDB."""
+    try:
+        events, info = completer.complete(lg, events, today)
+    except Exception as e:  # noqa: BLE001
+        report.setdefault("espn_fix_errors", {})[lg.code] = f"{type(e).__name__}: {e}"
+        return events
+    if (s := completer.summary(info)):
+        report.setdefault("espn_fix", {})[lg.code] = s
+    return events
 
 
 def _upcoming(lg: League, today: date, events: list[dict] | None = None) -> list[Fixture]:
@@ -218,8 +231,13 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
     (football/oddsapi.py), l'analyse est calée sur les cotes comme en championnat (même règle : engine.market_rates
     puis mix) ; sans cotes, elle vient du modèle seul et la confiance est plafonnée à « moyenne ».
     """
-    events = coupes.cup_events(lg, today, 1) if lg.category in ("national", "continental") else None
+    if lg.category in ("national", "continental"):
+        events = coupes.cup_events(lg, today, 1)
+    else:
+        events = league_rounds(lg, today + timedelta(days=HORIZON_DAYS))
+    events = _with_espn(lg, events, today, report)
     fixtures = _upcoming(lg, today, events)
+    controle.check(lg.code, fixtures, today, report)  # ce qui manque encore par rapport à ESPN
     odds_by_id = oddsapi.odds_for(lg.code, fixtures)
     kind = "cup" if lg.cup else "dom"
     m = linked.model
@@ -324,8 +342,9 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
         if len(hist) < 100:
             report["leagues"][lg.code] = "pas assez de données"
             continue
-        events = league_rounds(lg, today + timedelta(days=HORIZON_DAYS))
+        events = _with_espn(lg, league_rounds(lg, today + timedelta(days=HORIZON_DAYS)), today, report)
         fixtures = _upcoming(lg, today, events)
+        controle.check(lg.code, fixtures, today, report)  # ce qui manque encore par rapport à ESPN
         league_info[lg.code] = _badge(lg, fixtures)
         tsdb_teams = {f.home_tsdb for f in fixtures} | {f.away_tsdb for f in fixtures}
         tsdb_teams |= {n for e, _, _ in finished(events) for n in (e.get("strHomeTeam"), e.get("strAwayTeam")) if n}

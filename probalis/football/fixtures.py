@@ -102,6 +102,36 @@ def _get(endpoint: str, query: dict, max_age_hours: float) -> dict:
     return {}
 
 
+BADGE_SEARCHES = 8      # recherches de logo par calcul chez TheSportsDB (6,5 s chacune, gardées 30 jours)
+_badge_budget = [BADGE_SEARCHES]
+
+
+def search_badge(names: list[str], country: str | None = None) -> str | None:
+    """Logo TheSportsDB d'un club que seul ESPN donne, sans logo chez lui (petits clubs des premiers tours de FA Cup,
+    5/12/2026) : recherche par nom, gardée 30 jours ; seulement un club de football au nom très proche, sans rival
+    (du même pays s'il y en a un). Au plus BADGE_SEARCHES nouvelles recherches par calcul."""
+    names = [n for n in names if n]
+    for name in sorted(set(names), key=len):
+        query = {"t": name}
+        path = _cache_path("searchteams", query)
+        if not (path.exists() and (time.time() - path.stat().st_mtime) / 3600 < 24 * 30):
+            if _badge_budget[0] <= 0:
+                return None
+            _badge_budget[0] -= 1
+        teams = [t for t in (_get("searchteams", query, 24 * 30) or {}).get("teams") or []
+                 if (t.get("strSport") or "") == "Soccer" and (t.get("strBadge") or t.get("strTeamBadge"))]
+        scored = sorted(((max(_similarity(n, t.get("strTeam") or "") for n in names), t) for t in teams),
+                        key=lambda x: -x[0])
+        scored = [x for x in scored if x[0] >= 0.85]
+        if country:
+            scored = [x for x in scored if (x[1].get("strCountry") or "") == country] or scored
+        if scored and (len(scored) == 1 or scored[1][0] < scored[0][0] - 0.05):
+            url = scored[0][1].get("strBadge") or scored[0][1].get("strTeamBadge")
+            if isinstance(url, str) and url.startswith("https://"):
+                return url
+    return None
+
+
 def normalize(name: str) -> str:
     s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     s = re.sub(r"[^a-z0-9 ]+", " ", s.replace("'", ""))
@@ -175,11 +205,19 @@ def _kickoff(e: dict) -> datetime | None:
         return None
 
 
+ROUNDS_SCAN = 30  # journées lues au plus après celle du « prochain match » annoncé (voir league_rounds)
+
+
 def league_rounds(league: League, horizon_end: date, max_rounds: int = 6) -> list[dict]:
     """Matchs de la journée précédente, de la journée en cours et des suivantes jusqu'à horizon_end.
 
     On avance journée par journée tant que la fenêtre n'est pas couverte : en période chargée
     (fêtes de fin d'année, matchs en semaine), il peut y avoir trois journées en huit jours.
+
+    Le « prochain match » de TheSportsDB peut être un vieux match reporté (5/12/2026 : League Two annoncée à la 9e
+    journée alors qu'elle en était à la 19e ; Arabie saoudite, 10e au lieu de la 15e). Les journées déjà toutes jouées
+    ne comptent donc pas dans max_rounds : on les traverse (gardées en cache sans limite) jusqu'aux journées à venir.
+    Journée 0 (phases finales de la MLS…) : seulement elle, les matchs manquants viennent d'ESPN (completer.py).
     """
     nxt = _get("eventsnextleague", {"id": league.tsdb_id}, 6).get("events") or []
     if not nxt:
@@ -193,12 +231,17 @@ def league_rounds(league: League, horizon_end: date, max_rounds: int = 6) -> lis
     if first_round is not None and season:
         if first_round > 1:  # résultats récents, pas toujours encore dans les fichiers football-data.co.uk
             events += round_events(league.tsdb_id, season, first_round - 1, past_season=False)
-        for r in range(first_round, first_round + max_rounds):
+        yesterday = datetime.combine(horizon_end, datetime.min.time(), timezone.utc) - timedelta(days=9)
+        future, r = 0, first_round
+        while future < max_rounds and r < first_round + (1 if first_round <= 0 else ROUNDS_SCAN):
             ev = round_events(league.tsdb_id, season, r, past_season=False)
             events += ev
             kos = [k for k in map(_kickoff, ev) if k]
             if not kos or min(kos).date() > horizon_end:
                 break
+            if max(kos) >= yesterday:  # journée pas encore toute derrière nous
+                future += 1
+            r += 1
     return events
 
 
