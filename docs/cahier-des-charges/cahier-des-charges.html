@@ -149,8 +149,8 @@ tr:nth-child(even) td { background: #FAFBFC; }
       appelée chaque minute par la base elle-même. Voir 3.5, 5.4 et 5.8. Testé (calcul essayé aussi sur de vrais matchs ESPN en cours), vérifié dans
       le navigateur. Mis en marche dans Supabase le 04/12/2026 avec l'accord du porteur du projet (« Oui, fais les deux ») : colonne
       <code>push_teams</code>, horloge « probalis-alertes » chaque minute, fonction <code>alerts</code>, son adresse dans la base ; essai réussi
-      (réponse 200, mauvaise clé refusée). Les alertes partent dès que le site publie <code>alerts.json</code> (calcul suivant l'envoi sur
-      GitHub)</td></tr>
+      (réponse 200, mauvaise clé refusée). Envoyé sur GitHub le même jour (commit 410ec33, tests GitHub réussis) ; les alertes partent dès que le
+      site publie <code>alerts.json</code> (calcul automatique suivant)</td></tr>
     <tr><td>Chance en direct des paris du match (mise à niveau 5)</td><td><span class="tag todo">Prêt</span></td><td>Le
       28/11/2026 : pendant le match, la fiche recalcule chaque minute la chance de chaque pari du match selon le score et la minute
       (« En direct : 58 % », flèche vers le haut ou le bas), puis « Déjà validé » / « Déjà perdu » dès que c'est joué, « Gagné » / « Perdu »
@@ -1121,7 +1121,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       prolongation = nul adoptés en coupes nationales, écart réduit dans les coupes des autres continents ; indice coupe général et prolongation = nul en coupes d'Europe pas adoptés. Écartés : Coupe de
       la Ligue (supprimée), coupes de Turquie et de Belgique (absentes d'ESPN), Coupe du monde des clubs et Intercontinentale (trop peu de matchs),
       Égypte, Maroc, Cameroun (pas de source gratuite fiable). Le 5/12/2026 : premiers tours des coupes complétés par ESPN
-      (TheSportsDB gratuit s'arrête à 50 matchs par tour). Reste : remettre en ligne la fonction Supabase des alertes (partie 10).</td></tr>
+      (TheSportsDB gratuit s'arrête à 50 matchs par tour). La fonction Supabase des alertes accepte les noms ESPN à tiret bas depuis sa remise en
+      ligne du 5/12/2026 (faite depuis la branche <code>notifications</code>, qui contient la même correction). Envoyé sur GitHub le 5/12/2026
+      (« Oui, envoie ») : commit 94d096c ajouté à <code>main</code> ; les coupes arrivent sur le site au calcul automatique suivant.</td></tr>
     <tr><td>04/12/2026</td><td><strong>Mise à niveau 5, 2e partie : alertes des équipes suivies</strong> (« Les alertes ») : 1 h avant
       le match, coup d'envoi, buts, cartons rouges, fin du match, pour les équipes suivies ; en Premium, pari le plus sûr, « déjà validé /
       perdu » et bilan des paris du match. Réglage « Alertes de mes équipes » dans Mon compte, message « Tu suis maintenant… » qui le rappelle
@@ -1131,7 +1133,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       et liste Premium), docs/07 partie 8 et cahier mis à jour. Vérifié dans le navigateur (copie de démonstration : Mon compte, « Suivre »,
       téléphone et ordinateur, français et anglais, clair et sombre). Tests : 126 réussis. Mis en marche dans Supabase le même jour (« Oui, fais les deux ») : migration
       <code>20261204120000_alertes_equipes.sql</code>, fonction <code>alerts</code>, adresse rangée dans <code>app_secrets</code> ; l'horloge
-      tourne (passages « succeeded »), essai sans envoi réussi, mauvaise clé refusée (401).</td></tr>
+      tourne (passages « succeeded »), essai sans envoi réussi, mauvaise clé refusée (401). Envoyé sur GitHub ensuite : commit 410ec33, tests GitHub réussis.</td></tr>
     <tr><td>28/11/2026</td><td><strong>Mise à niveau 5 : chance en direct des paris du match</strong> (« Oui, commence ») : pendant le
       match, chaque pari du match recalculé chaque minute selon le score et la minute, « Déjà validé / perdu », « Gagné / Perdu » à la fin,
       en-tête en direct, compte des corners et cartons. Réglages testés sur 1 525 matchs de 2026/27 (appris sur 2025/26) : 3 337 paris du match suivis à 7 moments (15e, 30e, mi-temps, 60e, 70e, 80e, 85e), soit 23 359 chances recalculées, 67,5 % annoncés en moyenne, 67,7 % réels ; Temps régulier : gardé (perte 0,36613); Profil appris (on marque plus en fin de match) : gardé (perte 0,35994); Buts déjà marqués : écarté; Cartons rouges (équipe à 10 ×0,65, adversaire ×1,6) : gardé (perte 0,35896). Corrigé au passage : « Manchester City » coupé dans la
@@ -1263,8 +1265,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
   <table>
     <tr><th style="width:34%">Tâche</th><th>Comment</th></tr>
     <tr><td>Fonction Supabase des alertes</td><td>Les noms ESPN des coupes ont un tiret bas (<code>esp.copa_del_rey</code>) : la fonction
-      <code>alerts</code> a été corrigée pour les accepter, mais doit être <strong>remise en ligne</strong> dans Supabase
-      (<code>supabase functions deploy alerts</code>), avec l'accord du porteur du projet. Sans cela, les alertes des matchs de coupe sont refusées.</td></tr>
+      <code>alerts</code> a été corrigée pour les accepter. <strong>Fait le 5/12/2026</strong> : remise en ligne par le porteur du projet avec les
+      autres fonctions des notifications (branche <code>notifications</code>, même correction). Ne pas la redéployer depuis <code>main</code> tant que
+      cette branche n'y est pas ajoutée : on remettrait l'ancienne version des notifications.</td></tr>
     <tr><td>Historique des coupes</td><td>Les premiers calculs en ligne téléchargent l'historique des coupes (au plus 90 tours par calcul, environ
       10 minutes de plus) : vérifier au bout d'une journée que les coupes ont toutes leurs matchs (rapport du calcul : « train_matches »).</td></tr>
     <tr><td>Libertadores et Sudamericana</td><td>Saison 2027 à partir de février : vérifier que les cotes arrivent (The Odds API) et que les clubs
