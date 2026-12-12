@@ -1069,7 +1069,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/shots.py</code>, <code>probalis/deploy.py</code></td><td>Captures de la vitrine ; mise en ligne par petits paquets</td></tr>
     <tr><td><code>.github/workflows/</code></td><td>Calcul automatique (rythme en 7.5) et e-mails du jour (bloqués, voir 10), lancés par le minuteur Cloudflare</td></tr>
     <tr><td><code>cloudflare/horloge/</code></td><td>Minuteur Cloudflare <code>probalis-horloge</code> : appuie sur « Run workflow » aux heures du calcul et des e-mails du jour (<code>worker.mjs</code>, tests dans <code>test.mjs</code>, mode d'emploi dans <code>README.md</code>)</td></tr>
-    <tr><td><code>tests/</code></td><td>Tests automatiques (206 tests, tous réussis le 12/12/2026, dont <code>test_fiche.py</code> pour la fiche (paris en premier, explications repliées, chargement sans cadenas), <code>test_cloche.py</code> pour la cloche, les championnats favoris et les moments clés, dont <code>test_carnet.py</code> pour le carnet « Mes paris », dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
+    <tr><td><code>tests/</code></td><td>Tests automatiques (207 tests, tous réussis le 12/12/2026, dont <code>test_fiche.py</code> pour la fiche (paris en premier, explications repliées, chargement sans cadenas), <code>test_cloche.py</code> pour la cloche, les championnats favoris et les moments clés, dont <code>test_carnet.py</code> pour le carnet « Mes paris », dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
       <code>conftest.py</code> empêche tout appel à ESPN pendant les tests), lancés aussi par GitHub Actions</td></tr>
   </table>
 </section>
@@ -1548,8 +1548,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       <strong>Idées proposées pour la suite, pas encore décidées</strong> : notification « coupon gagné / perdu », un match offert à tout le monde
       chaque jour sans compte, filtre « Grands championnats » dans Paris, image du coupon à partager sur WhatsApp.</td></tr>
     <tr><td>12/12/2026</td><td><strong>Mise en ligne des versions 1.24 à 1.26</strong> (« Oui, mets en ligne ») : migration de la cloche, fonctions
-      <code>alerts</code> et <code>member</code>, puis code envoyé sur GitHub. Reste à faire : réactiver les notifications sur un vrai téléphone et
-      recevoir une vraie alerte pendant un match.</td></tr>
+      <code>alerts</code> et <code>member</code>, puis code envoyé sur GitHub. Le même matin, un premier téléphone Android s'est abonné et a bien
+      affiché la notification d'essai. Reste à voir : une vraie alerte pendant un match. Le journal de Supabase (<code>supabase logs --remote --service edge</code>) montrait deux activations lancées en même temps (deux
+      touches de cloche coup sur coup) : une seule est maintenant faite à la fois (<code>Push.enable</code>, essai ajouté).</td></tr>
   </table>
 </section>
 
@@ -1608,7 +1609,8 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       Même ordre à garder la prochaine fois que ces fonctions lisent une nouvelle colonne.</td></tr>
     <tr><td>Fonction <code>member</code></td><td>Elle sert aussi à l'abonnement qui se répare tout seul : avec l'ancienne version, l'appli marche
       mais ne reconnaît pas un abonnement que le serveur a effacé.</td></tr>
-    <tr><td>Essai sur un vrai téléphone</td><td>Suivre une équipe, toucher « Activer » sur la fiche du match, recevoir la notification d'essai,
+    <tr><td>Essai sur un vrai téléphone</td><td><strong>Notification d'essai reçue le 12/12/2026</strong> sur un téléphone Android (Chrome).
+      Reste à voir : une vraie alerte pendant un match, et un iPhone. Pour refaire l'essai : suivre une équipe, toucher « Activer » sur la fiche du match, recevoir la notification d'essai,
       puis une vraie alerte pendant un match. Le nombre de téléphones abonnés se lit dans Probalis Office (« Notifications activées »).</td></tr>
   </table>
   <h3>Carnet « Mes paris » (5/12/2026)</h3>

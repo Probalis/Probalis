@@ -113,6 +113,14 @@ const out = {};
   p.tomorrow();
   out.tomorrow = [await p.push.sync(), p.calls, p.sub.endpoint === ep];     // le lendemain : vérifié, rien ne change
 }
+{ // Deux cloches touchées coup sur coup (12/12/2026) : une seule activation, une seule notification d'essai
+  const p = await phone(uid(40));
+  pushed.length = 0;
+  const r = await Promise.all([p.push.enable(), p.push.enable()]); await tick();
+  out.twice = { r, tests: p.calls.filter((a) => a === 'push_test').length, subs: p.calls.filter((a) => a === 'push_sub').length,
+    pushed: pushed.length, rows: rows(uid(40)).length, free: p.push.going === null };
+  pushed.length = 0;
+}
 { // Le serveur a effacé l'abonnement (« n'existe plus ») mais le téléphone le croit encore bon : le cas du 22/11/2026
   const p = await phone(uid(2)); await p.on();
   const ep = p.sub.endpoint;
@@ -215,6 +223,10 @@ def res(tmp_path_factory):
     out = subprocess.run(["node", str(f), MEMBER.as_uri()], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr
     return json.loads(out.stdout)
+
+
+def test_two_bells_in_a_row_turn_on_once(res):
+    assert res["twice"] == {"r": ["on", "on"], "tests": 1, "subs": 1, "pushed": 1, "rows": 1, "free": True}
 
 
 def test_turning_on_registers_the_phone_once(res):

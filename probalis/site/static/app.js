@@ -3077,6 +3077,7 @@
   // <push>
   var Push = {
     run: null,   // vérification en cours
+    going: null, // activation en cours
     tried: 0,    // heure de la dernière vérification (une erreur n'est pas retentée à chaque page)
     ok: function () { return 'serviceWorker' in navigator && 'PushManager' in win && 'Notification' in win; },
     key: function (b64) {
@@ -3165,13 +3166,19 @@
     idle: function () { return Promise.resolve(Push.run).catch(noop); },
     enable: function () {
       if (Acct.demo) { local.set('pb-demo-push', '1'); return Promise.resolve('on'); }
-      return Notification.requestPermission().then(function (perm) {
+      // Deux cloches touchées coup sur coup : une seule activation (et une seule notification d'essai)
+      if (Push.going) return Push.going;
+      var go = Notification.requestPermission().then(function (perm) {
         if (perm !== 'granted') { var e = new Error('denied'); e.code = 'denied'; throw e; }
         return Push.idle();
       }).then(function () { return Push.link(false); }).then(function (r) {
         Acct.api.member({ action: 'push_test' }).catch(noop);
         return r;
       });
+      var done = function () { if (Push.going === go) Push.going = null; };
+      Push.going = go;
+      go.then(done, done);
+      return go;
     },
     disable: function () {
       if (Acct.demo) { local.del('pb-demo-push'); return Promise.resolve(); }
