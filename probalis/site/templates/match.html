@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_card.html" import crest, league_logo, bar3, pcts, ad, lock_pill, live_box %}
+{% from "_card.html" import crest, league_logo, bar3, pcts, ad, bell, lock_pill, live_box, how %}
 {% macro row(r, sub=none) %}<div class="r"><div class="r-l"><span>{{ r.label }}{% if r.push %} <small>({{ t.push }} {{ r.push }})</small>{% endif %}</span>{% if sub %}<small>{{ sub }}</small>{% endif %}<i class="meter"><i class="{{ r.level }}" style="width: {{ r.w }}%"></i></i></div><b class="r-p">{{ r.pct }}</b><span class="pill">{{ r.fair }}</span></div>{% endmacro %}
 {% macro vd_live(res) %}{% if res %}<span class="pk-res {{ res }} vd-live">{{ icon({'won': 'check', 'lost': 'x'}[res], 12, 3) }}{{ t['vd_live_' ~ res] }}</span>{% endif %}{% endmacro %}
 {% macro legend() %}<span class="legend" aria-hidden="true"><span>{{ t.chance }}</span><span>{{ t.fair_odds }}</span></span>{% endmacro %}
@@ -7,14 +7,14 @@
 {% block description %}{{ m.league_name }} · {{ m.home.name }} – {{ m.away.name }} : {{ t.meta_match }}{% endblock %}
 
 {% block header %}
-<header class="hero locked">
+<header class="hero">
   {# Gratuit : si ce match est l'analyse gratuite du jour, on l'affiche tout de suite (sans cadenas au chargement) #}
-  <script>try{var a=JSON.parse(localStorage.getItem('pb-acct')||'null'),p=a&&a.user&&a.profile,d=new Date(),k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);if(p&&p.free_day===k&&p.free_match==={{ m.slug|tojson }})document.currentScript.closest('.app').classList.add('free-ok')}catch(e){}</script>
+  <script>try{var a=JSON.parse(localStorage.getItem('pb-acct')||'null'),p=a&&a.user&&a.profile,d=new Date(),k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),s={{ m.slug|tojson }};if(p&&((p.free_day===k&&p.free_match===s)||(p.extra_matches||[]).indexOf(s)>=0))document.currentScript.closest('.app').classList.add('free-ok')}catch(e){}</script>
   <span class="hero-ring" aria-hidden="true"></span>
   <div class="hero-top">
     <a class="round glass" href="{{ root }}index.html" aria-label="{{ t.back }}" title="{{ t.back }}">{{ icon('arrow-left', 20, 2.2) }}</a>
     <span class="hero-league">{{ league_logo({'logo': m.league_logo, 'initials': m.league_name[:2]|upper, 'on_dark': m.league_on_dark}, 'lg26') }}<span>{{ m.league_name }}{% if m.round_txt %} · {{ m.round_txt }}{% endif %}</span></span>
-    <button class="round glass share" type="button" aria-label="{{ t.share }}" title="{{ t.share }}">{{ icon('share', 20) }}</button>
+    <span class="hero-acts">{{ bell(m, t, 'glass') }}<button class="round glass share" type="button" aria-label="{{ t.share }}" title="{{ t.share }}">{{ icon('share', 20) }}</button></span>
   </div>
   <div class="hero-teams">
     <h1 class="sr-only">{{ m.home.name }} – {{ m.away.name }}</h1>
@@ -22,8 +22,6 @@
     <div class="hero-when"><time class="big" data-ko="{{ m.kickoff }}">{{ m.kickoff[11:16] }}</time><small data-dmed="{{ m.kickoff }}">{{ m.day_med }}</small>{% if m.espn %}<b class="big lv-sc" hidden></b><small class="lv-cl" hidden></small>{% endif %}</div>
     <div class="side"><span class="disc xl">{{ crest(m.away_crest, big=true, eager=true) }}</span><span class="nm">{{ m.away.name }}</span><button class="follow js-only" type="button" data-follow="{{ m.away.name }}">{{ icon('star', 14, 2.4) }}<span>{{ t.follow }}</span></button></div>
   </div>
-  {{ bar3(m, big=true) }}
-  {{ pcts(m, (t.home_win.format(team=m.home.name), t.draw_long, t.home_win.format(team=m.away.name)), big=true) }}
   <div class="hero-chips">
     <span class="hchip" title="{{ t['src_' ~ m.source ~ '_help'] }}">{{ icon('chart', 14, 2.2) }}{{ t['chip_' ~ m.source] }}</span>
     <span class="hchip conf-{{ m.confidence }}">{{ icon('shield', 14, 2.2) }}{{ t['conf_chip_' ~ m.confidence] }}</span>
@@ -32,6 +30,14 @@
 {% endblock %}
 
 {% block content %}
+{# Équipe suivie sans notifications sur ce téléphone (app.js, initFollow) #}
+<section class="card ask-push" id="ask-push" data-state="" aria-label="{{ t.push_title }}" hidden>
+  <span class="ask-ic">{{ icon('bell', 20, 2.2) }}</span>
+  <p class="ask-off"><b>{{ t.ask_push_title }}</b><small>{{ t.ask_push_text }}</small></p>
+  <p class="ask-lost"><b>{{ t.ask_push_lost_title }}</b><small>{{ t.ask_push_lost_text }}</small></p>
+  <button class="btn" type="button" id="ask-push-go">{{ t.ask_push_go }}</button>
+  <button class="ask-no" type="button" id="ask-push-no" aria-label="{{ t.ask_push_no }}" title="{{ t.ask_push_no }}">{{ icon('x', 18, 2.2) }}</button>
+</section>
 <section class="card free-card js-only" id="free-card" data-slug="{{ m.slug }}" data-name="{{ m.home.name }} – {{ m.away.name }}" data-account="{{ root }}compte.html" data-state="" aria-live="polite">
   <div class="fc fc-signin">
     <span class="fc-ic">{{ icon('gift', 20, 2.2) }}</span>
@@ -73,22 +79,7 @@
 </nav>
 
 <section class="panel" id="p-resume" aria-label="{{ t.summary }}">
-  {% if m.tie %}<section class="card tie-card" aria-labelledby="tie-title">
-    <div class="card-head"><h2 id="tie-title">{{ t.tie_title }}</h2></div>
-    <p class="tie-first">{{ m.tie.first }}</p>
-    <p class="vd-lead">{{ m.tie.need }}</p>
-    <h3 class="tie-q-h">{{ t.tie_q_title }}</h3>
-    <div class="pcts tie-q">{% call lk(m=m.slug, own=true) %}{% for p, l, fav in m.tie.q %}{% if lk.pub %}<span><b class="lkd" aria-hidden="true">00 %</b>{{ l }}</span>{% else %}<span{% if fav %} class="fav"{% endif %}><b>{{ p }}</b>{{ l }}</span>{% endif %}{% endfor %}{% endcall %}</div>
-  </section>{% endif %}
-  {% if m.mot %}<section class="card locked mot-card" aria-labelledby="mot-title">
-    <div class="card-head"><h2 id="mot-title">{{ t.mot_title }}</h2>{{ lock_pill(t, root) }}</div>
-    <p class="vd-lead">{{ t.mot_lead }}</p>
-    {% call lk(m=m.slug, own=true) %}<ul class="mot">
-    {% for k, ic in (('angle', 'target'), ('risk', 'zap'), ('avoid', 'x')) %}{% if m.mot[k] %}<li class="mot-i mot-{{ k }}"><span class="mot-ic">{{ icon(ic, 16, 2.4) }}</span><span class="mot-b"><b class="mot-l">{{ t['mot_' ~ k] }}</b>{% if lk.pub %}<span class="mot-t lkd" aria-hidden="true">——— ——— ——— ———</span>{% else %}<span class="mot-t">{{ m.mot[k] }}</span>{% endif %}</span></li>{% endif %}
-    {% endfor %}</ul>{% endcall %}
-    {% if m.mot.proof %}<p class="note">{{ m.mot.proof }}</p>{% endif %}
-  </section>{% endif %}
-
+  {# Les paris du match en premier, juste sous les équipes (12/12/2026) #}
   <section class="card locked vcard" aria-labelledby="vd-title">
     <div class="card-head"><h2 id="vd-title">{{ t.vd_title }}</h2>{{ lock_pill(t, root) }}</div>
     <p class="vd-lead">{{ t.vd_lead }}</p>
@@ -105,8 +96,35 @@
     </div>{% endif %}
     {% if m.vd.counts_txt %}<p class="vd-counts">{{ icon('target', 14, 2.2) }}<span>{{ m.vd.counts_txt }}</span></p>{% endif %}
     </div>{% endcall %}
-    <p class="note">{{ t.vd_note }}{% if m.vd.picks_proof %} {{ m.vd.picks_proof }}{% endif %}{% if m.espn and m.vd.ip_proof %} {{ m.vd.ip_proof }}{% if m.vd.ip_counts %} {{ t.ip_proof_counts }}{% endif %}{% endif %}{% if m.vd.no_counts %} {{ m.vd.none_txt }}{% elif m.vd.partial %} {{ t.vd_partial }}{% endif %}</p>
+    {% if m.vd.partial %}<p class="note">{{ t.vd_partial }}</p>{% endif %}
+    {% call how(t.how_title) %}<p>{{ t.vd_rules }}</p>
+    <p>{{ t.vd_note }}</p>
+    {% if m.vd.picks_proof %}<p>{{ m.vd.picks_proof }}</p>{% endif %}
+    {% if m.espn and m.vd.ip_proof %}<p>{{ m.vd.ip_proof }}{% if m.vd.ip_counts %} {{ t.ip_proof_counts }}{% endif %}</p>{% endif %}
+    {% if m.vd.no_counts %}<p>{{ m.vd.none_txt }}</p>{% endif %}{% endcall %}
   </section>
+
+  {# Les trois chances : après les paris, en plus petit (12/12/2026). Recalculées en direct par app.js (InPlay). #}
+  <section class="card locked chances" aria-labelledby="ch-title">
+    <h2 id="ch-title">{{ t.chances_title }}</h2>
+    {{ pcts(m, (m.home.name, t.draw_long, m.away.name)) }}
+    {{ bar3(m) }}
+  </section>
+
+  {% if m.tie %}<section class="card tie-card" aria-labelledby="tie-title">
+    <div class="card-head"><h2 id="tie-title">{{ t.tie_title }}</h2></div>
+    <p class="tie-first">{{ m.tie.first }}</p>
+    <p class="vd-lead">{{ m.tie.need }}</p>
+    <h3 class="tie-q-h">{{ t.tie_q_title }}</h3>
+    <div class="pcts tie-q">{% call lk(m=m.slug, own=true) %}{% for p, l, fav in m.tie.q %}{% if lk.pub %}<span><b class="lkd" aria-hidden="true">00 %</b>{{ l }}</span>{% else %}<span{% if fav %} class="fav"{% endif %}><b>{{ p }}</b>{{ l }}</span>{% endif %}{% endfor %}{% endcall %}</div>
+  </section>{% endif %}
+  {% if m.mot %}<section class="card locked mot-card" aria-labelledby="mot-title">
+    <div class="card-head"><h2 id="mot-title">{{ t.mot_title }}</h2>{{ lock_pill(t, root) }}</div>
+    {% call lk(m=m.slug, own=true) %}<ul class="mot">
+    {% for k, ic in (('angle', 'target'), ('risk', 'zap'), ('avoid', 'x')) %}{% if m.mot[k] %}<li class="mot-i mot-{{ k }}"><span class="mot-ic">{{ icon(ic, 16, 2.4) }}</span><span class="mot-b"><b class="mot-l">{{ t['mot_' ~ k] }}</b>{% if lk.pub %}<span class="mot-t lkd" aria-hidden="true">——— ——— ——— ———</span>{% else %}<span class="mot-t">{{ m.mot[k] }}</span>{% endif %}</span></li>{% endif %}
+    {% endfor %}</ul>{% endcall %}
+    {% if m.mot.proof %}{% call how(t.how_title) %}<p>{{ m.mot.proof }}</p>{% endcall %}{% endif %}
+  </section>{% endif %}
 
   {# Ordinateur : la lecture à gauche (pourquoi, forme), les chiffres à droite ; téléphone : même ordre qu'avant #}
   <div class="rs-main">
@@ -190,7 +208,6 @@
   <p class="vd-lead odds-lead">{{ t.odds_lead }}</p>
   <section class="card locked compare js-only" id="compare" aria-labelledby="cmp-title">
     <h2 id="cmp-title">{{ t.compare_title }}</h2>
-    <p>{{ t.compare_text }}</p>
     {% call lk(m=m.slug) %}<div class="cmp-grid">
       <label class="field">{{ t.compare_pick }}
         <select id="cmp-sel">
@@ -223,9 +240,10 @@
       </div>
       {% endfor %}
     </div>{% endcall %}
-    <p class="note">{{ t.src_market_help }} {{ m.odds_note or t.odds_note }}</p>
+    {% call how(t.how_title) %}<p>{{ t.src_market_help }}</p><p>{{ m.odds_note or t.odds_note }}</p>{% endcall %}
     {% else %}
-    <p class="note">{{ t.src_model_help }} {{ t.fair_help }}</p>
+    <p class="note">{{ t.src_model_help }}</p>
+    {% call how(t.fair_title) %}<p>{{ t.fair_help }}</p>{% endcall %}
     {% endif %}
   </section>
 </section>
@@ -256,7 +274,7 @@
     {% endif %}{% endcall %}
   </section>
   {% endfor %}
-  <p class="note">{{ t.fair_help }}</p>
+  {% call how(t.fair_title) %}<p>{{ t.fair_help }}</p>{% endcall %}
 </section>
 {% endfor %}
 {% endblock %}

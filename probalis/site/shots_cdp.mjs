@@ -46,6 +46,8 @@ try {
   }
   await sleep(2500);
   await send('Runtime.evaluate', { expression: 'document.fonts && document.fonts.ready', awaitPromise: true });
+  const up = +(new URL(url).searchParams.get('up') || 0);  // un peu d'air au-dessus du bloc visé par l'adresse (#…)
+  if (up) { await send('Runtime.evaluate', { expression: `scrollBy({ top: -${up}, behavior: 'instant' })` }); await sleep(600); }
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   writeFileSync(out, Buffer.from(shot.result.data, 'base64'));
   ws.close();

@@ -436,8 +436,13 @@ def _match_view(m: dict, lang: str, info: dict, sections: dict, live: dict | Non
     lam, mu = m["xg"]
     badge, dark = _league_badge(m["league"], info)
     ko = datetime.fromisoformat(m["kickoff"])
+    has_picks = bool(vd.picks(vd.verdicts(m["markets"])))
     return {
         **m,
+        # Liste des matchs : vraies cotes moyennes des bookmakers (None si on ne les a pas) et « Voir les paris » (sans
+        # nombre : il change d'un match à l'autre ; « Voir l'analyse » quand le match n'a aucun pari proposé)
+        "mk12": _market_1x2(m, lang),
+        "see_txt": t["see_picks" if has_picks else "see_analysis"],
         "section": sections.get(m["league"], "others"),
         "league_name": lg.name_fr if lang == "fr" else lg.name_en,
         "country": lg.country_fr if lang == "fr" else lg.country_en,
@@ -462,6 +467,13 @@ def _match_view(m: dict, lang: str, info: dict, sections: dict, live: dict | Non
         "why": explain.render(m.get("factors"), lang, m["home"]["name"], m["away"]["name"]),
         "form": _form_view(m, lang),
     }
+
+
+def _market_1x2(m: dict, lang: str) -> list[str] | None:
+    """Cotes 1, X, 2 : moyenne réelle des bookmakers (football-data.co.uk ou The Odds API), jamais une estimation."""
+    pr = m.get("priced") or {}
+    avg = [(pr.get(f"1x2|None|{s}") or {}).get("avg") for s in ("1", "X", "2")]
+    return [i18n.odds(o, lang) for o in avg] if all(avg) else None
 
 
 def _tie_view(m: dict, lang: str) -> dict | None:
@@ -991,7 +1003,8 @@ ALERTS_WINDOW = (4, 30)  # heures : des matchs commencés il y a 4 h au plus à 
 
 
 def _alerts_data(matches: list[dict], refs: dict, now: datetime) -> dict:
-    """Matchs reliés à ESPN, pour les alertes des équipes suivies (fonction « alerts » de Supabase, chaque minute :
+    """Matchs reliés à ESPN, pour les alertes (équipes suivies, championnats favoris, cloches ; fonction « alerts » de
+    Supabase, chaque minute :
     supabase/functions/alerts/core.mjs). Dans le dossier protégé, servi à cette seule fonction (guard.js) : le pari
     le plus sûr et les paris du match sont Premium. Noms d'équipe tels que l'appli les affiche (« Suivre »). Pour les
     notifications : nom de la compétition (lg) et logos des deux équipes avec la pastille de chaque type d'alerte
@@ -1011,7 +1024,7 @@ def _alerts_data(matches: list[dict], refs: dict, now: datetime) -> dict:
         top = ({lang: f"{label(chosen[0], lang)} · {i18n.pct(chosen[0]['p'], lang)}" for lang in i18n.LANGS}
                if chosen else None)
         lg = BY_CODE[m["league"]]
-        out.append({"s": m["slug"], "e": "/".join(refs[m["id"]][:2]), "k": m["kickoff"], "h": home, "a": away, "top": top,
+        out.append({"s": m["slug"], "e": "/".join(refs[m["id"]][:2]), "l": m["league"], "k": m["kickoff"], "h": home, "a": away, "top": top,
                     "lg": {"fr": lg.name_fr, "en": lg.name_en}, "hl": _push_logo(m["home"]), "al": _push_logo(m["away"]),
                     "pk": [[v["key"], v["line"], v["sel"], 1 if v["yes"] else 0, {lang: label(v, lang) for lang in i18n.LANGS}]
                            for v in chosen]})
@@ -1257,12 +1270,17 @@ _MONTHS_LONG = {"fr": ("janvier", "février", "mars", "avril", "mai", "juin", "j
 
 
 def _shots_day(lang: str) -> str | None:
-    """Jour où les captures de la vitrine ont été prises (écrit par shots.py), ex. « 21 novembre 2026 »."""
+    """Jours où les captures de la vitrine ont été prises (écrits par shots.py), ex. « 21 novembre 2026 », ou
+    « 27 novembre et le 12 décembre 2026 » quand elles n'ont pas toutes été refaites le même jour."""
     try:
-        d = date.fromisoformat(json.loads((HERE / "static" / "shots" / "shots.json").read_text(encoding="utf-8"))["day"])
-    except (OSError, ValueError, KeyError, TypeError):
+        info = json.loads((HERE / "static" / "shots" / "shots.json").read_text(encoding="utf-8"))
+        ds = sorted({date.fromisoformat(x) for x in (info.get("taken") or {}).values()} or {date.fromisoformat(info["day"])})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
-    return f"{d.day} {_MONTHS_LONG[lang][d.month - 1]} {d.year}"
+    txt = [f"{d.day} {_MONTHS_LONG[lang][d.month - 1]}" + (f" {d.year}" if d is ds[-1] or d.year != ds[-1].year else "")
+           for d in ds]
+    sep = {"fr": " et le ", "en": " and "}[lang]
+    return sep.join([", ".join(txt[:-1]), txt[-1]]) if len(txt) > 1 else txt[0]
 
 
 def _site_when(iso: str, lang: str) -> str:

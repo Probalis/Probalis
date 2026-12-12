@@ -1,8 +1,10 @@
-// Fonction « alerts » : prévient les membres qui suivent une équipe, sur leurs téléphones abonnés aux notifications :
-// 1 h avant le match (avec le pari le plus sûr en Premium), coup d'envoi, buts (« déjà validé » en Premium), cartons
-// rouges, mi-temps (où en sont les paris du match en Premium) et fin du match (bilan des paris du match en Premium).
-// Réglage « Alertes de mes équipes » dans Mon compte (colonne profiles.push_teams). Modèles des notifications (titres,
-// logo du club avec pastille, petites icônes) : core.mjs, partie « Messages ».
+// Fonction « alerts » : prévient les membres, sur leurs téléphones abonnés aux notifications, des moments clés d'un match :
+// 1 h avant (avec le pari le plus sûr pour qui voit les paris), coup d'envoi, buts et penaltys (« Pari validé »), penaltys
+// ratés, buts annulés, cartons rouges, mi-temps (où en sont les paris) et fin du match (bilan des paris).
+// Qui est prévenu (core.mjs, wants) : cloche du match touchée (profiles.match_alerts), équipe suivie (favorite_teams,
+// réglage push_teams), championnat favori (favorite_leagues, réglage push_leagues : tous ses matchs, sans limite).
+// Qui voit les paris (core.mjs, sees) : Premium, ou match ouvert avec l'analyse gratuite du jour ou une analyse offerte.
+// Modèles des notifications (titres, logo du club avec pastille, petites icônes) : core.mjs, partie « Messages ».
 //
 // Appelée chaque minute par la base elle-même (pg_cron et pg_net, migration 20261204120000_alertes_equipes.sql), avec
 // la clé « alerts_key » rangée dans app_secrets : personne d'autre ne peut la lancer. Quand aucun match n'est à suivre,
@@ -19,12 +21,14 @@
 // Essai sans rien envoyer : { "dry": true, "now": "2026-11-29T16:00:00Z" } renvoie les alertes qui partiraient.
 import { json, preflight, readJson, rest, same, SITE_URL } from "../_shared/http.ts";
 import { pushSubs } from "../_shared/notify.ts";
-import { events, follows, isPremium, message, nextCheck, pgArray, phase } from "./core.mjs";
+import { espnId, events, message, nextCheck, pgArray, phase, sees, wants } from "./core.mjs";
 
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-type Match = { s: string; e: string; k: string; h: string; a: string; top: Record<string, string> | null; pk: unknown[] };
-type Fan = { id: string; favorite_teams: string[]; premium_until: string | null };
+type Match = { s: string; e: string; l?: string; k: string; h: string; a: string; top: Record<string, string> | null; pk: unknown[] };
+type Fan = { id: string; favorite_teams: string[]; favorite_leagues: string[]; match_alerts: string[]; push_teams: boolean;
+  push_leagues: boolean; premium_until: string | null; free_day: string | null; free_match: string | null; extra_matches: string[] };
+const FAN = "id,favorite_teams,favorite_leagues,match_alerts,push_teams,push_leagues,premium_until,free_day,free_match,extra_matches";
 type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; lang: string };
 
 async function allowed(req: Request): Promise<boolean> {
@@ -98,12 +102,27 @@ Deno.serve(async (req) => {
       return json({ ok: true, matches: all.length, active: 0, next: new Date(next).toISOString() });
     }
 
-    // Les membres qui suivent une de ces équipes, alertes allumées
-    const teams = [...new Set(active.flatMap((m) => [m.h, m.a]))];
-    const fans = await rest<Fan[]>("GET", `profiles?push_teams=is.true&favorite_teams=ov.${encodeURIComponent(pgArray(teams))}` +
-      "&select=id,favorite_teams,premium_until&limit=20000");
-    const watched = active.filter((m) => fans.some((f) => follows(f, m)));
-    if (!watched.length) return json({ ok: true, active: active.length, fans: 0 });
+    // Les membres à prévenir : équipe suivie, championnat favori ou cloche du match
+    const uniq = (xs: (string | null | undefined)[]) => [...new Set(xs.filter((x): x is string => !!x))];
+    const ov = (xs: string[]) => encodeURIComponent(pgArray(xs));
+    const lgs = uniq(active.map((m) => m.l));
+    const bells = uniq(active.map((m) => espnId(m)));
+    const lists = await Promise.all([
+      `push_teams=is.true&favorite_teams=ov.${ov(uniq(active.flatMap((m) => [m.h, m.a])))}`,
+      lgs.length ? `push_leagues=is.true&favorite_leagues=ov.${ov(lgs)}` : "",
+      bells.length ? `match_alerts=ov.${ov(bells)}` : "",
+    ].map((q) => (q ? rest<Fan[]>("GET", `profiles?${q}&select=${FAN}&limit=20000`) : [])));
+    const fans = [...new Map(lists.flat().map((f) => [f.id, f])).values()];
+    let watched = active.filter((m) => fans.some((f) => wants(f, m)));
+    // Fin du match déjà notée : plus rien à demander au direct (un samedi, des dizaines de matchs suivis : on ménage le
+    // nombre de demandes par jour de l'hébergement gratuit)
+    const ended = watched.filter((m) => phase(m, now) === "live" && now - Date.parse(m.k) > 100 * 60000 && espnId(m));
+    if (ended.length && !dry) {
+      const done = new Set((await rest<{ key: string }[]>("GET", `app_secrets?key=in.(${
+        ended.map((m) => encodeURIComponent(`"al:${espnId(m)}:ft"`)).join(",")})&select=key`)).map((r) => r.key));
+      watched = watched.filter((m) => !done.has(`al:${espnId(m)}:ft`));
+    }
+    if (!watched.length) return json({ ok: true, active: active.length, fans: fans.length });
     const subs: Sub[] = [];
     const ids = [...new Set(fans.map((f) => f.id))];
     for (let i = 0; i < ids.length; i += 100) {
@@ -145,27 +164,37 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     const preview: unknown[] = [];
-    for (const x of todo) {
-      const id = x.m.e.split("/")[1] ?? "";
-      const mine = fans.filter((f) => follows(f, x.m));
-      // Un envoi par groupe : Premium ou non, et l'équipe suivie (son logo dans la notification)
-      for (const prem of [false, true]) {
-        for (const side of ["h", "a"]) {
-          const group = mine.filter((f) => isPremium(f, now) === prem &&
-            ((f.favorite_teams || []).includes(x.m.h) ? "h" : "a") === side);
-          const list = group.flatMap((f) => phones.get(f.id) ?? []).filter((s) => !muted.has(`al:mute:${id}:${s.id}`));
-          if (!list.length) continue;
-          if (dry) {
-            preview.push({ key: x.key, premium: prem, side, phones: list.length, fr: message(x.m, x.e, "fr", prem, side) });
-            continue;
-          }
-          sent += await pushSubs(list, (l) => message(x.m, x.e, l, prem, side)).catch((e) => {
-            console.error("envoi", x.key, e);
-            return 0;
-          });
-        }
+    const send = async (x: typeof todo[number]) => {
+      const id = espnId(x.m) ?? "";
+      // Un envoi par groupe : voit les paris ou non, cloche touchée ou non, et l'équipe suivie (son logo dans la notification)
+      const groups = new Map<string, Sub[]>();
+      for (const f of fans) {
+        const why = wants(f, x.m);
+        if (!why) continue;
+        const teams = f.favorite_teams || [];
+        const side = teams.includes(x.m.a) && !teams.includes(x.m.h) ? "a" : "h";
+        const key = [sees(f, x.m, now) ? 1 : 0, why === "bell" ? 1 : 0, side].join(",");
+        const list = (phones.get(f.id) ?? []).filter((s) => !muted.has(`al:mute:${id}:${s.id}`));
+        if (list.length) groups.set(key, [...(groups.get(key) ?? []), ...list]);
       }
-    }
+      for (const [key, list] of groups) {
+        const [p, b, side] = key.split(",");
+        const msg = (l: string) => message(x.m, x.e, l, p === "1", side, b === "1");
+        if (dry) {
+          preview.push({ key: x.key, picks: p === "1", bell: b === "1", side, phones: list.length, fr: msg("fr") });
+          continue;
+        }
+        const n = await pushSubs(list, msg).catch((e) => {
+          console.error("envoi", x.key, e);
+          return 0;
+        });
+        sent += n;
+      }
+    };
+    // Les matchs en même temps, les moments d'un même match l'un après l'autre (le dernier remplace les précédents)
+    await Promise.all(watched.map(async (m) => {
+      for (const x of todo) if (x.m === m) await send(x);
+    }));
     return json({ ok: true, active: active.length, watched: watched.length, alerts: found.length, fresh: fresh.size, sent,
       muted: muted.size, ...(dry ? { preview } : {}) });
   } catch (e) {

@@ -41,7 +41,7 @@ def test_migration_adds_followed_teams_member_can_edit():
 def test_texts_exist_in_both_languages():
     ui = ("mode_gen", "mode_gen_help", "tk_today", "tk_tomorrow", "gen_period", "gen_3d", "gen_7d", "gen_custom", "gen_from", "gen_to", "gen_goal",
           "gen_odds", "gen_more", "gen_leagues", "gen_types", "gen_min", "gen_favs", "gen_btn", "fam_corners", "fam_cards",
-          "follow", "fav_chip", "fav_lg", "my_teams", "my_teams_none", "teams_title", "teams_help", "teams_none")
+          "follow", "fav_chip", "fav_lg", "my_teams", "teams_title", "teams_help", "teams_none")
     js = ("follow", "followed", "follow_team", "unfollow_team", "fav_signin", "fav_full", "fav_team_on", "fav_off",
           "gen_range", "gen_zero", "gen_few", "gen_few0", "gen_none_odds", "gen_no_match", "gen_favs_help", "gen_favs_empty",
           "gen_calc", "tk_today", "tk_tomorrow", "tk_bad_target")

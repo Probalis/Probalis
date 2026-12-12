@@ -1,5 +1,13 @@
 {
- "day": "2026-11-27",
- "match": "2026-11-29-arsenal-manchester-city",
- "live": "2026-11-26-crystal-palace-real-sociedad"
+ "day": "2026-12-12",
+ "match": "2026-12-12-paris-saint-germain-paris-fc",
+ "live": "2026-11-26-crystal-palace-real-sociedad",
+ "taken": {
+  "matches": "2026-12-12",
+  "match": "2026-12-12",
+  "live": "2026-11-27",
+  "bets": "2026-12-12",
+  "ticket": "2026-12-12",
+  "history": "2026-11-27"
+ }
 }

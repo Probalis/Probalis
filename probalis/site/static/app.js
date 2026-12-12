@@ -34,8 +34,10 @@
   };
 
   // ---------- Petits messages ----------
+  var toasted = null;
   var toast = function (msg) {
-    var el = doc.createElement('div');
+    if (toasted) toasted.hidden = true;  // un seul message à la fois : le nouveau remplace l'ancien
+    var el = toasted = doc.createElement('div');
     el.className = 'toast';
     el.setAttribute('role', 'status');
     el.textContent = msg;
@@ -239,7 +241,8 @@
     var defaults = function () {
       return { premium_until: null, email_news: false, email_reminders: true, favorite_leagues: [], favorite_teams: [], lang: lang, country: null,
         is_adult: false, welcome_sent_at: null, tz: null, free_day: null, free_match: null,
-        bonus_analyses: 0, extra_matches: [], ref_code: null, role: 'member', push_daily: true, push_teams: true };
+        bonus_analyses: 0, extra_matches: [], ref_code: null, role: 'member', push_daily: true, push_teams: true, push_leagues: true,
+        match_alerts: [] };
     };
     var isPremium = function (s) {
       s = s === undefined ? state : s;
@@ -574,6 +577,72 @@
     }
   };
 
+  // ---------- Cloche d'un match : alertes de ce match, enregistrées dans le compte (tous les appareils) ----------
+  // profiles.match_alerts : « 740000 » (cloche allumée, n° ESPN du match) ou « -740000 » (cloche éteinte alors que
+  // l'équipe ou le championnat est en favori). Les 60 derniers choix sont gardés. Lu par la fonction « alerts » (core.mjs, wants).
+  // <bells>
+  var Bells = {
+    q: Promise.resolve(),
+    list: function () { var p = Favs.prof(); return (p && p.match_alerts) || []; },
+    // Équipe suivie ou championnat favori, avec leurs alertes allumées (Mon compte) : la cloche l'est déjà.
+    // d : data-* du bouton (bell : n° ESPN, h et a : équipes, lg : championnat)
+    auto: function (d) {
+      var p = Favs.prof();
+      if (!p) return false;
+      var t = Favs.teams();
+      return (p.push_teams !== false && (t.indexOf(d.h) >= 0 || t.indexOf(d.a) >= 0)) ||
+        (p.push_leagues !== false && Favs.leagues().indexOf(d.lg) >= 0);
+    },
+    on: function (d) {
+      var l = Bells.list();
+      return l.indexOf('-' + d.bell) < 0 && (l.indexOf(d.bell) >= 0 || Bells.auto(d));
+    },
+    // Renvoie true si c'est enregistré. Les touches rapides partent l'une après l'autre (rien ne se perd).
+    set: function (d, on) {
+      var id = d.bell;
+      var run = function () {
+        if (!Favs.prof()) return false;
+        var l = Bells.list().filter(function (x) { return x !== id && x !== '-' + id; });
+        if (on) l.push(id); else if (Bells.auto(d)) l.push('-' + id);
+        return Acct.api.update({ match_alerts: l.slice(-60) }).then(function () {
+          // « Couper ce match » touché plus tôt sur une notification : la cloche rallumée l'annule
+          if (on && !Acct.demo) Acct.api.member({ action: 'unmute', m: id }).catch(noop);
+          return true;
+        }, function () { return false; });
+      };
+      Bells.q = Bells.q.then(run, run);
+      return Bells.q;
+    }
+  };
+  // </bells>
+  var initBells = function (scope) {
+    var btns = $$('button[data-bell]', scope);
+    if (!btns.length) return;
+    var show = function (b, on) { b.setAttribute('aria-pressed', on); };
+    var render = function () { btns.forEach(function (b) { show(b, Bells.on(b.dataset)); }); };
+    // Notifications pas encore activées sur ce téléphone : demandées tout de suite, dans le même geste
+    var phone = function () {
+      if (!Acct.demo && !Push.ok()) return Push.state();
+      if (!Acct.demo && Notification.permission === 'denied') return Promise.resolve('blocked');
+      if (!Acct.demo && Notification.permission === 'granted' && local.get('pb-push') === 'on') return Promise.resolve('on');
+      return Push.enable().catch(function (e) { return e && e.code === 'denied' ? 'blocked' : 'error'; });
+    };
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!Favs.prof()) { toast(T.bell_signin); return; }
+        var on = b.getAttribute('aria-pressed') !== 'true';
+        show(b, on);
+        b.classList.toggle('ring', on);
+        Promise.all([on ? phone() : 'off', Bells.set(b.dataset, on)]).then(function (r) {
+          if (!r[1]) { render(); toast(T.error); return; }
+          toast({ off: T.bell_off, on: T.bell_on, ios: T.bell_ios, unsupported: T.bell_none, blocked: T.bell_blocked }[r[0]] || T.error);
+        });
+      });
+    });
+    render();
+    Acct.on(render, function () { return btns[0].isConnected; });
+  };
+
   // =====================================================================================================
   // Initialisation d'une page (au premier chargement, puis après chaque changement de page)
   // =====================================================================================================
@@ -630,7 +699,6 @@
     var favChip = scope.querySelector('#chips .favs-chip');
     var mt = scope.querySelector('#myteams');
     var mtList = mt && mt.querySelector('.mt-list');
-    var mtNone = mt && mt.querySelector('.mt-none');
     var daysEl = scope.querySelector('#days');
     var weekBtn = daysEl.querySelector('.week');
     var empty = scope.querySelector('#empty');
@@ -639,6 +707,7 @@
     var emptyTxt = [emptyP.textContent, emptyB.textContent];
     var home = scope.querySelector('.home-wrap');
     var label = scope.querySelector('#day-label');
+    var src = list.querySelector('.odds-src');
     var dot = scope.querySelector('#open-sheet .dot');
     var sheet = scope.querySelector('#sheet');
     var rows = $$('.lrow', sheet);
@@ -654,6 +723,7 @@
       c._d = dayKey(new Date(c.dataset.ko));
       c._t = $$('.team .nm', c).map(function (n) { return n.textContent.trim(); });
       c._n = fold(c._t.join(' '));
+      c._h = c.querySelector('a').getAttribute('href');
     });
     feats.forEach(function (f) {
       f._d = dayKey(new Date(f.dataset.ko));
@@ -716,13 +786,34 @@
     var mtRow = function (c) {
       var a = doc.createElement('a');
       a.className = 'mt-row';
-      a.href = c.getAttribute('href');
+      a.href = c._h;
       a.appendChild(c.querySelector('.time').cloneNode(true));
       var tm = c.querySelector('.mc-teams').cloneNode(true);
       $$('.sc', tm).forEach(function (x) { x.remove(); });
       a.appendChild(tm);
+      a.appendChild(c.querySelector('.ic-chev-right').cloneNode(true));
       initImages(a);  // logos copiés avant d'être chargés : on suit leur chargement
       return a;
+    };
+
+    // Championnats pliés : au-delà des 6 premiers quand la journée est chargée (sauf favoris, choix ou recherche), ou
+    // au choix de la personne (flèche à droite du nom), gardé jusqu'à la fermeture de l'appli
+    var folds = {};
+    try { folds = JSON.parse(session.get('folds') || '{}') || {}; } catch (e) {}
+    var foldOne = function (g, f) {
+      g.classList.toggle('folded', f);
+      g.querySelector('.lg-fold').setAttribute('aria-expanded', !f);
+      g.querySelector('.lg-n').textContent = $$('.mcard:not([hidden])', g).length;
+    };
+    var foldAll = function (shown) {
+      var i = 0;
+      var free = state.fav || state.sel.length > 0 || shown <= 24;
+      groups.forEach(function (g) {
+        if (g.hidden) return;
+        i++;
+        var k = g.dataset.league;
+        foldOne(g, state.q ? false : k in folds ? !!folds[k] : !free && i > 6 && favL.indexOf(k) < 0);
+      });
     };
 
     var render = function () {
@@ -777,14 +868,13 @@
       if (mt) {
         var mine = favT.length && !state.q && !state.fav ? cards.filter(function (c) { return onDay(c._d) && hasTeam(c); })
           .sort(function (a, b) { return a.dataset.ko < b.dataset.ko ? -1 : a.dataset.ko > b.dataset.ko ? 1 : 0; }) : [];
-        mt.hidden = !favT.length || !!state.q || state.fav;
-        var mk = mine.map(function (c) { return c.getAttribute('href'); }).join('|');
+        mt.hidden = !mine.length;
+        var mk = mine.map(function (c) { return c._h; }).join('|');
         if (mt._k !== mk) {
           mt._k = mk;
           mtList.textContent = '';
           mine.slice(0, 12).forEach(function (c) { mtList.appendChild(mtRow(c)); });
         }
-        mtNone.hidden = mine.length > 0;
       }
       list.classList.toggle('searching', !!state.q);
       groups.forEach(function (g) {
@@ -792,8 +882,10 @@
         var lf = g.querySelector('.lg-fav');
         if (lf) lf.setAttribute('aria-pressed', favL.indexOf(g.dataset.league) >= 0);
         var sa = g.querySelector('.see-all');
-        if (sa) sa.hidden = state.day === 'all' && state.sel.length === 1 && state.sel[0] === g.dataset.league;
+        if (sa) sa.disabled = !!state.q || (state.day === 'all' && state.sel.length === 1 && state.sel[0] === g.dataset.league);
       });
+      foldAll(shown);
+      if (src) src.hidden = !list.querySelector('.mcard:not([hidden]) .odds3');
       // La pub reste discrète : après le 2e championnat affiché, jamais en tête de liste
       if (ad) {
         var vis = groups.filter(function (g) { return !g.hidden; });
@@ -854,6 +946,15 @@
         var on = f.getAttribute('aria-pressed') !== 'true';
         f.setAttribute('aria-pressed', on);
         Favs.set('league', f.dataset.favLeague, on).then(function (ok) { if (!ok) render(); });
+        return;
+      }
+      var fd = e.target.closest('.lg-fold');
+      if (fd) {
+        var g = fd.closest('.lg');
+        var shut = !g.classList.contains('folded');
+        folds[g.dataset.league] = shut ? 1 : 0;
+        session.set('folds', JSON.stringify(folds));
+        foldOne(g, shut);
         return;
       }
       var b = e.target.closest('.see-all');
@@ -948,8 +1049,33 @@
         Favs.set('team', b.dataset.follow, on).then(function (ok) { if (!ok) render(); });
       });
     });
-    render();
-    Acct.on(render, function () { return btns[0].isConnected; });
+    // Équipe suivie mais notifications éteintes sur ce téléphone : proposées ici, en un geste
+    var ask = scope.querySelector('#ask-push');
+    var offer = function () {
+      var fav = Favs.teams();
+      if (!btns.some(function (b) { return fav.indexOf(b.dataset.follow) >= 0; })) { ask.hidden = true; return; }
+      Push.sync().catch(noop).then(Push.state).then(function (st) {
+        ask.dataset.state = st;
+        ask.hidden = (st !== 'off' && st !== 'lost') || local.get('pb-push') === 'on' ||
+          Date.now() - (+local.get('pb-ask-no') || 0) < 30 * 864e5;
+      }).catch(noop);
+    };
+    if (ask) {
+      var go = ask.querySelector('#ask-push-go');
+      go.addEventListener('click', function () {
+        go.disabled = true;
+        Push.enable().then(function () { ask.hidden = true; toast(T.push_on); }, function (e) {
+          if (e && e.code === 'denied') { ask.hidden = true; toast(T.push_blocked); } else toast(T.error);
+        }).then(function () { go.disabled = false; });
+      });
+      ask.querySelector('#ask-push-no').addEventListener('click', function () {
+        local.set('pb-ask-no', String(Date.now()));
+        ask.hidden = true;
+      });
+    }
+    var update = function () { render(); if (ask) offer(); };
+    update();
+    Acct.on(update, function () { return btns[0].isConnected; });
   };
 
   // ---------- Page match : onglets ----------
@@ -975,7 +1101,7 @@
         a.tabIndex = on ? 0 : -1;
         panels[j].hidden = !on;
       });
-      tabNav.scrollTo({ left: Math.max(0, links[i].offsetLeft - 20), behavior: user && !reduced.matches ? 'smooth' : 'auto' });
+      tabNav.scrollTo({ left: links[i].offsetLeft - links[0].offsetLeft, behavior: user && !reduced.matches ? 'smooth' : 'auto' });
       if (user) {
         history.replaceState(history.state, '', i ? links[i].hash : location.pathname + location.search);
         var top = anchor.getBoundingClientRect().top + win.scrollY;
@@ -1422,8 +1548,8 @@
       var f = Free.get();
       var m = f && f.m;
       var ex = Free.extra();
-      $$('a.mcard, a.featured, .pick', scope).forEach(function (a) {
-        var link = a.matches('a') ? a : a.querySelector('a.pk-main');
+      $$('.pick', scope).forEach(function (a) {
+        var link = a.querySelector('a.pk-main');
         var sl = link && slugOf(link.getAttribute('href'));
         a.classList.toggle('free-ok', !!sl && ((!!m && sl === m) || ex.indexOf(sl) >= 0));
       });
@@ -1584,6 +1710,27 @@
       retried[k] = 1;
       setTimeout(function () { router.reload(); }, 30);
     };
+    // Compte qui y a droit : pendant le chargement, les formes brillent (style.css), sans cadenas. Si les vrais chiffres
+    // n'arrivent pas (réseau coupé, serveur occupé), les formes restent grises et un message propose de réessayer.
+    var settle = function () {
+      var app = doc.querySelector('.app');
+      var miss = !!app && (level() === 'p' || app.classList.contains('free-ok')) && !!app.querySelector('.lkd');
+      root.classList.toggle('lk-off', miss);
+      var bar = doc.getElementById('lk-miss');
+      if (bar) bar.remove();
+      var main = miss && doc.getElementById('main');
+      if (!main) return;
+      bar = doc.createElement('div');
+      bar.id = 'lk-miss';
+      bar.className = 'lk-miss';
+      bar.setAttribute('role', 'status');
+      bar.innerHTML = '<span></span><button type="button" class="btn ghost"></button>';
+      bar.firstChild.textContent = T.lk_miss;
+      var b = bar.lastChild;
+      b.textContent = T.off_retry;
+      b.addEventListener('click', function () { b.disabled = true; mem = {}; router.reload(); });
+      main.insertBefore(bar, main.firstChild);
+    };
     // Premier affichage : on attend un peu les vrais blocs avant de préparer la page, sinon on la recharge à leur arrivée
     var boot = function (start) {
       var app0 = doc.querySelector('.app');
@@ -1597,7 +1744,8 @@
           clearTimeout(t);
           if (fr && !apply(app0, fr)) stale();
           run();
-        } else if (fr && app0.isConnected) router.reload();
+          settle();
+        } else if (app0.isConnected) { if (fr) router.reload(); else settle(); }
       });
     };
     // Compte changé (connexion, Premium, analyse gratuite choisie, déconnexion) : la page est reconstruite
@@ -1609,7 +1757,7 @@
       mem = {};
       if (has(doc.querySelector('.app'))) router.reload();
     }, function () { return true; });
-    return { level: level, forPage: forPage, ticket: ticket, apply: apply, stale: stale, boot: boot };
+    return { level: level, forPage: forPage, ticket: ticket, apply: apply, stale: stale, settle: settle, boot: boot };
   })();
 
   // =====================================================================================================
@@ -2719,6 +2867,7 @@
     start: function (force) {
       var s = Acct.get();
       if (!s || !s.user || Acct.demo || !Acct.api.member) return Promise.resolve();
+      Push.sync(force).catch(noop);  // les notifications de ce téléphone marchent-elles toujours ?
       var code = refCode();
       var key = s.user.id + ':' + dayKey(new Date());
       if (!force && !code && local.get('pb-start') === key) return Promise.resolve();
@@ -2920,8 +3069,15 @@
     });
   };
 
-  // Notifications : abonnement de ce téléphone (clé publique demandée à la fonction « member »)
+  // Notifications : abonnement de ce téléphone (clé publique demandée à la fonction « member »).
+  // Le téléphone et le serveur peuvent se perdre de vue (abonnement expiré, appli réinstallée, autre compte, compte
+  // supprimé…) : Push.sync() le vérifie une fois par jour et refait l'abonnement sans rien demander. Ce que veut le
+  // membre reste sur le téléphone, dans pb-push : « on » (activées), « off » (coupées par lui), « lost » (autorisation
+  // retirée par le téléphone : lui seul peut la redonner).
+  // <push>
   var Push = {
+    run: null,   // vérification en cours
+    tried: 0,    // heure de la dernière vérification (une erreur n'est pas retentée à chaque page)
     ok: function () { return 'serviceWorker' in navigator && 'PushManager' in win && 'Notification' in win; },
     key: function (b64) {
       var pad = '='.repeat((4 - b64.length % 4) % 4);
@@ -2934,62 +3090,125 @@
       if (!Push.ok()) return Promise.resolve(null);
       return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).catch(function () { return null; });
     },
-    enable: function () {
-      return Notification.requestPermission().then(function (perm) {
-        if (perm !== 'granted') { var e = new Error('denied'); e.code = 'denied'; throw e; }
-        return Promise.all([navigator.serviceWorker.ready, Acct.api.member({ action: 'push_key' })]);
-      }).then(function (a) {
-        var reg = a[0];
+    // Ce qu'on montre au membre : on, off, lost, blocked, ios ou unsupported
+    state: function () {
+      if (Acct.demo) return Promise.resolve(local.get('pb-demo-push') ? 'on' : 'off');
+      if (!Push.ok()) {
+        var ua = navigator.userAgent || '';
+        var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var standalone = (win.matchMedia && win.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+        return Promise.resolve(ios && !standalone ? 'ios' : 'unsupported');
+      }
+      if (Notification.permission === 'denied') return Promise.resolve('blocked');
+      return Push.current().then(function (sub) {
+        var want = local.get('pb-push');
+        if (sub && want !== 'off' && Notification.permission === 'granted') return 'on';
+        return want === 'lost' ? 'lost' : 'off';
+      });
+    },
+    mark: function (sub) {
+      var s = Acct.get();
+      return (s && s.user ? s.user.id : '') + ':' + dayKey(new Date()) + ':' + String(sub.endpoint).slice(-24);
+    },
+    // Abonne ce téléphone et le dit au serveur. Un abonnement déjà là est gardé, sauf s'il date d'une autre clé ou si le
+    // serveur ne le connaît plus : il est mort, on en fait un neuf (une seule fois : fresh).
+    link: function (fresh) {
+      return Promise.all([navigator.serviceWorker.ready, Acct.api.member({ action: 'push_key' })]).then(function (a) {
+        var pm = a[0].pushManager;
         var key = a[1] && a[1].key;
         if (!key) throw new Error('key');
-        return reg.pushManager.getSubscription().then(function (old) {
-          // Abonnement fait avec une autre clé : on le refait
-          if (old && local.get('pb-push-key') === key) return old;
-          return (old ? old.unsubscribe() : Promise.resolve()).then(function () {
-            return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Push.key(key) });
+        return pm.getSubscription().then(function (old) {
+          var keep = !!old && !fresh && local.get('pb-push-key') === key;
+          return (keep ? Promise.resolve(old) : (old ? old.unsubscribe() : Promise.resolve()).then(function () {
+            return pm.subscribe({ userVisibleOnly: true, applicationServerKey: Push.key(key) });
+          })).then(function (sub) {
+            local.set('pb-push-key', key);
+            return Acct.api.member({ action: 'push_sub', sub: sub.toJSON(), lang: lang }).then(function (r) {
+              if (keep && r && r.known === false) return Push.link(true);
+              local.set('pb-push', 'on');
+              local.set('pb-push-ok', Push.mark(sub));
+              return 'on';
+            });
           });
-        }).then(function (sub) {
-          local.set('pb-push-key', key);
-          return Acct.api.member({ action: 'push_sub', sub: sub.toJSON(), lang: lang });
         });
       });
     },
+    // Vérifie que le serveur connaît toujours ce téléphone, et répare sinon. force : même si c'est déjà fait aujourd'hui.
+    // Donne on, lost, blocked, ou rien (pas connecté, jamais activées, coupées par le membre, ou regardé il y a moins de 10 min).
+    sync: function (force) {
+      var s = Acct.get();
+      if (Acct.demo || !s || !s.user || !Push.ok() || local.get('pb-push') === 'off') return Promise.resolve(null);
+      if (Push.run) return Push.run;
+      if (!force && Date.now() - Push.tried < 10 * 60e3) return Promise.resolve(null);
+      Push.tried = Date.now();
+      // Seul un geste du membre peut les rallumer : dit une seule fois
+      var lost = function () {
+        if (local.get('pb-push') !== 'lost') { local.set('pb-push', 'lost'); toast(T.push_lost); }
+        return 'lost';
+      };
+      var run = Push.current().then(function (sub) {
+        var want = local.get('pb-push');
+        if (!sub && !want) return null;
+        if (!want) local.set('pb-push', 'on');  // activées avant cette version
+        if (Notification.permission === 'denied') return 'blocked';
+        if (Notification.permission !== 'granted') return lost();
+        if (sub && !force && local.get('pb-push-ok') === Push.mark(sub)) return 'on';
+        // Certains téléphones (iPhone) peuvent refuser un abonnement fait sans toucher l'écran
+        return Push.link(false).catch(function (e) { if (e && e.name === 'NotAllowedError') return lost(); throw e; });
+      });
+      var done = function () { if (Push.run === run) Push.run = null; };
+      Push.run = run;
+      run.then(done, done);
+      return run;
+    },
+    // Une vérification en route se termine d'abord (sinon elle pourrait défaire ce que le membre vient de choisir)
+    idle: function () { return Promise.resolve(Push.run).catch(noop); },
+    enable: function () {
+      if (Acct.demo) { local.set('pb-demo-push', '1'); return Promise.resolve('on'); }
+      return Notification.requestPermission().then(function (perm) {
+        if (perm !== 'granted') { var e = new Error('denied'); e.code = 'denied'; throw e; }
+        return Push.idle();
+      }).then(function () { return Push.link(false); }).then(function (r) {
+        Acct.api.member({ action: 'push_test' }).catch(noop);
+        return r;
+      });
+    },
     disable: function () {
-      return Push.current().then(function (sub) {
-        if (!sub) return;
+      if (Acct.demo) { local.del('pb-demo-push'); return Promise.resolve(); }
+      return Push.idle().then(Push.current).then(function (sub) {
+        if (!sub) { local.set('pb-push', 'off'); return; }
         var ep = sub.endpoint;
-        return sub.unsubscribe().then(function () { return Acct.api.member({ action: 'push_unsub', endpoint: ep }).catch(noop); });
+        return sub.unsubscribe().then(function () {
+          local.set('pb-push', 'off');
+          return Acct.api.member({ action: 'push_unsub', endpoint: ep }).catch(noop);
+        });
       });
     }
   };
+  // </push>
   var initPush = function (scope) {
     var card = scope.querySelector('#push-card');
     if (!card) return;
     var dev = card.querySelector('#push-device');
-    var ua = navigator.userAgent || '';
-    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    var standalone = (win.matchMedia && win.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    var touched = false;
+    var uid = null;
     var set = function (st) { card.dataset.state = st; dev.checked = st === 'on'; };
-    if (Acct.demo) {
-      set(local.get('pb-demo-push') ? 'on' : 'off');
-      dev.addEventListener('change', function () {
-        if (dev.checked) local.set('pb-demo-push', '1'); else local.del('pb-demo-push');
-        set(dev.checked ? 'on' : 'off');
-        toast(dev.checked ? T.push_on : T.push_off);
-      });
-      return;
-    }
-    if (!Push.ok()) { set(ios && !standalone ? 'ios' : 'unsupported'); return; }
-    if (Notification.permission === 'denied') set('blocked');
-    else Push.current().then(function (sub) { set(sub ? 'on' : 'off'); });
+    // D'abord ce que dit le téléphone, puis ce que confirme le serveur
+    var refresh = function () {
+      Push.state().then(function (st) {
+        if (touched) return;
+        set(st);
+        return Push.sync(true).then(function (r) { if (r && !touched) set(r); });
+      }).catch(noop);
+    };
     dev.addEventListener('change', function () {
+      touched = true;
       dev.disabled = true;
       var want = dev.checked;
       (want ? Push.enable() : Push.disable()).then(function () {
         dev.disabled = false;
         set(want ? 'on' : 'off');
         toast(want ? T.push_on : T.push_off);
-        if (want) Acct.api.member({ action: 'push_test' }).catch(noop);
       }, function (e) {
         dev.disabled = false;
         if (e && e.code === 'denied') { set('blocked'); toast(T.push_blocked); return; }
@@ -2997,6 +3216,10 @@
         toast(T.error);
       });
     });
+    var who = function () { var s = Acct.get(); return s && s.user ? s.user.id : ''; };
+    uid = who();
+    refresh();
+    Acct.on(function () { if (who() !== uid) { uid = who(); refresh(); } }, function () { return card.isConnected; });
   };
 
   // --- Historique des analyses : onglets Aujourd'hui / Hier / Avant-hier / 7 jours ---
@@ -3151,30 +3374,37 @@
       }
       return x;
     };
-    // En-tête : les trois chances (victoire, nul, victoire) recalculées pendant le match, remises à la fin
-    var hero = function (scope, xg, rho, st) {
-      var pc = $$('.hero .pcts.big b', scope);
-      var bars = $$('.hero .bar3.big i', scope);
-      var bar = scope.querySelector('.hero .bar3.big');
-      var host = scope.querySelector('.hero .pcts.big');
+    // « Qui peut gagner ? » : les trois chances (victoire, nul, victoire) recalculées pendant le match, remises à la fin
+    var trio = function (scope, xg, rho, st) {
+      var pc = $$('.chances .pcts b', scope);
+      var bars = $$('.chances .bar3 i', scope);
+      var bar = scope.querySelector('.chances .bar3');
+      var host = scope.querySelector('.chances .pcts');
       if (pc.length !== 3 || !host) return;
-      var note = scope.querySelector('.hero .ip-hero');
-      if (!host._ip) host._ip = { t: pc.map(function (b) { return b.textContent; }), w: bars.map(function (b) { return b.style.width; }), l: bar && bar.getAttribute('aria-label') };
+      var note = scope.querySelector('.chances .ip-hero');
+      // En vert : la plus grande des trois chances, avant le match comme pendant
+      var green = function (k) { [pc.map(function (b) { return b.parentNode; }), bars].forEach(function (l) { l.forEach(function (x, i) { x.classList.toggle('fav', i === k); }); }); };
+      if (!host._ip) {
+        host._ip = { t: pc.map(function (b) { return b.textContent; }), w: bars.map(function (b) { return b.style.width; }), l: bar && bar.getAttribute('aria-label'),
+          f: pc.findIndex(function (b) { return b.parentNode.classList.contains('fav'); }) };
+      }
       if (!st) {
         pc.forEach(function (b, i) { b.textContent = host._ip.t[i]; });
         bars.forEach(function (b, i) { b.style.width = host._ip.w[i]; });
         if (bar && host._ip.l) bar.setAttribute('aria-label', host._ip.l);
+        green(host._ip.f);
         if (note) note.hidden = true;
         return;
       }
       var ps = ['1', 'X', '2'].map(function (k) { return chance(xg, rho, st.h, st.a, st.played, st.reds, '1x2', null, k); });
       pc.forEach(function (b, i) { b.textContent = pctTxt(ps[i]); });
+      green(ps.indexOf(Math.max.apply(null, ps)));
       if (bars.length === 3) bars.forEach(function (b, i) { b.style.width = (ps[i] * 100).toFixed(1) + '%'; });
       if (bar) bar.setAttribute('aria-label', '1 ' + pctTxt(ps[0]) + ', X ' + pctTxt(ps[1]) + ', 2 ' + pctTxt(ps[2]));
       if (!note) {
         note = doc.createElement('p');
         note.className = 'ip-hero';
-        host.parentNode.insertBefore(note, host.nextSibling);
+        host.parentNode.insertBefore(note, host);
       }
       note.hidden = false;
       note.innerHTML = '<i class="ip-dot" aria-hidden="true"></i>' + esc(fmt(T.ip_hero, { m: st.txt }));
@@ -3191,7 +3421,7 @@
       var et = wrap.querySelector('.ip-et');
       if (extra) {
         // Prolongation : les paris se règlent sur le score à 90 minutes (réglés ensuite par le calcul)
-        hero(scope);
+        trio(scope);
         $$('.ip', wrap).forEach(function (x) { x.hidden = true; });
         if (!et) { et = doc.createElement('p'); et.className = 'ip-et'; wrap.appendChild(et); }
         et.textContent = T.ip_et;
@@ -3201,7 +3431,7 @@
       if (!ended && (played == null || !l.live)) return;
       var reds = (d.ev || []).filter(function (e) { return e.k === 'r' || e.k === 'jr'; }).map(function (e) { return e.e; });
       var st = ended ? null : { h: l.sc[0], a: l.sc[1], played: played, reds: reds, txt: l.txt };
-      hero(scope, xg, rho, st);
+      trio(scope, xg, rho, st);
       var cnt = counts(d);
       $$('[data-ip]', wrap).forEach(function (el) {
         var f = el.dataset.ip.split('|');
@@ -3298,7 +3528,7 @@
       if (!l) return null;
       card.classList.toggle('is-live', !!l.live);
       card.classList.toggle('is-done', !!l.done);
-      var host = card.querySelector('.mc-top .time, .f-when');
+      var host = card.querySelector('.time, .f-when');
       var b = host && host.querySelector('.lvb');
       if (host && !b) { b = el('span', 'lvb'); host.insertBefore(b, host.firstChild); }
       if (b) b.textContent = l.txt;
@@ -3377,6 +3607,7 @@
       var ol = el('ol', 'lv-evs');
       var period = 1;
       d.ev.forEach(function (e) {
+        if (e.k === 'pw' || e.k === 'px') return;  // penalty accordé ou annulé : pour les alertes seulement
         if (e.p && e.p > period) {
           ol.appendChild(el('li', 'lv-sep', e.p === 2 ? T.lv_ht_long : T.lv_et));
           period = e.p;
@@ -3394,7 +3625,7 @@
         } else {
           tx.appendChild(el('b', null, n[0] || ''));
           var sub = e.k === 'b' ? (e.x === 'csc' ? T.lv_og : e.x === 'pen' ? T.lv_pen_goal : (n[1] ? fmt(T.lv_assist, { n: n[1] }) : ''))
-            : e.k === 'jr' ? T.lv_2y : '';
+            : e.k === 'jr' ? T.lv_2y : e.k === 'pm' ? (e.x === 'arr' ? T.lv_pen_saved : T.lv_pen_miss) : e.k === 'x' ? T.lv_nogoal : e.k === 'rx' ? T.lv_nored : '';
           if (sub) tx.appendChild(el('small', null, sub));
         }
         li.appendChild(tx);
@@ -3617,6 +3848,7 @@
     initPrices(scope);
     initHome(scope);
     initFollow(scope);
+    initBells(scope);
     initTabs(scope);
     Live.start(scope);
     initCompare(scope);
@@ -3711,7 +3943,7 @@
       if (/\/match\//.test(path)) {
         return '<div class="hero sk-hero"><div class="hero-top"><span class="sk sk-round"></span><span class="sk sk-line"></span><span class="sk sk-round"></span></div>' +
           '<div class="hero-teams"><div class="side"><span class="sk sk-disc"></span><span class="sk sk-line"></span></div><div class="hero-when"><span class="sk sk-time"></span></div>' +
-          '<div class="side"><span class="sk sk-disc"></span><span class="sk sk-line"></span></div></div><span class="sk sk-bar"></span></div>' +
+          '<div class="side"><span class="sk sk-disc"></span><span class="sk sk-line"></span></div></div></div>' +
           '<div class="sk-row sk-days">' + rep('<span class="sk sk-tab"></span>', 4) + '</div>' + rep('<span class="sk sk-block"></span>', 3);
       }
       if (/\/(index\.html)?$/.test(path)) {
@@ -3759,6 +3991,7 @@
       if (opts.push) history.pushState({ pb: 1, scroll: 0 }, '', k.url.href);
       currentKey = k.key;
       init(app);
+      Lk.settle();
       if (opts.pop && opts.scroll != null) win.scrollTo(0, opts.scroll);
       else if (k.url.hash && doc.getElementById(k.url.hash.slice(1)) && !doc.querySelector('.ptabs')) doc.getElementById(k.url.hash.slice(1)).scrollIntoView();
       else win.scrollTo(0, 0);

@@ -33,9 +33,9 @@ SITE = {
         "chip_chance": "Chance calculée", "chip_chance_v": "≈ 8 fois sur 10",
         "chip_weak": "Ticket scanné", "chip_weak_v": "Maillon faible repéré",
         "shot_alt_bets": "L'onglet Paris de Probalis : les paris les plus sûrs du jour, avec leur chance et leur cote juste",
-        "shot_alt_match": "L'analyse d'un match dans Probalis : chances de victoire et le mot de Probalis (meilleur angle, risque principal, à éviter)",
+        "shot_alt_match": "L'analyse d'un match dans Probalis : les paris du match, OUI ou NON, avec leur chance et leur cote estimée",
         "shot_alt_ticket": "Le constructeur de coupons de Probalis : chance du ticket et maillon faible",
-        "shot_alt_matches": "L'onglet Matchs de Probalis : les matchs du jour et leurs probabilités",
+        "shot_alt_matches": "L'onglet Matchs de Probalis : les matchs du jour par championnat, leurs cotes et la cloche de chaque match",
         "shot_alt_history": "L'historique public de Probalis : les listes enregistrées avant les matchs",
         "shot_alt_live": "Le match en direct dans Probalis : temps forts, statistiques et compositions",
 
@@ -68,16 +68,21 @@ SITE = {
         "tour_note": "Vraies captures de l'appli, prises le {day} : de vrais matchs et leurs vraies analyses.",
         "tour_note_plain": "Vraies captures de l'appli : de vrais matchs et leurs vraies analyses.",
         "tour": [
-            {"tab": "Onglet Matchs", "shot": "match",
+            {"tab": "Onglet Matchs", "shot": "matches",
+             "h3": "Tes matchs, et une cloche pour chacun",
+             "p": "Les matchs d'aujourd'hui et des 8 jours qui viennent, rangés par championnat, avec la moyenne des cotes des "
+                  "bookmakers quand elle existe. Touche un match pour voir ses paris. Quand il approche, touche sa cloche : ton "
+                  "téléphone te prévient des buts, des penaltys, des buts annulés, des cartons rouges, et dès qu'un pari du "
+                  "match est validé. Mets un championnat en favori, et c'est pour tous ses matchs."},
+            {"tab": "Onglet Matchs · Analyse", "shot": "match",
              "h3": "Chaque match, décortiqué",
-             "p": "« Le mot de Probalis » résume le match en trois phrases : le meilleur angle, le risque principal et ce qu'il "
-                  "vaut mieux éviter. Puis au plus 3 paris par match, de types différents et à une cote d'au moins 1,30 (« Plus de 2,5 buts ? OUI, "
-                  "64 % »), le plus sûr mis en avant, et les raisons chiffrées du calcul. Plus de 90 paris par match, corners et cartons compris quand les chiffres existent, chacun avec "
+             "p": "En premier, au plus 3 paris par match, de types différents et à une cote d'au moins 1,30 (« Plus de 2,5 buts ? OUI, "
+                  "64 % »), le plus sûr mis en avant. Puis les chances de chaque équipe, « Le mot de Probalis » (le meilleur angle, le "
+                  "risque principal et ce qu'il vaut mieux éviter) et les raisons chiffrées du calcul. Plus de 90 paris par match, corners et cartons compris quand les chiffres existent, chacun avec "
                   "sa chance en mots simples et sa cote juste, un onglet « Cotes » pour savoir si la cote de ton bookmaker est un "
                   "bon prix. Et pour tout le monde : la forme des deux équipes, comparées en barres, et leurs derniers face-à-face. "
                   "En coupe, pour un match retour : le score de l'aller et ce qu'il faut à chaque équipe pour se qualifier. "
-                  "Touche « Suivre » sous une équipe : ses matchs passent en haut de la liste, sur tous tes appareils, et "
-                  "Probalis te prévient (1 h avant le match, buts, cartons rouges, fin du match) si les notifications sont activées."},
+                  "Touche « Suivre » sous une équipe : ses matchs passent en haut de la liste, sur tous tes appareils."},
             {"tab": "Onglet Matchs · Match", "shot": "live",
              "h3": "Le match en direct",
              "p": "Minute et score sur la liste des matchs. Dans la fiche, l'onglet « Match » : les temps forts (buts, cartons, "
@@ -149,7 +154,7 @@ SITE = {
         "free_name": "Gratuit", "free_price": "0", "free_unit": "avec un compte Google",
         "free_items": ["1 analyse complète par jour, sur le match de ton choix", "Le n° 1 de chaque liste du jour",
                        "Ton coupon analysé jusqu'à 3 matchs", "La forme et les face-à-face de chaque match",
-                       "Tout l'historique", "Ton carnet de paris : tes coupons joués, réglés tout seuls, et ton bilan",
+                       "Les alertes de tes matchs, équipes et championnats", "Tout l'historique", "Ton carnet de paris : tes coupons joués, réglés tout seuls, et ton bilan",
                        "Des analyses en plus quand tu invites tes amis", "Quelques pubs"],
         "free_cta": "Créer mon compte gratuit",
         "prem_name": "Premium", "prem_from": "Dès", "prem_from_unit": "pour 7 jours",
@@ -160,7 +165,7 @@ SITE = {
         "prem_items": ["Tous les matchs, avec le mot de Probalis et leurs paris du match (OUI / NON), recalculés en direct",
                        "Les 5 paris de chaque niveau et les coupons du jour",
                        "Ton coupon analysé jusqu'à 10 matchs", "Le générateur de coupons, sur un ou plusieurs jours",
-                       "Le pari le plus sûr dans les alertes de tes équipes", "Sans pub"],
+                       "« Pari validé » sur ton téléphone, pour tous les matchs", "Sans pub"],
         "prem_note": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
                      "Le paiement par mobile money et carte ouvre très bientôt.",
         "prem_note_wa": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
@@ -219,7 +224,7 @@ SITE = {
              "moteur l'ait vue, ces paris ont réussi 68 % du temps pour 68 % annoncés, à une cote de 1,41 en moyenne : environ "
              "2 fois sur 3, jamais une certitude. Chaque jour, l'historique montre lesquels sont passés."),
             ("C'est quoi, le mot de Probalis ?",
-             "Trois phrases en haut de chaque fiche, tirées des chiffres de l'analyse : le meilleur angle (le plus sûr des paris "
+             "Trois phrases dans chaque fiche, sous les paris du match, tirées des chiffres de l'analyse : le meilleur angle (le plus sûr des paris "
              "du match), le risque principal (la façon la plus probable dont il peut perdre, avec sa chance) et ce qu'il vaut "
              "mieux éviter (le pari tentant qui est presque pile ou face, comme la victoire d'un favori à 48 %). Rien d'inventé : "
              "sur la saison 2025/26, testée sans que le moteur l'ait vue, le risque annoncé est arrivé 29 % du temps pour 29 % "
@@ -248,9 +253,11 @@ SITE = {
              "s'inscrit, {active} de plus quand il utilise Probalis {active_days} jours, et de {buy_min} à {buy_max} s'il prend un pass "
              "Premium. Ton ami reçoit {welcome} analyses à son arrivée. Tu les utilises sur les matchs de ton choix."),
             ("Probalis m'envoie-t-il des notifications ?",
-             "Seulement si tu les actives dans Mon compte : les alertes des équipes que tu suis (1 h avant le match, coup "
-             "d'envoi, buts, cartons rouges, mi-temps, fin du match, avec le logo du club ; en Premium, le pari le plus sûr "
-             "et le bilan des paris du match), un rappel par jour au plus quand les paris du jour sont prêts, un message "
+             "Seulement si tu les actives : touche la cloche d'un match, suis une équipe, ou mets un championnat en favori "
+             "pour tous ses matchs. Tu reçois : 1 h avant, coup d'envoi, buts, penaltys accordés ou ratés, buts annulés, "
+             "cartons rouges, mi-temps et fin du match, avec le logo du club. Avec la cloche, dès qu'un but règle un pari du "
+             "match, tu reçois « Pari validé » avec le nom du pari (en Premium, ou si tu as ouvert le match avec ton analyse "
+             "gratuite). Et aussi : un rappel par jour au plus quand les paris du jour sont prêts, un message "
              "quand tu reçois un cadeau et un rappel avant la fin de ton Premium. Une seule notification par match, qui se "
              "met à jour, et un bouton « Couper ce match » sur Android et sur ordinateur. Sur iPhone, ajoute d'abord "
              "Probalis à ton écran d'accueil. Tu les coupes quand tu veux, d'un geste."),
@@ -288,9 +295,9 @@ SITE = {
         "chip_chance": "Calculated chance", "chip_chance_v": "≈ 8 in 10",
         "chip_weak": "Slip scanned", "chip_weak_v": "Weakest link found",
         "shot_alt_bets": "The Probalis Bets tab: today's safest bets, with their chance and fair odds",
-        "shot_alt_match": "A match analysis in Probalis: win chances and Probalis's take (best angle, main risk, what to avoid)",
+        "shot_alt_match": "A match analysis in Probalis: the match picks, YES or NO, with their chance and estimated odds",
         "shot_alt_ticket": "The Probalis slip builder: the slip's chance and its weakest link",
-        "shot_alt_matches": "The Probalis Matches tab: today's matches and their probabilities",
+        "shot_alt_matches": "The Probalis Matches tab: today's matches by competition, their odds and a bell for each match",
         "shot_alt_history": "The Probalis public history: lists saved before kick-off",
         "shot_alt_live": "The match live in Probalis: key events, stats and line-ups",
 
@@ -323,16 +330,21 @@ SITE = {
         "tour_note": "Real screenshots of the app, taken on {day}: real matches and their real analyses.",
         "tour_note_plain": "Real screenshots of the app: real matches and their real analyses.",
         "tour": [
-            {"tab": "Matches tab", "shot": "match",
+            {"tab": "Matches tab", "shot": "matches",
+             "h3": "Your matches, with a bell for each one",
+             "p": "Today's matches and the next 8 days, sorted by competition, with the bookmakers' average odds when they exist. "
+                  "Tap a match to see its picks. As it gets closer, tap its bell: your phone tells you about goals, penalties, "
+                  "disallowed goals, red cards, and as soon as one of the match picks is won. Add a competition to your "
+                  "favourites and you get it for all its matches."},
+            {"tab": "Matches tab · Analysis", "shot": "match",
              "h3": "Every match, broken down",
-             "p": "“Probalis's take” sums up the match in three lines: the best angle, the main risk and what to avoid. "
-                  "Then up to 3 picks per match, of different kinds and at odds of at least 1.30 (“Over 2.5 goals? YES, 64%”), "
-                  "the most reliable one up front, and the reasons behind the numbers. More than 90 bets per match, corners and cards included when the figures exist, each with its "
+             "p": "First, up to 3 picks per match, of different kinds and at odds of at least 1.30 (“Over 2.5 goals? YES, 64%”), "
+                  "the most reliable one up front. Then each team's chances, “Probalis's take” (the best angle, the main risk and what "
+                  "to avoid) and the reasons behind the numbers. More than 90 bets per match, corners and cards included when the figures exist, each with its "
                   "chance in plain words and its fair odds, plus an “Odds” tab to see if your bookmaker's price is a good one. "
                   "And for everyone: both teams' form, compared in bars, and their latest head-to-heads. "
                   "In cups, for a second leg: the first-leg score and what each team needs to go through. "
-                  "Tap “Follow” under a team: its matches go to the top of the list, on all your devices, and Probalis "
-                  "alerts you (1 hour before the match, goals, red cards, full time) if notifications are on."},
+                  "Tap “Follow” under a team: its matches go to the top of the list, on all your devices."},
             {"tab": "Matches tab · Match", "shot": "live",
              "h3": "The match, live",
              "p": "Minute and score on the match list. On the match page, the “Match” tab: key events (goals, cards, "
@@ -401,7 +413,7 @@ SITE = {
         "free_name": "Free", "free_price": "0", "free_unit": "with a Google account",
         "free_items": ["1 full analysis a day, on the match of your choice", "The no. 1 of each daily list",
                        "Your slip analysed up to 3 matches", "Form and head-to-head for every match",
-                       "The full history", "Your betting record: the accumulators you played, settled by themselves, and your results",
+                       "Alerts for your matches, teams and competitions", "The full history", "Your betting record: the accumulators you played, settled by themselves, and your results",
                        "Extra analyses when you invite friends", "A few ads"],
         "free_cta": "Create my free account",
         "prem_name": "Premium", "prem_from": "From", "prem_from_unit": "for 7 days",
@@ -412,7 +424,7 @@ SITE = {
         "prem_items": ["Every match, with Probalis's take and its match picks (YES / NO), recalculated live",
                        "All 5 bets of each level and today's accumulators",
                        "Your slip analysed up to 10 matches", "The accumulator generator, over one or more days",
-                       "The safest pick in your teams' alerts", "No ads"],
+                       "“Pick won” on your phone, for every match", "No ads"],
         "prem_note": "A pass, not a subscription: you pay once and nothing renews by itself. "
                      "Mobile money and card payments open very soon.",
         "prem_note_wa": "A pass, not a subscription: you pay once and nothing renews by itself. "
@@ -470,7 +482,7 @@ SITE = {
              "these picks came true 68% of the time for 68% announced, at odds of 1.41 on average: about 2 times in 3, never a "
              "certainty. Every day, the history shows which ones came true."),
             ("What is Probalis's take?",
-             "Three lines at the top of every match page, taken from the analysis figures: the best angle (the most reliable "
+             "Three lines on every match page, under the match picks, taken from the analysis figures: the best angle (the most reliable "
              "of the match picks), the main risk (the likeliest way it can lose, with its chance) and what to avoid (the "
              "tempting bet that is close to a coin flip, like a favourite's win at 48%). Nothing made up: over the 2025/26 "
              "season, tested without the engine having seen it, the announced risk happened 29% of the time for 29% "
@@ -498,9 +510,11 @@ SITE = {
              "{active} more when they use Probalis on {active_days} days, and {buy_min} to {buy_max} if they buy a Premium pass. "
              "Your friend gets {welcome} analyses when they join. Use them on the matches you choose."),
             ("Does Probalis send notifications?",
-             "Only if you turn them on in My account: alerts for the teams you follow (1 hour before the match, kick-off, "
-             "goals, red cards, half-time, full time, with the club's crest; with Premium, the safest pick and how the match "
-             "picks did), at most one reminder a day when today's bets are ready, a message when you receive a gift and a "
+             "Only if you turn them on: tap a match's bell, follow a team, or add a competition to your favourites for all "
+             "its matches. You get: 1 hour before, kick-off, goals, penalties given or missed, disallowed goals, red cards, "
+             "half-time and full time, with the club's crest. With the bell, as soon as a goal settles one of the match "
+             "picks, you get “Pick won” with its name (with Premium, or if you opened the match with your free analysis). "
+             "Plus: at most one reminder a day when today's bets are ready, a message when you receive a gift and a "
              "reminder before your Premium ends. One notification per match that updates itself, and a “Mute this match” "
              "button on Android and computers. On iPhone, first add Probalis to your Home Screen. Turn them off whenever "
              "you like."),

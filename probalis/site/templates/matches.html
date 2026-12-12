@@ -1,14 +1,13 @@
 {% extends "base.html" %}
-{% from "_card.html" import crest, league_logo, bar3, pcts, match_card, ad %}
+{% from "_card.html" import crest, league_logo, odds3, bell, match_card, ad %}
 {% block content %}
 <div class="intro">
   <div class="kicker" id="day-label">{{ t.this_week }}</div>
   <h1 class="h1">{{ t.matches_title }}</h1>
+  <p class="lead">{{ t.matches_lead }}</p>
 </div>
 <div class="home-wrap">
 <div class="home-main">
-<p class="list-lock js-only">{{ icon('lock', 16, 2.4) }}<span>{{ t.list_lock }}</span><a href="{{ root }}premium.html">{{ t.lock_cta }}</a></p>
-
 {% if not groups %}
 <p class="empty">{{ t.no_matches }}</p>
 </div></div>
@@ -30,30 +29,23 @@
 </div>
 
 {% for f in featured %}
-<a class="featured" href="match/{{ f.slug }}.html" data-ko="{{ f.kickoff }}" data-league="{{ f.league }}" data-stature="{{ f.stature or 0 }}" data-prime="{{ 1 if f.section in ('popular', 'europe') else 0 }}"{% if f.espn %} data-espn="{{ f.espn }}"{% endif %}{% if f.id != lead %} hidden{% endif %}>
-  <span class="f-ring" aria-hidden="true"></span>
-  <div class="f-top">
-    <span class="f-tags"><span class="tag">{{ t.featured }}</span><span>{{ f.league_name }}</span></span>
-    <span class="f-when"><span class="f-dt"><span data-dshort="{{ f.kickoff }}">{{ f.day_short }}</span> · <time data-ko="{{ f.kickoff }}">{{ f.kickoff[11:16] }}</time></span></span>
-  </div>
-  <div class="f-teams">
-    <div class="side"><span class="disc">{{ crest(f.home_crest, big=true) }}</span><span class="nm">{{ f.home.name }}</span></div>
-    <div class="f-vs"><b>{{ t.vs }}</b>{% if f.espn %}<b class="f-sc" hidden></b>{% endif %}{% if f.venue %}<small>{{ f.venue }}</small>{% endif %}</div>
-    <div class="side"><span class="disc">{{ crest(f.away_crest, big=true) }}</span><span class="nm">{{ f.away.name }}</span></div>
-  </div>
-  {{ bar3(f) }}
-  {{ pcts(f, (f.home.name, t.draw, f.away.name)) }}
-  <div class="f-foot">
-    {% call lk(m=f.slug, own=true) %}{% if lk.pub %}<span class="f-chips lkd" aria-hidden="true"><span>{{ t.over25_short }} 00 %</span><span>{{ t.btts_short }} 00 %</span></span>{% else %}<span class="f-chips"><span>{{ t.over25_short }} {{ f.over25 }}</span><span>{{ t.btts_short }} {{ f.btts_yes }}</span></span>{% endif %}{% endcall %}
-    <span class="go" aria-hidden="true">{{ icon('arrow-right', 18, 2.4) }}</span>
-  </div>
-</a>
+<article class="featured" data-ko="{{ f.kickoff }}" data-league="{{ f.league }}" data-stature="{{ f.stature or 0 }}" data-prime="{{ 1 if f.section in ('popular', 'europe') else 0 }}"{% if f.espn %} data-espn="{{ f.espn }}"{% endif %}{% if f.id != lead %} hidden{% endif %}>
+  <a class="f-a" href="match/{{ f.slug }}.html">
+    <span class="f-top"><span class="tag">{{ t.featured }}</span><span class="f-lg">{{ f.league_name }}</span></span>
+    <span class="f-teams">
+      <span class="side"><span class="disc">{{ crest(f.home_crest, big=true) }}</span><span class="nm">{{ f.home.name }}</span></span>
+      <span class="f-when"><span class="f-dt"><time data-ko="{{ f.kickoff }}">{{ f.kickoff[11:16] }}</time><small data-dshort="{{ f.kickoff }}">{{ f.day_short }}</small></span>{% if f.espn %}<b class="f-sc" hidden></b>{% endif %}</span>
+      <span class="side"><span class="disc">{{ crest(f.away_crest, big=true) }}</span><span class="nm">{{ f.away.name }}</span></span>
+    </span>
+    <span class="f-foot">{{ odds3(f, t) }}<span class="f-go">{{ f.see_txt }}{{ icon('arrow-right', 16, 2.4) }}</span></span>
+  </a>
+  {{ bell(f, t, 'f-bell') }}
+</article>
 {% endfor %}
 
 <section class="myteams js-only" id="myteams" aria-labelledby="mt-title" hidden>
   <div class="mt-head"><h2 id="mt-title">{{ icon('star', 17, 2.4) }}{{ t.my_teams }}</h2><a class="sb-more" href="{{ root }}compte.html">{{ t.my_teams_manage }}{{ icon('chev-right', 14, 2.6) }}</a></div>
   <div class="mt-list"></div>
-  <p class="mt-none" hidden>{{ t.my_teams_none }}</p>
 </section>
 
 <div id="list">
@@ -61,16 +53,17 @@
   <section class="lg" data-league="{{ g.code }}" aria-labelledby="lg-{{ g.code }}">
     <div class="lg-head">
       {{ league_logo(g, 'lg32') }}
-      <div class="lg-name"><h2 id="lg-{{ g.code }}">{{ g.name }}</h2><small>{{ g.country }}</small></div>
-      <button class="lg-fav js-only" type="button" data-fav-league="{{ g.code }}" aria-pressed="false" aria-label="{{ t.fav_lg.format(n=g.name) }}" title="{{ t.fav_lg.format(n=g.name) }}">{{ icon('star', 18, 2.2) }}</button>
-      <button class="see-all js-only" type="button" data-league="{{ g.code }}">{{ t.see_all }}</button>
+      <div class="lg-name"><small>{{ g.country }}</small><h2 id="lg-{{ g.code }}"><button class="see-all" type="button" data-league="{{ g.code }}" title="{{ t.see_all }}"><span>{{ g.name }}</span>{{ icon('chev-right', 14, 2.4) }}</button></h2></div>
+      <button class="lg-fav js-only" type="button" data-fav-league="{{ g.code }}" aria-pressed="false" aria-label="{{ t.fav_lg.format(n=g.name) }}" title="{{ t.fav_lg.format(n=g.name) }}">{{ icon('star', 18, 1.9) }}</button>
+      <button class="lg-fold js-only" type="button" aria-expanded="true" aria-controls="ms-{{ g.code }}" aria-label="{{ t.lg_fold.format(n=g.name) }}"><span class="lg-n"></span>{{ icon('chev-down', 16, 2.2) }}</button>
     </div>
-    <div class="cards">
+    <div class="cards" id="ms-{{ g.code }}">
     {% for m in g.matches %}{{ match_card(m, t, root) }}{% endfor %}
     </div>
   </section>
   {% if loop.index == 2 and groups|length > 2 %}{{ ad(t, root, 'home') }}{% endif %}
 {% endfor %}
+  <p class="note odds-src">{{ t.mk12_note }}</p>
 </div>
 <div class="empty-filter" id="empty" hidden>
   <p>{{ t.empty_filter }}</p>

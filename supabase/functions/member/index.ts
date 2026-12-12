@@ -4,7 +4,9 @@
 //   claim       lien de l'e-mail cadeau ouvert : le cadeau passe dans l'onglet Récompenses
 //   activate    le membre active une récompense (Premium prolongé, ou analyses ajoutées)
 //   push_key    clé publique des notifications (sans compte)
-//   push_sub    enregistre ce téléphone pour les notifications ; push_unsub l'enlève ; push_test en envoie une
+//   push_sub    enregistre ce téléphone pour les notifications et dit s'il était déjà connu (known) : l'appli refait
+//               son abonnement quand il a été effacé ici ; push_unsub l'enlève ; push_test en envoie une
+//   unmute      cloche d'un match rallumée dans la liste : efface « Couper ce match » touché plus tôt sur une notification
 // Toutes les règles (une fois seulement, limites, compte de moins de 3 jours…) sont vérifiées dans la base.
 import { getUser, json, lang, preflight, readJson, rest } from "../_shared/http.ts";
 import { look, notifyPremiumOn, notifyRewards, pushUser, vapidKeys } from "../_shared/notify.ts";
@@ -91,13 +93,16 @@ Deno.serve(async (req) => {
         !B64U.test(auth) || auth.length > 100) {
         return json({ error: "bad_subscription" }, 400);
       }
+      // Déjà connu ? Sinon, un abonnement que le téléphone croit encore bon a été effacé ici (service de notifications :
+      // « n'existe plus », ou compte supprimé) : l'appli en fait un neuf.
+      const before = await rest<{ id: number }[]>("GET", `push_subs?endpoint=eq.${encodeURIComponent(endpoint)}&select=id&limit=1`);
       await rest("POST", "push_subs?on_conflict=endpoint",
         [{ user_id: user.id, endpoint, p256dh, auth, lang: lang(body.lang), fails: 0 }], "resolution=merge-duplicates");
       // Au plus quelques appareils par compte : les plus anciens s'en vont
       const mine = await rest<{ id: number }[]>("GET", `push_subs?user_id=eq.${user.id}&select=id&order=created_at.desc`);
       const extra = mine.slice(MAX_DEVICES).map((r) => r.id);
       if (extra.length) await rest("DELETE", `push_subs?id=in.(${extra.join(",")})`);
-      return json({ ok: true });
+      return json({ ok: true, known: before.length > 0 });
     }
 
     if (action === "push_unsub") {
@@ -116,6 +121,16 @@ Deno.serve(async (req) => {
         url: `/${l}/compte.html`, tag: "test", ...look("ok"),
       }));
       return json({ ok: true, sent });
+    }
+
+    if (action === "unmute") {
+      const m = String(body.m ?? "");
+      if (!/^\d{5,12}$/.test(m)) return json({ error: "bad" }, 400);
+      const mine = await rest<{ id: number }[]>("GET", `push_subs?user_id=eq.${user.id}&select=id`);
+      if (mine.length) {
+        await rest("DELETE", `app_secrets?key=in.(${mine.map((s) => encodeURIComponent(`"al:mute:${m}:${s.id}"`)).join(",")})`);
+      }
+      return json({ ok: true });
     }
 
     return json({ error: "action" }, 400);

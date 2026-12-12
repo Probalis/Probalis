@@ -37,6 +37,9 @@ PATHS = {
     "crown": '<path d="m3.5 8 4.2 3.6L12 5l4.3 6.6L20.5 8l-1.8 10.5H5.3Z"/><path d="M5.5 21h13"/>',
     "mail": '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 6 8-6"/>',
     "bell": '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 21h4"/>',
+    # Cloche d'un match : avec un « + » (éteinte), avec une coche (allumée, remplie par le style)
+    "bell-plus": '<path d="M13.5 5.2A6 6 0 0 0 6 11v5.5l-1.5 2h15l-1.5-2V14"/><path d="M10 21h4"/><path d="M18.5 4v6M15.5 7h6"/>',
+    "bell-on": '<path class="b-f" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15Z"/><path d="M10 21.3h4"/>',
     "logout": '<path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15"/>',
     "trash": '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>',
     "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/>',

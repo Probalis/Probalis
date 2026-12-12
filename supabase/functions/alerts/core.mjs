@@ -3,7 +3,8 @@
 // aussi par tests/test_alerts.py).
 //
 // Un match (fichier /lk/data/alerts.json écrit à chaque construction du site, voir build._alerts_data) :
-//   { s: adresse de la fiche, e: « championnat ESPN/n° du match », k: coup d'envoi (ISO), h, a: équipes,
+//   { s: adresse de la fiche, e: « championnat ESPN/n° du match », l: championnat Probalis (favorite_leagues),
+//     k: coup d'envoi (ISO), h, a: équipes,
 //     top: { fr, en } le pari le plus sûr avec sa chance (Premium), pk: [[marché, ligne, sélection, OUI=1/NON=0, { fr, en }], …],
 //     lg: { fr, en } nom de la compétition, hl / al: début de l'adresse des logos avec pastille (« /logos/<nom>-n1 »,
 //     suivi de « -but.png »…) ou null }
@@ -48,6 +49,25 @@ export const follows = (fan, m) => {
   const t = fan.favorite_teams || [];
   return t.includes(m.h) || t.includes(m.a);
 };
+
+/** Pourquoi ce membre est prévenu de ce match : « bell » (cloche touchée dans la liste), « team » (équipe suivie),
+ *  « league » (championnat favori : tous ses matchs), ou null. Une cloche éteinte (« -n° ») passe avant le reste. */
+export function wants(fan, m) {
+  const id = espnId(m);
+  const bells = fan.match_alerts || [];
+  if (id && bells.includes("-" + id)) return null;
+  if (id && bells.includes(id)) return "bell";
+  if (fan.push_teams !== false && follows(fan, m)) return "team";
+  if (fan.push_leagues !== false && !!m.l && (fan.favorite_leagues || []).includes(m.l)) return "league";
+  return null;
+}
+
+/** Voit-il le nom des paris de ce match ? Premium, ou match qu'il a ouvert (analyse gratuite du jour, analyse offerte). */
+export function sees(fan, m, now) {
+  if (isPremium(fan, now)) return true;
+  if ((fan.extra_matches || []).includes(m.s)) return true;
+  return fan.free_match === m.s && !!fan.free_day && now - Date.parse(fan.free_day) < 3 * 864e5;
+}
 
 export const isPremium = (fan, now) => !!fan.premium_until && Date.parse(fan.premium_until) > now;
 
@@ -98,6 +118,9 @@ export function tally(pks, h, a) {
 // ---------- Direct ----------
 
 const FINAL = /^STATUS_(FULL_TIME|FINAL)/;
+/** Moments clés en plus des buts et des rouges (temps forts de live.mjs) : penalty raté ou arrêté, penalty accordé, but
+ *  annulé, penalty annulé, carton rouge annulé (VAR). */
+const MOMENTS = { pm: "miss", pw: "pen", x: "nogoal", px: "nopen", rx: "nored" };
 
 /** Buts du direct avec le camp qui marque. Un but contre son camp est parfois rangé du côté du joueur : on garde la
  *  lecture qui colle au score. Si aucune ne colle (temps forts en retard sur le score), odd = true. */
@@ -155,8 +178,19 @@ export function events(m, ph, d, now) {
         key: uid(`r:${x.p ?? ""}:${minuteOf(x.m) ?? ""}:${x.e ?? ""}`), kind: "red", send: fresh(minuteOf(x.m)) && (x.e === "h" || x.e === "a"),
         min: x.m, who: (x.n || [])[0] || null, side: x.e, score: g.odd ? sc : [h, a], second: x.k === "jr",
       });
+    } else if (MOMENTS[x.k]) {
+      const before = [h + (x.e === "h" ? 1 : 0), a + (x.e === "a" ? 1 : 0)];  // but annulé : le score qu'il avait donné
+      out.push({
+        key: uid(`${x.k}:${x.p ?? ""}:${minuteOf(x.m) ?? ""}:${x.e ?? ""}`), kind: MOMENTS[x.k], send: fresh(minuteOf(x.m)),
+        min: x.m, who: (x.n || [])[0] || null, x: x.x || "", side: x.e, before, score: g.odd ? sc : [h, a],
+      });
     }
   }
+  // Penalty accordé puis déjà tiré ou annulé dans le même passage : seule la suite est annoncée
+  out.forEach((e, i) => {
+    if (e.kind === "pen" && out.slice(i + 1).some((n) => n.side === e.side && minuteOf(n.min) - minuteOf(e.min) <= 6 &&
+      ((n.kind === "goal" && n.x === "pen") || n.kind === "miss" || n.kind === "nopen"))) e.send = false;
+  });
 
   // Mi-temps (pas celle de la prolongation) : tant que le match est à la pause, l'alerte part (une seule fois)
   if (d.s === "in" && d.sn === "STATUS_HALFTIME") {
@@ -192,7 +226,9 @@ export function events(m, ph, d, now) {
 export const LOOK = {
   pre: ["avant", "horloge"], ko: ["envoi", "sifflet"], goal: ["but", "ballon"],
   red: ["rouge", "carton"], ht: ["mitemps", "pause"], ft: ["fin", "drapeau"],
+  pen: ["penalty", "ballon"], miss: ["annule", "croix"], nogoal: ["annule", "croix"], nopen: ["annule", "croix"], nored: ["annule", "croix"],
 };
+const ONSIDE = new Set(["goal", "red", "pen", "miss", "nogoal", "nopen", "nored"]);  // alertes au nom d'une équipe
 const LIVE_TTL = 15 * 60;  // but, rouge, mi-temps, coup d'envoi : pas livrés plus de 15 minutes après coup
 const FT_TTL = 6 * 3600;
 const PRE_TTL = 3600;
@@ -225,6 +261,30 @@ export function newlyDecided(m, e) {
   return out;
 }
 
+/** Le pari en clair, sans question : « Plus de 2,5 buts ? OUI » -> « Plus de 2,5 buts », « … ? NON » -> « Moins de 2,5
+ *  buts » ; « Arsenal marque ? NON » -> « Arsenal ne marque pas » ; sinon « Les deux équipes marquent (non) ».
+ *  Phrases des paris : build.verdict_question (textes vd_q_*). */
+export function pickName(lbl, l) {
+  const r = /^(.*?)\s*\?\s*(OUI|YES|NON|NO)$/.exec(String((lbl || {})[l === "en" ? "en" : "fr"] || ""));
+  if (!r) return String((lbl || {})[l === "en" ? "en" : "fr"] || "");
+  const [, q, a] = r;
+  if (a === "OUI" || a === "YES") return q;
+  if (/^Plus de [\d,]+ /.test(q)) return q.replace("Plus", "Moins");
+  if (/^Over [\d.]+ /.test(q)) return q.replace("Over", "Under");
+  if (a === "NON" && / (gagne|marque)$/.test(q)) return q.replace(/ (gagne|marque)$/, " ne $1 pas");
+  if (a === "NO" && !/^Both /.test(q) && / to (win|score)$/.test(q)) return q.replace(/ to (win|score)$/, " not to $1");
+  return `${q} (${a.toLowerCase()})`;
+}
+
+/** Titre d'une alerte de paris : « Pari validé », « 2 paris validés », « Pari perdu », ou « Paris du match » (mélange). */
+function picksTitle(done, fr) {
+  const won = done.filter((x) => x[1]).length;
+  const n = done.length;
+  if (won && won < n) return fr ? "Paris du match" : "Match picks";
+  if (won) return n > 1 ? (fr ? `${n} paris validés` : `${n} picks won`) : fr ? "Pari validé" : "Pick won";
+  return n > 1 ? (fr ? `${n} paris perdus` : `${n} picks lost`) : fr ? "Pari perdu" : "Pick lost";
+}
+
 /** Où en sont les paris du match à ce score : { won, lost, open } (corners et cartons : encore en jeu). */
 export function standing(pks, h, a) {
   let won = 0;
@@ -239,16 +299,17 @@ export function standing(pks, h, a) {
   return { won, lost, open };
 }
 
-/** La notification d'une alerte, dans la langue du téléphone. prem : le membre a Premium. mine : l'équipe qu'il suit
- *  (« h » ou « a » ; « h » s'il suit les deux). Champs : title, body, url, tag, icon, badge, actions, mute (lus par
+/** La notification d'une alerte, dans la langue du téléphone. prem : le membre voit les paris de ce match (sees).
+ *  mine : l'équipe qu'il suit (« h » ou « a » ; « h » s'il suit les deux). bell : il a touché la cloche de ce match, sans
+ *  doute parce qu'il a joué dessus : un pari réglé passe dans le titre (« Pari validé »). Champs : title, body, url, tag, icon, badge, actions, mute (lus par
  *  le service worker du site), ttl et urgency (pour le service de notifications, pas envoyés au téléphone). */
-export function message(m, e, l, prem, mine = "h") {
+export function message(m, e, l, prem, mine = "h", bell = false) {
   const fr = l !== "en";
   const L = fr ? "fr" : "en";
   const page = `/${L}/match/${m.s}.html`;
-  const live = e.kind === "goal" || e.kind === "red" || e.kind === "ko" || e.kind === "ht";
+  const live = ONSIDE.has(e.kind) || e.kind === "ko" || e.kind === "ht";
   const id = espnId(m);
-  const side = e.kind === "goal" || e.kind === "red" ? (e.side === "a" ? "a" : "h") : (mine === "a" ? "a" : "h");
+  const side = ONSIDE.has(e.kind) && e.side ? (e.side === "a" ? "a" : "h") : (mine === "a" ? "a" : "h");
   const out = {
     url: page + (live ? "#p-match" : ""), tag: `m-${id || m.s}`.slice(0, 32),
     icon: iconOf(m, side, e.kind), badge: `/icons/badge-${LOOK[e.kind][1]}.png`,
@@ -278,16 +339,51 @@ export function message(m, e, l, prem, mine = "h") {
     const how = e.x === "pen" ? (fr ? " (penalty)" : " (pen.)") : e.x === "csc" ? (fr ? " (contre son camp)" : " (own goal)") : "";
     const who = [e.who, e.min].filter(Boolean).join(" ") + how;
     lines.push(line(m, e.score) + (who.trim() ? ` · ${who.trim()}` : ""));
-    if (prem) {
-      for (const [lbl, won] of newlyDecided(m, e)) {
-        const q = lbl[L] || "";
-        if (q) lines.push(fr ? `« ${q} » : ${won ? "déjà validé" : "déjà perdu"}` : `“${q}”: ${won ? "already won" : "already lost"}`);
+    const done = newlyDecided(m, e).filter(([lbl]) => lbl[L]);
+    if (prem && bell && done.length) {
+      out.title = picksTitle(done, fr);
+      if (done.every((x) => x[1])) {
+        out.icon = "/icons/notif-ok.png";
+        out.badge = "/icons/badge-coche.png";
       }
+      const mixed = out.title === "Paris du match" || out.title === "Match picks";
+      lines.unshift(...done.map(([lbl, won]) => pickName(lbl, L) +
+        (mixed ? (fr ? ` : ${won ? "validé" : "perdu"}` : `: ${won ? "won" : "lost"}`) : "")));
+    } else if (prem) {
+      for (const [lbl, won] of done) {
+        lines.push(fr ? `« ${lbl[L]} » : ${won ? "déjà validé" : "déjà perdu"}` : `“${lbl[L]}”: ${won ? "already won" : "already lost"}`);
+      }
+    } else if (bell && done.length) {
+      // Sans les paris (compte gratuit, match pas ouvert) : combien, jamais lesquels
+      const won = done.filter((x) => x[1]).length;
+      const parts = [won && (fr ? plural(won, "validé") : `${won} won`), done.length - won && (fr ? plural(done.length - won, "perdu") : `${done.length - won} lost`)];
+      lines.push((fr ? "Paris du match : " : "Match picks: ") + parts.filter(Boolean).join(", "));
     }
   } else if (e.kind === "red") {
     out.title = fr ? `Carton rouge pour ${team}` : `Red card for ${team}`;
     const who = [e.who, e.min].filter(Boolean).join(" ") + (e.second ? (fr ? " (deuxième jaune)" : " (second yellow)") : "");
     lines.push(line(m, e.score) + (who.trim() ? ` · ${who.trim()}` : ""));
+  } else if (e.kind === "pen" || e.kind === "miss" || e.kind === "nogoal" || e.kind === "nopen" || e.kind === "nored") {
+    const t = e.side ? team : null;  // équipe pas reconnue dans le fil du match : titre sans nom
+    out.title = {
+      pen: t ? (fr ? `Penalty pour ${t}` : `Penalty for ${t}`) : "Penalty",
+      miss: t ? (fr ? `Penalty raté par ${t}` : `${t} miss a penalty`) : fr ? "Penalty raté" : "Penalty missed",
+      nogoal: t ? (fr ? `But annulé pour ${t}` : `Goal disallowed for ${t}`) : fr ? "But annulé" : "Goal disallowed",
+      nopen: t ? (fr ? `Penalty annulé pour ${t}` : `Penalty overturned for ${t}`) : fr ? "Penalty annulé" : "Penalty overturned",
+      nored: fr ? "Carton rouge annulé" : "Red card overturned",
+    }[e.kind];
+    const how = e.kind === "pen" ? "" : e.kind !== "miss" ? " (VAR)" : e.x === "arr" ? (fr ? " (arrêté par le gardien)" : " (saved)") : "";
+    const who = [e.who, e.min].filter(Boolean).join(" ") + how;
+    lines.push(line(m, e.score) + (who.trim() ? ` · ${who.trim()}` : ""));
+    // But annulé : un pari annoncé « validé » par ce but ne l'est plus
+    if (e.kind === "nogoal" && prem && e.side && e.score) {
+      for (const pk of m.pk || []) {
+        const q = pickName(pk[4], L);
+        if (q && decided(pk, e.before[0], e.before[1]) !== null && decided(pk, e.score[0], e.score[1]) === null) {
+          lines.push(fr ? `« ${q} » : toujours en jeu` : `“${q}”: still open`);
+        }
+      }
+    }
   } else if (e.kind === "ht") {
     out.title = fr ? "Mi-temps" : "Half-time";
     lines.push(line(m, e.score));
@@ -308,6 +404,15 @@ export function message(m, e, l, prem, mine = "h") {
         let s = fr ? `Paris du match : ${t.won} gagné${t.won > 1 ? "s" : ""} sur ${t.n}` : `Match picks: ${t.won} won out of ${t.n}`;
         if (t.later) s += fr ? " · corners et cartons réglés plus tard" : " · corners and cards settled later";
         lines.push(s);
+        if (bell) {
+          for (const pk of m.pk) {
+            const r = wins(pk[0], pk[1], pk[2], e.s90[0], e.s90[1]);
+            const q = pickName(pk[4], L);
+            if (r === null || !q) continue;
+            const won = r === !!pk[3];
+            lines.push(fr ? `${q} : ${won ? "validé" : "perdu"}` : `${q}: ${won ? "won" : "lost"}`);
+          }
+        }
       }
     }
   }

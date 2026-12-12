@@ -33,6 +33,8 @@ EVENTS = {
     "rouge": ("carton", RED),       # carton rouge
     "mitemps": ("pause", SLATE),    # mi-temps
     "fin": ("drapeau", NAVY),       # fin du match
+    "penalty": ("ballon", AMBER),   # penalty accordé
+    "annule": ("croix", SLATE),     # penalty raté, but, penalty ou carton rouge annulé
 }
 # Notifications qui ne parlent pas d'un match -> (icône, couleur du rond)
 OTHERS = {
@@ -42,7 +44,7 @@ OTHERS = {
     "ok": ("coche", GREEN),
 }
 # Petites icônes de la barre d'état (badge-<nom>.png). badge-96.png (le P de Probalis) reste l'icône par défaut.
-BADGES = ("horloge", "sifflet", "ballon", "carton", "pause", "drapeau", "analyses", "etoile", "cadeau", "coche")
+BADGES = ("horloge", "sifflet", "ballon", "carton", "pause", "drapeau", "analyses", "etoile", "cadeau", "coche", "croix")
 
 
 # ---------- Dessins (repère 24 × 24, comme les icônes d'interface) ----------
@@ -130,6 +132,9 @@ def _glyph(name: str, px: int) -> Image.Image:
         rrect(11.0, 8.4, 13.0, 20.8, 0, fill=0)  # ruban : évidé
     elif name == "coche":
         line([(4.8, 12.6), (9.8, 17.6), (19.4, 7.0)], 2.9)
+    elif name == "croix":
+        line([(6.4, 6.4), (17.6, 17.6)], 3.0)
+        line([(17.6, 6.4), (6.4, 17.6)], 3.0)
     else:
         raise ValueError(name)
     return im.resize((px, px), Image.LANCZOS)

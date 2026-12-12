@@ -3,29 +3,34 @@
 {% macro league_logo(lg, size='') %}<span class="lgl{% if size %} {{ size }}{% endif %}{% if not lg.logo %} noimg{% endif %}{% if lg.on_dark %} ondark{% endif %}" data-initials="{{ lg.initials }}">{% if lg.logo %}<img src="{{ lg.logo }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">{% endif %}</span>{% endmacro %}
 
 {# Chiffres protégés (lk) : la page publique n'a qu'une forme vide sous cadenas, voir lock.py #}
-{% macro bar3(m, big=false) %}{% call lk(m=m.slug) %}<div class="bar3{% if big %} big{% endif %}" role="img" aria-label="1 {{ m.p1_txt }}, X {{ m.px_txt }}, 2 {{ m.p2_txt }}">{% for p in (m.p1, m.px, m.p2) %}<i{% if loop.index0 == m.best %} class="fav"{% endif %} style="width: {{ (p * 100)|round(1) }}%"></i>{% endfor %}</div>{% endcall %}{% endmacro %}
+{% macro bar3(m) %}{% call lk(m=m.slug) %}<div class="bar3" role="img" aria-label="1 {{ m.p1_txt }}, X {{ m.px_txt }}, 2 {{ m.p2_txt }}">{% for p in (m.p1, m.px, m.p2) %}<i{% if loop.index0 == m.best %} class="fav"{% endif %} style="width: {{ (p * 100)|round(1) }}%"></i>{% endfor %}</div>{% endcall %}{% endmacro %}
 
-{% macro pcts(m, labels, big=false) %}<div class="pcts{% if big %} big{% endif %}">{% call lk(m=m.slug, own=true) %}{% for p, l in [(m.p1_txt, labels[0]), (m.px_txt, labels[1]), (m.p2_txt, labels[2])] %}{% if lk.pub %}<span><b class="lkd" aria-hidden="true">00 %</b>{{ l }}</span>{% else %}<span{% if loop.index0 == m.best %} class="fav"{% endif %}><b>{{ p }}</b>{{ l }}</span>{% endif %}{% endfor %}{% endcall %}</div>{% endmacro %}
+{% macro pcts(m, labels) %}<div class="pcts">{% call lk(m=m.slug, own=true) %}{% for p, l in [(m.p1_txt, labels[0]), (m.px_txt, labels[1]), (m.p2_txt, labels[2])] %}{% if lk.pub %}<span><b class="lkd" aria-hidden="true">00 %</b>{{ l }}</span>{% else %}<span{% if loop.index0 == m.best %} class="fav"{% endif %}><b>{{ p }}</b>{{ l }}</span>{% endif %}{% endfor %}{% endcall %}</div>{% endmacro %}
 
+{# Cotes 1 X 2 : la moyenne réelle des bookmakers. Rien quand on ne les a pas (jamais de cote estimée ici). #}
+{% macro odds3(m, t) %}{% if m.mk12 %}<span class="odds3" role="img" aria-label="{{ t.mk12_label }} : 1 {{ m.mk12[0] }}, X {{ m.mk12[1] }}, 2 {{ m.mk12[2] }}">{% for k, o in [('1', m.mk12[0]), ('X', m.mk12[1]), ('2', m.mk12[2])] %}<span><small>{{ k }}</small><b>{{ o }}</b></span>{% endfor %}</span>{% endif %}{% endmacro %}
+
+{# Cloche d'un match (app.js, Bells) : seulement pour les matchs suivis en direct (ESPN), sinon aucune alerte ne partirait #}
+{% macro bell(m, t, cls='') %}{% if m.espn %}<button class="bell js-only{% if cls %} {{ cls }}{% endif %}" type="button" data-bell="{{ m.espn.split('/')[1] }}" data-h="{{ m.home.name }}" data-a="{{ m.away.name }}" data-lg="{{ m.league }}" aria-pressed="false" aria-label="{{ t.bell_on_label.format(m=m.home.name ~ ' – ' ~ m.away.name) }}" title="{{ t.bell_title }}">{{ icon('bell-plus', 22, 1.8) }}{{ icon('bell-on', 22, 1.8) }}</button>{% endif %}{% endmacro %}
+
+{# Une ligne de la liste : heure, équipes, cotes, « Voir les paris » et cloche. Aucun pourcentage (12/12/2026) : les
+   gens choisissaient d'après eux sans ouvrir le match. #}
 {% macro match_card(m, t, root) %}
-<a class="mcard" href="{{ root }}match/{{ m.slug }}.html" data-ko="{{ m.kickoff }}" data-league="{{ m.league }}"{% if m.espn %} data-espn="{{ m.espn }}"{% endif %}>
-  <div class="mc-top">
+<article class="mcard" data-ko="{{ m.kickoff }}" data-league="{{ m.league }}"{% if m.espn %} data-espn="{{ m.espn }}"{% endif %}>
+  <a class="mc-a" href="{{ root }}match/{{ m.slug }}.html">
     <span class="time"><span class="dd" data-dshort="{{ m.kickoff }}">{{ m.day_short }}</span><time data-ko="{{ m.kickoff }}">{{ m.kickoff[11:16] }}</time></span>
-    {% call lk(m=m.slug, own=true) %}{% if lk.pub %}<span class="mc-stats lkd" aria-hidden="true">{{ t.over25_short }} 00 % · {{ t.btts_short }} 00 %</span>{% else %}<span class="mc-stats">{{ t.over25_short }} {{ m.over25 }} · {{ t.btts_short }} {{ m.btts_yes }}</span>{% endif %}{% endcall %}
-  </div>
-  <div class="mc-body">
-    <div class="mc-teams">
+    <span class="mc-teams">
       <span class="team">{{ crest(m.home_crest) }}<span class="nm">{{ m.home.name }}</span>{% if m.espn %}<b class="sc" hidden></b>{% endif %}</span>
       <span class="team">{{ crest(m.away_crest) }}<span class="nm">{{ m.away.name }}</span>{% if m.espn %}<b class="sc" hidden></b>{% endif %}</span>
-    </div>
-    {% call lk(m=m.slug) %}<div class="boxes">
-    {% for k, p in [('1', m.p1_txt), ('X', m.px_txt), ('2', m.p2_txt)] %}
-      <span class="box{% if loop.index0 == m.best %} on{% endif %}"><small>{{ k }}</small><b>{{ p }}</b></span>
-    {% endfor %}
-    </div>{% endcall %}
-  </div>
-</a>
+    </span>
+    <span class="mc-foot">{{ odds3(m, t) }}<span class="mc-n">{{ m.see_txt }}{{ icon('chev-right', 13, 2.6) }}</span></span>
+  </a>
+  {{ bell(m, t) }}
+</article>
 {% endmacro %}
+
+{# Explication repliée : on touche pour lire (12/12/2026) #}
+{% macro how(title) %}<details class="how"><summary>{{ icon('info', 15, 2.2) }}<span>{{ title }}</span>{{ icon('chev-down', 15, 2.4) }}</summary><div class="how-in">{{ caller() }}</div></details>{% endmacro %}
 
 {# Le match en direct (ESPN, par notre relais /live/) : rempli par app.js (temps forts, statistiques, compositions) #}
 {% macro live_box(m, t, past=false) %}<section class="card lv js-only" data-espn="{{ m.espn }}" data-ko="{{ m.kickoff }}"{% if past %} data-past="1"{% endif %} aria-labelledby="lv-title-{{ m.slug }}" aria-busy="true">

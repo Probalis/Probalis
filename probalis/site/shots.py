@@ -6,7 +6,7 @@ en local, avec un compte Premium de démonstration pour que rien ne soit sous ca
 
 Les captures montrent de VRAIS matchs et leurs VRAIES analyses (choix de l'utilisateur, 21 novembre 2026 : rien
 d'inventé sur la vitrine). Elles sont figées au jour où elles sont prises : inutile de les refaire à chaque mise à
-jour. Le jour où elles ont été prises est écrit dans static/shots/shots.json et affiché sous les captures de la vitrine.
+jour. Le jour où chacune a été prise est écrit dans static/shots/shots.json et affiché sous les captures de la vitrine.
 
 Usage (depuis le dossier du dépôt, après une construction normale qui a laissé data/cache/) :
   1. python -m probalis.site.shots --prepare shots-public       (copie du vrai site, en mode démo : rien sous cadenas)
@@ -14,6 +14,8 @@ Usage (depuis le dossier du dépôt, après une construction normale qui a laiss
      (Wrangler, port 8766 ; sans la capture « live », python -m http.server 8766 --directory shots-public suffit)
   3. python -m probalis.site.shots --base http://127.0.0.1:8766 --public shots-public
   4. reconstruire le site pour publier les nouvelles images (elles sont copiées dans /assets/shots/).
+  Refaire seulement certaines captures : --only matches match (les autres gardent leur date).
+Capture « matches » : la liste, cadrée sur un grand championnat du jour (favori), cloche d'un match allumée.
 Capture « live » : la carte « Le match » (ESPN) d'un vrai match fini des 3 derniers jours, grand championnat d'abord.
 """
 from __future__ import annotations
@@ -21,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -34,6 +37,7 @@ BROWSERS = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
 WIDTH, HEIGHT, SCALE = 390, 844, 2
+NAMES = ("matches", "match", "live", "bets", "ticket", "history")
 OUT_WIDTHS = (600, 360)  # deux tailles : la petite pour les téléphones et les connexions lentes
 
 # Petite page posée à côté du site, seulement pendant les captures : elle prépare le navigateur (compte Premium
@@ -44,7 +48,8 @@ HELPER = """<!doctype html><meta charset="utf-8"><title>shot</title><script>
   var until = new Date(Date.now() + 30 * 864e5).toISOString();
   localStorage.setItem('pb-acct', JSON.stringify({ demo: true, t: Date.now(),
     user: { id: 'demo', email: 'demo@probalis.app', name: lang === 'fr' ? 'Démo' : 'Demo', avatar: null },
-    profile: { premium_until: until, email_news: false, email_reminders: true, favorite_leagues: [], favorite_teams: [], lang: lang,
+    profile: { premium_until: until, email_news: false, email_reminders: true, favorite_leagues: q.get('lg') ? [q.get('lg')] : [], favorite_teams: [], lang: lang,
+      push_leagues: true, match_alerts: q.get('bell') ? [q.get('bell')] : [],
       country: null, is_adult: true, welcome_sent_at: new Date().toISOString(), tz: null, free_day: null, free_match: null,
       push_daily: true, push_teams: true } }));
   localStorage.setItem('theme', q.get('theme') || 'light');
@@ -104,10 +109,27 @@ def _big_match(public: Path) -> dict:
     now = datetime.now(timezone.utc)
     soon = [m for m in data["matches"] if datetime.fromisoformat(m["kickoff"]) > now + timedelta(hours=2)
             and m["league"] in ("E0", "SP1", "I1", "D1", "F1", "UCL") and m.get("confidence") == "high"]
-    soon.sort(key=lambda m: (-(m.get("stature") or 0), m["kickoff"]))
+    # De vraies cotes d'abord : l'analyse est alors « calée sur les cotes », comme presque tous les matchs le jour J
+    soon.sort(key=lambda m: (m.get("source") != "market", -(m.get("stature") or 0), m["kickoff"]))
     if not soon:
         raise SystemExit("Aucun grand match à venir pour la capture.")
     return soon[0]
+
+
+def _list_shot(public: Path) -> tuple[str, dict]:
+    """La liste cadrée sur le premier grand championnat du jour qui a au moins 2 matchs avec cotes et cloche."""
+    html = (public / "fr" / "index.html").read_text(encoding="utf-8")
+    data = json.loads((public / "lk" / "data" / "matches.json").read_text(encoding="utf-8"))
+    now = datetime.now(timezone.utc)
+    day = min(m["kickoff"][:10] for m in data["matches"] if datetime.fromisoformat(m["kickoff"]) > now)
+    for code in ("E0", "SP1", "I1", "D1", "F1"):
+        sec = re.search(rf'<section class="lg"[^>]*data-league="{code}".*?</section>', html, re.S)
+        rows = re.findall(r'<article class="mcard" data-ko="([^"]+)".*?</article>', sec.group(0), re.S) if sec else []
+        cards = re.findall(r'<article class="mcard".*?</article>', sec.group(0), re.S) if sec else []
+        ok = [c for ko, c in zip(rows, cards) if ko[:10] == day and "odds3" in c and "data-bell" in c]
+        if len(ok) >= 2:
+            return f"index.html%23lg-{code}", {"lg": code, "up": "56", "bell": re.search(r'data-bell="(\d+)"', ok[0]).group(1)}
+    return "index.html", {}
 
 
 PRIME = ("E0", "SP1", "I1", "D1", "F1", "UCL", "UEL")
@@ -182,7 +204,7 @@ def main() -> None:
     days = sorted({m["kickoff"][:10] for m in json.loads((public / "lk" / "data" / "matches.json").read_text(encoding="utf-8"))["matches"]})
     day = big["kickoff"][:10] if big["kickoff"][:10] in days else days[0]  # le jour du grand match photographié
     shots = {
-        "matches": ("index.html", {}),
+        "matches": _list_shot(public),
         "match": (f"match/{big['slug']}.html", {}),
         "bets": ("paris.html", {"day": day, "tier": "safe"}),
         "ticket": ("ticket.html", {"coupon": "1"}),
@@ -215,12 +237,20 @@ def main() -> None:
                     dst = OUT / f"{lang}-{name}-{width}.jpg"
                     _jpeg(png, dst, width)
                     print(f"{dst.name} : {dst.stat().st_size // 1024} Ko ({path})")
-        if not args.only:
-            # Jour où les captures ont été prises (heure d'Afrique centrale et de l'Ouest, UTC+1) : elles montrent des
-            # matchs de plusieurs jours (aujourd'hui, demain, le grand match de la semaine), d'où la date de prise de vue.
-            taken = datetime.now(timezone(timedelta(hours=1))).date().isoformat()
-            (OUT / "shots.json").write_text(json.dumps({"day": taken, "match": big["slug"], "live": live["slug"]}, indent=1),
-                                            encoding="utf-8")
+        # Jour où chaque capture a été prise (heure d'Afrique centrale et de l'Ouest, UTC+1) : elles montrent des
+        # matchs de plusieurs jours (aujourd'hui, demain, le grand match de la semaine), d'où la date de prise de vue.
+        today = datetime.now(timezone(timedelta(hours=1))).date().isoformat()
+        f = OUT / "shots.json"
+        info = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        taken = info.get("taken") or {n: info["day"] for n in NAMES if info.get("day")}
+        done = [n for n in shots if not args.only or n in args.only]
+        taken.update({n: today for n in done})
+        info.update({"day": max(taken.values()), "taken": taken})
+        if "match" in done:
+            info["match"] = big["slug"]
+        if "live" in done and live:
+            info["live"] = live["slug"]
+        f.write_text(json.dumps(info, indent=1) + "\n", encoding="utf-8")
     finally:
         helper.unlink(missing_ok=True)
         shutil.rmtree(tmp, ignore_errors=True)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_card.html" import crest, live_box %}
+{% from "_card.html" import crest, live_box, how %}
 {% from "_analyses.html" import vd_res with context %}
 {% block title %}{{ m.home }} – {{ m.away }}{% if m.score_txt %} ({{ m.score_txt }}){% endif %} : {{ t.ha_past_title }} · Probalis{% endblock %}
 {% block description %}{{ m.league_name }} · {{ m.home }} – {{ m.away }} : {{ t.ha_past_match }}{% endblock %}
@@ -43,7 +43,7 @@
   </div>
   {% if m.wait_st %}<p class="note">{{ t.ha_wait_st }}</p>{% endif %}
   {% if m.nv %}<p class="note">{{ t.ha_unverif }}.</p>{% endif %}
-  <p class="note">{{ t.vd_note }}</p>
+  {% call how(t.how_title) %}<p>{{ t.vd_note }}</p>{% endcall %}
 </section>
 
 {% if m.espn %}{{ live_box(m, t, past=true) }}{% endif %}

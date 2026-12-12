@@ -195,4 +195,100 @@ assert.deepEqual(A.events(M, "live", live("0'", [], [0, 0], "post", "STATUS_POST
 // Pas encore commencé : rien
 assert.deepEqual(A.events(M, "live", live("0'", [], [0, 0], "pre", "STATUS_SCHEDULED"), at(-2)), []);
 
+// ---------- Cloche, championnats favoris et moments clés (12/12/2026) ----------
+// Qui est prévenu, et pourquoi
+const W = { ...AM, l: "E0" };
+const fan = (x) => ({ favorite_teams: [], favorite_leagues: [], match_alerts: [], push_teams: true, push_leagues: true, ...x });
+assert.equal(A.wants(fan({}), W), null);
+assert.equal(A.wants(fan({ favorite_teams: ["Arsenal"] }), W), "team");
+assert.equal(A.wants(fan({ favorite_teams: ["Arsenal"], push_teams: false }), W), null);
+assert.equal(A.wants(fan({ favorite_leagues: ["E0"] }), W), "league");
+assert.equal(A.wants(fan({ favorite_leagues: ["E0"], push_leagues: false }), W), null);
+assert.equal(A.wants(fan({ favorite_leagues: ["E0"] }), AM), null);       // ancien fichier des alertes, sans championnat
+assert.equal(A.wants(fan({ match_alerts: ["401878753"], push_teams: false, push_leagues: false }), W), "bell");
+assert.equal(A.wants(fan({ match_alerts: ["-401878753"], favorite_teams: ["Arsenal"], favorite_leagues: ["E0"] }), W), null);
+assert.equal(A.wants({ favorite_teams: ["Arsenal"] }, W), "team");        // réglages absents : allumés
+// Qui voit les paris
+assert.ok(A.sees(fan({ premium_until: "2027-01-01T00:00:00Z" }), W, at(0)));
+assert.ok(A.sees(fan({ extra_matches: [W.s] }), W, at(0)));
+assert.ok(A.sees(fan({ free_match: W.s, free_day: "2026-11-29" }), W, at(0)));
+assert.ok(!A.sees(fan({ free_match: W.s, free_day: "2026-11-20" }), W, at(0)));
+assert.ok(!A.sees(fan({ free_match: "autre", free_day: "2026-11-29" }), W, at(0)));
+// Le nom du pari, sans question
+const nm = (fr, en) => [A.pickName({ fr }, "fr"), A.pickName({ en }, "en")];
+assert.deepEqual(nm("Plus de 2,5 buts ? OUI", "Over 2.5 goals? YES"), ["Plus de 2,5 buts", "Over 2.5 goals"]);
+assert.deepEqual(nm("Plus de 3,5 buts ? NON", "Over 3.5 goals? NO"), ["Moins de 3,5 buts", "Under 3.5 goals"]);
+assert.deepEqual(nm("Paris SG marque ? NON", "Paris SG to score? NO"), ["Paris SG ne marque pas", "Paris SG not to score"]);
+assert.deepEqual(nm("Les deux équipes marquent ? NON", "Both teams to score? NO"), ["Les deux équipes marquent (non)", "Both teams to score (no)"]);
+assert.deepEqual(nm("Arsenal ou nul ? OUI", "Arsenal or draw? YES"), ["Arsenal ou nul", "Arsenal or draw"]);
+// Cloche : un but qui règle un pari donne le pari dans le titre (le même match Arsenal 2-2 Manchester City)
+ev = A.events(AM, "live", live("35'", [haaland], [0, 1], "in", "STATUS_FIRST_HALF"), at(36));
+goal = ev.find((e) => e.kind === "goal");
+msg = A.message(AM, goal, "fr", true, "h", true);
+assert.equal(msg.title, "Pari validé");
+assert.equal(msg.body, "Manchester City marque\nArsenal 0-1 Manchester City · Erling Haaland 34'");
+assert.equal(msg.icon, "/icons/notif-ok.png");
+assert.equal(msg.badge, "/icons/badge-coche.png");
+assert.equal(msg.url, "/fr/match/2026-11-29-arsenal-manchester-city.html#p-match");
+msg = A.message(AM, goal, "en", true, "h", true);
+assert.equal(msg.title, "Pick won");
+assert.equal(msg.body, "Manchester City to score\nArsenal 0-1 Manchester City · Erling Haaland 34'");
+// Sans l'analyse ouverte : combien, jamais lesquels
+msg = A.message(AM, goal, "fr", false, "h", true);
+assert.equal(msg.title, "But pour Manchester City");
+assert.equal(msg.body, "Arsenal 0-1 Manchester City · Erling Haaland 34'\nParis du match : 1 validé");
+// Deux paris d'un coup, pari perdu, et un but qui ne règle rien
+const LOSE = { ...AM, pk: [["ou", 1.5, "over", 0, { fr: "Plus de 1,5 buts ? NON", en: "Over 1.5 goals? NO" }]] };
+const TWO = { ...AM, pk: [PK[2], ["btts", null, "yes", 1, { fr: "Les deux équipes marquent ? OUI", en: "Both teams to score? YES" }],
+  ["ou", 1.5, "over", 1, { fr: "Plus de 1,5 buts ? OUI", en: "Over 1.5 goals? YES" }]] };
+const second = A.events(AM, "live", live("41'", [haaland, havertz], [1, 1], "in", "STATUS_FIRST_HALF"), at(42)).filter((e) => e.kind === "goal").pop();
+msg = A.message(TWO, second, "fr", true, "h", true);
+assert.equal(msg.title, "2 paris validés");
+assert.equal(msg.body, "Les deux équipes marquent\nPlus de 1,5 buts\nArsenal 1-1 Manchester City · Kai Havertz 40'");
+msg = A.message(LOSE, second, "fr", true, "h", true);
+assert.equal(msg.title, "Pari perdu");
+assert.equal(msg.body, "Moins de 1,5 buts\nArsenal 1-1 Manchester City · Kai Havertz 40'");
+assert.equal(msg.icon, ARS("but"));                   // pas de coche verte pour un pari perdu
+assert.equal(A.message({ ...AM, pk: [PK[1]] }, second, "fr", true, "h", true).title, "Égalisation pour Arsenal");
+// Fin du match : la liste des paris avec leur résultat
+msg = A.message(AM, ft, "fr", true, "h", true);
+assert.equal(msg.body, "Arsenal 2-2 Manchester City\nParis du match : 2 gagnés sur 2 · corners et cartons réglés plus tard\n" +
+  "Plus de 1,5 buts : validé\nManchester City marque : validé");
+
+// Moments clés : d'après Fulham – Bournemouth, Real Madrid – Alavés et Napoli – Lecce (temps forts ESPN)
+const PX = (k, m, e, n, x = "") => ({ k, m, e, n: n ? [n] : [], x, p: 1 });
+const moment = (m, e, sc = [0, 0], cl = "30'", t = 33) => A.events(MM, "live", live(cl, [].concat(e), sc, "in", "STATUS_FIRST_HALF"), at(t)).filter((x) => x.send && x.kind !== "ko").pop();
+let mo = moment(MM, PX("pw", "29'", "h"));
+msg = A.message(MM, mo, "fr", true, "a", true);
+assert.equal(msg.title, "Penalty pour Arsenal");
+assert.equal(msg.body, "Arsenal 0-0 Manchester City · 29'");
+assert.equal(msg.icon, ARS("penalty"));               // l'équipe qui a le penalty, pas celle qu'il suit
+assert.equal(msg.urgency, "high");
+mo = moment(MM, PX("pm", "29'", "a", "Erling Haaland", "arr"));
+msg = A.message(MM, mo, "fr", false);
+assert.equal(msg.title, "Penalty raté par Manchester City");
+assert.equal(msg.body, "Arsenal 0-0 Manchester City · Erling Haaland 29' (arrêté par le gardien)");
+assert.equal(msg.icon, MCI("annule"));
+assert.equal(msg.badge, "/icons/badge-croix.png");
+assert.equal(A.message(MM, moment(MM, PX("pm", "29'", "a", "Erling Haaland")), "en", false).title, "Manchester City miss a penalty");
+mo = moment(MM, PX("x", "29'", "h", "Bukayo Saka"));
+msg = A.message(MM, mo, "fr", true);
+assert.equal(msg.title, "But annulé pour Arsenal");
+assert.equal(msg.body, "Arsenal 0-0 Manchester City · Bukayo Saka 29' (VAR)");
+// But annulé alors qu'un pari venait d'être validé : on le dit
+msg = A.message({ ...MM, pk: [["ou", 0.5, "over", 1, { fr: "Plus de 0,5 buts ? OUI", en: "Over 0.5 goals? YES" }]] }, mo, "fr", true, "h", true);
+assert.equal(msg.body, "Arsenal 0-0 Manchester City · Bukayo Saka 29' (VAR)\n« Plus de 0,5 buts » : toujours en jeu");
+assert.equal(A.message(MM, moment(MM, PX("px", "29'", "a")), "fr", false).title, "Penalty annulé pour Manchester City");
+assert.equal(A.message(MM, moment(MM, PX("rx", "29'", "a", "Rodri")), "fr", false).title, "Carton rouge annulé");
+assert.equal(A.message(MM, moment(MM, PX("x", "29'", null)), "fr", false).title, "But annulé");   // équipe pas reconnue
+// Penalty accordé puis déjà marqué dans le même passage : une seule alerte, le but
+ev = A.events(MM, "live", live("31'", [PX("pw", "28'", "h"), { ...g("30'", "h", "Bukayo Saka", "pen") }], [1, 0], "in", "STATUS_FIRST_HALF"), at(33));
+assert.deepEqual(sent(ev), ["goal"]);
+// Un moment trop vieux n'est pas annoncé
+assert.equal(moment(MM, PX("pw", "12'", "h"), [0, 0], "40'", 43), undefined);
+for (const k of ["pw", "pm", "x", "px", "rx"]) for (const l of ["fr", "en"]) {
+  const x = A.message(MM, moment(MM, PX(k, "29'", "h", "Bukayo Saka")), l, true, "h", true);
+  assert.ok(!EMOJI.test(x.title + x.body) && x.title.length <= 45, x.title);
+}
+
 console.log("alertes : tous les tests sont passés");

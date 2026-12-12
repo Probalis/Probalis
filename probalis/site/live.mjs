@@ -69,19 +69,65 @@ const who = (k, i) => {
   return (p && p.athlete && p.athlete.displayName) || null;
 };
 
-// Temps forts : buts (b), cartons jaunes (j), rouges (r), rouges sur deuxième jaune (jr), remplacements (c).
-const events = (data, sideOf) => {
+// Décisions données seulement par le fil du match (« commentary », grands championnats et coupes d'Europe) : but annulé
+// par la VAR (x), penalty accordé (pw), penalty annulé (px), carton rouge annulé (rx). L'équipe est celle qui marquait,
+// qui a le penalty, ou dont le joueur était exclu ; null si on ne la reconnaît pas.
+const words = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !/^(fc|cf|ac|as|sc|afc|the|and|de|of)$/.test(w));
+const sideNamed = (comp, name) => {
+  const w = words(name);
+  const n = { h: 0, a: 0 };
+  for (const c of comp.competitors || []) {
+    const t = c.team || {};
+    const own = new Set([t.displayName, t.shortDisplayName, t.name, t.nickname, t.location].flatMap(words));
+    n[c.homeAway === 'home' ? 'h' : 'a'] = w.filter((x) => own.has(x)).length;
+  }
+  return n.h > n.a ? 'h' : n.a > n.h ? 'a' : null;
+};
+const decisions = (data, comp) => {
+  const out = [];
+  let period = 1;
+  const near = (k, e, m) => out.some((x) => x.k === k && x.e === e && Math.abs(min(x.m) - min(m)) <= 4);
+  const min = (m) => { const r = /^(\d+)'?(?:\+(\d+))?/.exec(String(m || '')); return r ? +r[1] + (+r[2] || 0) : 0; };
+  for (const k of data.commentary || []) {
+    const play = k.play || {};
+    const type = ((play.type && play.type.type) || '').toLowerCase();
+    const text = String(k.text || '');
+    if (play.period && play.period.number) period = play.period.number;
+    if (period >= 5) break;  // tirs au but
+    const at = { m: (k.time && k.time.displayValue) || '', p: period, v: k.time && k.time.value };
+    const team = play.team && play.team.displayName ? sideNamed(comp, play.team.displayName) : null;
+    const name = who(play, 0);
+    const given = /^penalty conceded by .*\(([^()]+)\)/i.exec(text);
+    if (/^goal overturned by var/i.test(text)) out.push({ ...at, e: team, k: 'x', n: [name].filter(Boolean) });
+    else if (/^var decision: no goal/i.test(text)) { if (!near('x', team, at.m)) out.push({ ...at, e: team, k: 'x', n: [name].filter(Boolean) }); }
+    else if (given) {
+      const by = sideNamed(comp, given[1]);
+      const e = by === 'h' ? 'a' : by === 'a' ? 'h' : null;
+      if (!near('pw', e, at.m)) out.push({ ...at, e, k: 'pw', n: [] });
+    } else if (/^var decision: penalty /i.test(text)) { if (!near('pw', team, at.m)) out.push({ ...at, e: team, k: 'pw', n: [] }); }
+    else if (type === 'var---referee-decision-cancelled' && /^var decision: no penalty/i.test(text)) out.push({ ...at, e: team, k: 'px', n: [] });
+    else if (type === 'var---referee-decision-cancelled' && /^var decision: no red card/i.test(text)) out.push({ ...at, e: team, k: 'rx', n: [name].filter(Boolean) });
+  }
+  return out;
+};
+
+// Temps forts : buts (b), penaltys ratés ou arrêtés (pm), cartons jaunes (j), rouges (r), rouges sur deuxième jaune (jr),
+// remplacements (c), et les décisions ci-dessus, à leur place dans le match.
+const events = (data, sideOf, comp) => {
   const out = [];
   const booked = new Set();
   for (const k of data.keyEvents || []) {
     const type = ((k.type && k.type.type) || '').toLowerCase();
     const text = ((k.type && k.type.text) || '') + ' ' + (k.text || '');
     const side = sideOf[String((k.team && k.team.id) || '')] || null;
-    const base = { m: (k.clock && k.clock.displayValue) || '', p: (k.period && k.period.number) || null, e: side };
+    const base = { m: (k.clock && k.clock.displayValue) || '', p: (k.period && k.period.number) || null, e: side, v: k.clock && k.clock.value };
     if (k.scoringPlay || type.startsWith('goal') || type.includes('penalty---scored') || type.includes('own-goal')) {
       const own = type.includes('own') || /own goal/i.test(text);
       const pen = type.includes('penalty') || /penalty/i.test(k.type && k.type.text || '');
       out.push({ ...base, k: 'b', n: [who(k, 0), own ? null : who(k, 1)].filter(Boolean), x: own ? 'csc' : pen ? 'pen' : '' });
+    } else if (/^penalty---(missed|saved)/.test(type) && !k.shootout && !(base.p >= 5)) {
+      out.push({ ...base, k: 'pm', n: [who(k, 0)].filter(Boolean), x: type.includes('saved') ? 'arr' : '' });
     } else if (type === 'yellow-card') {
       booked.add(side + '|' + who(k, 0));
       out.push({ ...base, k: 'j', n: [who(k, 0)].filter(Boolean) });
@@ -91,7 +137,13 @@ const events = (data, sideOf) => {
       out.push({ ...base, k: 'c', n: [who(k, 0), who(k, 1)] });  // [entre, sort]
     }
   }
-  return out;
+  // Chaque décision juste après le dernier temps fort qui la précède (l'ordre d'ESPN n'est jamais changé)
+  for (const d of decisions(data, comp)) {
+    let i = out.length;
+    while (i > 0 && ((out[i - 1].p || 1) > d.p || ((out[i - 1].p || 1) === d.p && (out[i - 1].v || 0) > (d.v || 0)))) i--;
+    out.splice(i, 0, d);
+  }
+  return out.map(({ v, ...e }) => e);
 };
 
 const stats = (teams) => {
@@ -140,7 +192,7 @@ export const compactSummary = (data, now = Date.now()) => {
     t: now,
     ...status(comp.status),
     sc: side.home && side.away ? [int(side.home.score), int(side.away.score)] : null,
-    ev: events(data || {}, sideOf),
+    ev: events(data || {}, sideOf, comp),
     st: stats(teams),
     lu: lu.h && lu.a ? lu : null
   };
