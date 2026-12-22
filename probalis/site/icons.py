@@ -23,6 +23,9 @@ PATHS = {
     "arrow-right": '<path d="M5 12h14M13 6l6 6-6 6"/>',
     "arrow-left": '<path d="M19 12H5M11 18l-6-6 6-6"/>',
     "star": '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
+    # Ballon de foot et ballon de basket (choix du sport, 22/12/2026)
+    "ball": '<circle cx="12" cy="12" r="9"/><path d="m12 7.5 4 2.9-1.5 4.7h-5L8 10.4Z"/><path d="M12 3v4.5M16 10.4l4.4-1.6M14.5 15.1l2.7 3.9M9.5 15.1l-2.7 3.9M8 10.4 3.6 8.8"/>',
+    "basketball": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18"/><path d="M5.6 5.7a12 12 0 0 1 0 12.6M18.4 5.7a12 12 0 0 0 0 12.6"/>',
     "shield": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
     "chart": '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
     "check": '<path d="m5 12 5 5 9-10"/>',

@@ -99,4 +99,21 @@
   <p class="sim-note">{{ t.sim_note }}</p>
 </section>
 {% endif %}
+{# Basket (22/12/2026) : le pari le plus sûr de chaque match terminé, annoncé avant le match #}
+{% if bh and bh.stats %}
+<section class="bk-hist" aria-labelledby="bkh-title">
+  <h2 class="sec-title" id="bkh-title">{{ icon('basketball', 18, 2.2) }} {{ t.bk_hist_title }}</h2>
+  <p class="tier-help">{{ t.bk_hist_lead }}</p>
+  <div class="hstats bk-hstats">{% for s in bh.stats %}
+    <div class="hstat"><span class="hs-name">{{ s.label }}</span><b>{{ s.rate }}</b><small>{{ s.txt }}</small>{% if s.n %}<small class="hs-calib">{{ t.hist_calib.format(a=s.said, r=s.rate) }}</small>{% endif %}</div>
+  {% endfor %}</div>
+  {% if bh.rows %}<ul class="bkh-list">{% for r in bh.rows %}<li>
+    {% if r.href %}<a class="bkh-row" href="{{ r.href }}">{% else %}<div class="bkh-row">{% endif %}
+      <span class="bkh-m"><b>{{ r.home }} <span class="bkh-s">{{ r.score }}</span> {{ r.away }}</b><small>{{ r.league }} · {{ r.day }}</small></span>
+      <span class="bkh-p"><small>{{ r.pick.q }}</small><b>{{ r.pick.ans }}</b> <span>{{ r.pick.pct }}</span></span>
+      {% if r.pick.r %}<span class="pk-res {{ r.pick.r }}">{{ icon({'won': 'check', 'lost': 'x'}[r.pick.r], 12, 3) }}{{ t['bk_res_' ~ r.pick.r] }}</span>{% endif %}
+    {% if r.href %}</a>{% else %}</div>{% endif %}
+  </li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
 {% endblock %}

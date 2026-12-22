@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_card.html" import crest, league_logo, ad, lock_pill, how %}
+{# Fiche d'un match de basket (22/12/2026) : mêmes blocs que la fiche du foot, chiffres protégés de la même façon. #}
+{% macro row(r) %}<div class="r"><div class="r-l"><span>{{ r.label }}</span><i class="meter"><i class="{{ r.level }}" style="width: {{ r.w }}%"></i></i></div><b class="r-p">{{ r.pct }}</b><span class="pill">{{ r.fair }}</span></div>{% endmacro %}
+{% macro legend() %}<span class="legend" aria-hidden="true"><span>{{ t.chance }}</span><span>{{ t.fair_odds }}</span></span>{% endmacro %}
+{% macro res(r) %}{% if r %}<span class="pk-res {{ r }} vd-live">{{ icon({'won': 'check', 'lost': 'x'}[r], 12, 3) }}{{ t['bk_res_' ~ r] }}</span>{% endif %}{% endmacro %}
+{% macro picks_block(m) %}<div class="vd-wrap{% if not m.rows %} vd-solo{% endif %}">
+    {% if m.top %}<div class="vd-top">
+      <span class="vd-tag">{{ t.vd_best }}</span>
+      <div class="vd-q">{{ m.top.q }}</div>
+      <div class="vd-ans"><b class="vd-a yes">{{ m.top.ans }}</b><span class="vd-p">{{ m.top.pct }}</span><span class="vd-o">{{ t.vd_odds.format(o=m.top.odds) }}</span>{{ res(m.top.r) }}</div>
+    </div>{% else %}<p class="vd-none">{{ t.vd_none }}</p>{% endif %}
+    {% if m.rows %}<div class="vds">
+    {% for v in m.rows %}<div class="vd"><span class="vd-q">{{ v.q }}</span><b class="vd-a yes">{{ v.ans }}</b><b class="vd-p">{{ v.pct }}</b><span class="vd-o">{{ t.vd_odds.format(o=v.odds) }}</span><i class="meter"><i class="{{ v.level }}" style="width: {{ v.w }}%"></i></i>{{ res(v.r) }}</div>
+    {% endfor %}</div>{% endif %}
+  </div>{% endmacro %}
+{% macro expected(m) %}<div class="xg"><b>{{ m.exp_home }}</b><span>{{ t.bk_exp_total.format(x=m.exp_total) }}</span><b>{{ m.exp_away }}</b></div>
+    <div class="split" aria-hidden="true"><i style="width: {{ m.exp_share }}%"></i><i style="width: {{ 100 - m.exp_share }}%"></i></div>{% endmacro %}
+{% block title %}{{ m.home.name }} – {{ m.away.name }} : {% if lang == 'fr' %}analyse et probabilités{% else %}analysis and probabilities{% endif %} · Probalis{% endblock %}
+{% block description %}{{ m.league_name }} · {{ m.home.name }} – {{ m.away.name }} : {{ t.meta_match }}{% endblock %}
+
+{% block header %}
+<header class="hero bk-hero">
+  {% if not m.past %}<script>try{var a=JSON.parse(localStorage.getItem('pb-acct')||'null'),p=a&&a.user&&a.profile,d=new Date(),k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),s={{ m.slug|tojson }};if(p&&((p.free_day===k&&p.free_match===s)||(p.extra_matches||[]).indexOf(s)>=0))document.currentScript.closest('.app').classList.add('free-ok')}catch(e){}</script>{% endif %}
+  <span class="hero-ring" aria-hidden="true"></span>
+  <div class="hero-top">
+    <a class="round glass" href="{{ root }}basket.html" aria-label="{{ t.back }}" title="{{ t.back }}">{{ icon('arrow-left', 20, 2.2) }}</a>
+    <span class="hero-league">{{ league_logo({'logo': m.league_logo, 'initials': m.league_initials, 'on_dark': m.league_on_dark}, 'lg26') }}<span>{{ m.league_name }}</span></span>
+    <span class="hero-acts"><button class="round glass share" type="button" aria-label="{{ t.share }}" title="{{ t.share }}">{{ icon('share', 20) }}</button></span>
+  </div>
+  <div class="hero-teams">
+    <h1 class="sr-only">{{ m.home.name }} – {{ m.away.name }}</h1>
+    <div class="side"><span class="disc xl">{{ crest(m.home_crest, big=true, eager=true) }}</span><span class="nm">{{ m.home.name }}</span>{% if m.form %}<small class="bk-rec">{{ m.form[0].record }}</small>{% endif %}</div>
+    <div class="hero-when">{% if m.past and m.score %}<b class="big">{{ m.score[0] }}–{{ m.score[1] }}</b><small>{{ t.bk_final }} · {{ m.day_med }}</small>{% else %}<time class="big" data-ko="{{ m.kickoff }}">{{ m.kickoff[11:16] }}</time><small data-dmed="{{ m.kickoff }}">{{ m.day_med }}</small>{% endif %}</div>
+    <div class="side"><span class="disc xl">{{ crest(m.away_crest, big=true, eager=true) }}</span><span class="nm">{{ m.away.name }}</span>{% if m.form %}<small class="bk-rec">{{ m.form[1].record }}</small>{% endif %}</div>
+  </div>
+  {% if not m.past %}<div class="hero-chips">
+    <span class="hchip" title="{{ t['bk_src_' ~ m.source ~ '_help'] }}">{{ icon('chart', 14, 2.2) }}{{ t['chip_' ~ m.source] }}</span>
+    <span class="hchip">{{ icon('basketball', 14, 2.2) }}{{ t.sport_basket }}</span>
+  </div>{% endif %}
+</header>
+{% endblock %}
+
+{% block content %}
+{% if m.past %}
+<section class="panel bk" id="p-resume" aria-label="{{ t.summary }}">
+  <p class="vd-lead bk-past">{{ t.bk_void if m.void else t.bk_past_lead }}</p>
+  <section class="card vcard" aria-labelledby="vd-title">
+    <div class="card-head"><h2 id="vd-title">{{ t.vd_title }}</h2></div>
+    {{ picks_block(m) }}
+  </section>
+  <section class="card">
+    <h2>{{ t.bk_exp_title }}</h2>
+    {{ expected(m) }}
+    <div class="split-names"><span>{{ m.home.name }}</span><span>{{ m.away.name }}</span></div>
+  </section>
+  <a class="btn ghost bk-back" href="{{ root }}basket.html">{{ icon('basketball', 18, 2.2) }}{{ t.bk_matches_title }}</a>
+</section>
+{% else %}
+{% include "_free_card.html" %}
+
+<div class="tabs-anchor" id="tabs-anchor"></div>
+<nav class="ptabs scroll-x" aria-label="{{ t.market_tabs }}">
+  <a href="#p-resume" id="tab-resume" class="on">{{ t.summary }}</a>
+  {% for g in m.groups %}
+  <a href="#p-{{ g.key }}" id="tab-{{ g.key }}">{{ g.title }}<span class="tab-lock">{{ icon('lock', 12, 2.6) }}</span></a>
+  {% endfor %}
+</nav>
+
+<section class="panel bk" id="p-resume" aria-label="{{ t.summary }}">
+  <section class="card locked vcard" aria-labelledby="vd-title">
+    <div class="card-head"><h2 id="vd-title">{{ t.vd_title }}</h2>{{ lock_pill(t, root) }}</div>
+    <p class="vd-lead">{{ t.bk_vd_lead }}</p>
+    {% call lk(m=m.slug) %}{{ picks_block(m) }}{% endcall %}
+    {% call how(t.how_title) %}<p>{{ t.bk_how }}</p><p>{{ t['bk_src_' ~ m.source ~ '_help'] }}</p>{% endcall %}
+  </section>
+
+  <section class="card locked chances" aria-labelledby="ch-title">
+    <h2 id="ch-title">{{ t.chances_title }}</h2>
+    <div class="pcts bk-pcts">{% call lk(m=m.slug, own=true) %}{% for p, l, i in [(m.p1_txt, m.home.name, 0), (m.p2_txt, m.away.name, 2)] %}{% if lk.pub %}<span><b class="lkd" aria-hidden="true">00 %</b>{{ l }}</span>{% else %}<span{% if i == m.best %} class="fav"{% endif %}><b>{{ p }}</b>{{ l }}</span>{% endif %}{% endfor %}{% endcall %}</div>
+    {% call lk(m=m.slug) %}<div class="bar3" role="img" aria-label="1 {{ m.p1_txt }}, 2 {{ m.p2_txt }}">{% for p, i in [(m.p1, 0), (m.p2, 2)] %}<i{% if i == m.best %} class="fav"{% endif %} style="width: {{ (p * 100)|round(1) }}%"></i>{% endfor %}</div>{% endcall %}
+    <p class="note">{{ t.bk_ot_note }}</p>
+  </section>
+
+  <div class="rs-main">
+  <section class="card fcard" aria-labelledby="fm-title">
+    <div class="card-head"><h2 id="fm-title">{{ t.bk_form_title }}</h2></div>
+    <p class="vd-lead">{{ t.bk_form_lead }}</p>
+    <div class="fm-teams">
+    {% for s in m.form %}<div class="fm-team">
+      <div class="fm-head">{{ crest(s.crest) }}<span class="fm-id"><b class="fm-nm">{{ s.name }}</b><small>{{ s.record }}</small></span></div>
+      {% if s.rows %}<details class="fm-det"><summary><span class="fm-chips" role="img" aria-label="{{ t.form_order }} : {{ s.aria }}" title="{{ t.form_order }}">{% for r in s.chips %}<i class="fm-c {{ r.r }}" title="{{ r.tip }}">{{ r.l }}</i>{% endfor %}</span><span class="fm-see">{{ s.see }}{{ icon('chev-down', 14, 2.4) }}</span></summary>
+        <ul class="fm-list">{% for r in s.rows %}<li><i class="fm-c {{ r.r }}" aria-label="{{ r.rl }}">{{ r.l }}</i><span class="fm-o">{{ r.o }}<small>{{ r.sub }}</small></span><b class="fm-s">{{ r.score }}</b></li>{% endfor %}</ul>
+      </details>{% else %}<p class="fm-none">{{ t.form_none }}</p>{% endif %}
+    </div>
+    {% endfor %}</div>
+  </section>
+  </div>
+
+  <div class="rs-side">
+  <section class="card locked">
+    <h2>{{ t.bk_exp_title }}</h2>
+    {% call lk(m=m.slug) %}{{ expected(m) }}{% endcall %}
+    <div class="split-names"><span>{{ m.home.name }}</span><span>{{ m.away.name }}</span></div>
+  </section>
+
+  {% if m.book %}<section class="card bk-book" aria-labelledby="bk-book-title">
+    <h2 id="bk-book-title">{{ t.bk_book_title }}</h2>
+    <p class="vd-lead">{{ m.book.lead }}</p>
+    <div class="bk-odds">{% for r in m.book.rows %}<div class="bk-o"><small>{{ r.label }}</small><span><em>{{ r.a.n }}</em><b>{{ r.a.o }}</b></span><span><em>{{ r.b.n }}</em><b>{{ r.b.o }}</b></span></div>{% endfor %}</div>
+  </section>{% endif %}
+
+  {{ ad(t, root, 'match') }}
+  </div>
+</section>
+
+{% for g in m.groups %}
+<section class="panel bk" id="p-{{ g.key }}" aria-label="{{ g.title }}">
+  <div class="panel-head"><h2>{{ g.title }}</h2><small>{{ t.n_markets.format(n=g.markets|length) }}</small></div>
+  <section class="lock-card">
+    <span class="lock-ic">{{ icon('lock', 20, 2.2) }}</span>
+    <h3>{{ t.lock_title }}</h3>
+    <p>{{ t.lock_text.format(n=m.n_markets) }}</p>
+    <a class="btn" href="{{ root }}premium.html">{{ icon('crown', 18, 2.2) }}{{ t.lock_cta }}</a>
+    <small>{{ t.lock_free }}</small>
+  </section>
+  {% for mk in g.markets %}
+  <section class="card locked">
+    <div class="card-head"><h3>{{ mk.title }}</h3>{{ legend() }}</div>
+    {% call lk(m=m.slug) %}<div class="rows">{% for r in mk.rows %}{{ row(r) }}{% endfor %}</div>{% endcall %}
+  </section>
+  {% endfor %}
+  {% call how(t.fair_title) %}<p>{{ t.fair_help }}</p>{% endcall %}
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -6,6 +6,11 @@
   <h1 class="h1">{{ t.matches_title }}</h1>
   <p class="lead">{{ t.matches_lead }}</p>
 </div>
+{# Foot ou basket (22/12/2026) : deux pages, même présentation #}
+<nav class="sport-sw" aria-label="{{ t.sport_label }}">
+  <a href="{{ root }}index.html"{% if sport != 'basket' %} aria-current="page"{% endif %}>{{ icon('ball', 18, 2) }}<span>{{ t.sport_foot }}</span>{% if n_foot %}<small>{{ n_foot }}</small>{% endif %}</a>
+  <a href="{{ root }}basket.html"{% if sport == 'basket' %} aria-current="page"{% endif %}>{{ icon('basketball', 18, 2) }}<span>{{ t.sport_basket }}</span>{% if n_basket %}<small>{{ n_basket }}</small>{% endif %}</a>
+</nav>
 <div class="home-wrap">
 <div class="home-main">
 {% if not groups %}
@@ -48,13 +53,13 @@
   <div class="mt-list"></div>
 </section>
 
-<div id="list">
+<div id="list"{% if store %} data-store="{{ store }}"{% endif %}>
 {% for g in groups %}
   <section class="lg" data-league="{{ g.code }}" aria-labelledby="lg-{{ g.code }}">
     <div class="lg-head">
       {{ league_logo(g, 'lg32') }}
       <div class="lg-name"><small>{{ g.country }}</small><h2 id="lg-{{ g.code }}"><button class="see-all" type="button" data-league="{{ g.code }}" title="{{ t.see_all }}"><span>{{ g.name }}</span>{{ icon('chev-right', 14, 2.4) }}</button></h2></div>
-      <button class="lg-fav js-only" type="button" data-fav-league="{{ g.code }}" aria-pressed="false" aria-label="{{ t.fav_lg.format(n=g.name) }}" title="{{ t.fav_lg.format(n=g.name) }}">{{ icon('star', 18, 1.9) }}</button>
+      {% if sport != 'basket' %}<button class="lg-fav js-only" type="button" data-fav-league="{{ g.code }}" aria-pressed="false" aria-label="{{ t.fav_lg.format(n=g.name) }}" title="{{ t.fav_lg.format(n=g.name) }}">{{ icon('star', 18, 1.9) }}</button>{% endif %}
       <button class="lg-fold js-only" type="button" aria-expanded="true" aria-controls="ms-{{ g.code }}" aria-label="{{ t.lg_fold.format(n=g.name) }}"><span class="lg-n"></span>{{ icon('chev-down', 16, 2.2) }}</button>
     </div>
     <div class="cards" id="ms-{{ g.code }}">

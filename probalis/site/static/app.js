@@ -715,6 +715,7 @@
     var applyBtn = scope.querySelector('#sheet-apply');
     var search = scope.querySelector('#sheet-search');
     var known = rows.map(function (r) { return r.dataset.league; });
+    var K = list.dataset.store || '';  // page du basket : filtres gardés à part de ceux du foot (22/12/2026)
     var today = dayKey(new Date());
     var qIn = scope.querySelector('#q');  // recherche d'équipe (tablette et ordinateur)
     var fold = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); };
@@ -744,10 +745,10 @@
       .filter(function (d, i, a) { return d >= today && a.indexOf(d) === i; }).sort();
 
     var sel = [];
-    try { sel = JSON.parse(local.get('leagues') || '[]').filter(function (c) { return known.indexOf(c) >= 0; }); } catch (e) {}
-    var saved = session.get('day');
+    try { sel = JSON.parse(local.get(K + 'leagues') || '[]').filter(function (c) { return known.indexOf(c) >= 0; }); } catch (e) {}
+    var saved = session.get(K + 'day');
     var state = { day: saved === 'all' || days.indexOf(saved) >= 0 ? saved : (days[0] || 'all'), sel: sel, q: '',
-      fav: session.get('mfav') === '1' };
+      fav: session.get(K + 'mfav') === '1' };
     // Choisir un jour ou un championnat met fin à la recherche d'équipe
     var clearQ = function () { state.q = ''; if (qIn) qIn.value = ''; };
 
@@ -773,9 +774,9 @@
     var onDay = function (d) { return d >= today && (state.day === 'all' || d === state.day); };
     var plural = function (n) { return n === 1 ? T.one_match : fmt(T.n_matches, { n: n }); };
     var save = function () {
-      local.set('leagues', JSON.stringify(state.sel));
-      session.set('day', state.day);
-      session.set('mfav', state.fav ? '1' : '0');
+      local.set(K + 'leagues', JSON.stringify(state.sel));
+      session.set(K + 'day', state.day);
+      session.set(K + 'mfav', state.fav ? '1' : '0');
     };
     // Favoris du compte : équipes suivies (noms) et championnats favoris (codes)
     var favT = [], favL = [];
@@ -799,7 +800,7 @@
     // Championnats pliés : au-delà des 6 premiers quand la journée est chargée (sauf favoris, choix ou recherche), ou
     // au choix de la personne (flèche à droite du nom), gardé jusqu'à la fermeture de l'appli
     var folds = {};
-    try { folds = JSON.parse(session.get('folds') || '{}') || {}; } catch (e) {}
+    try { folds = JSON.parse(session.get(K + 'folds') || '{}') || {}; } catch (e) {}
     var foldOne = function (g, f) {
       g.classList.toggle('folded', f);
       g.querySelector('.lg-fold').setAttribute('aria-expanded', !f);
@@ -953,7 +954,7 @@
         var g = fd.closest('.lg');
         var shut = !g.classList.contains('folded');
         folds[g.dataset.league] = shut ? 1 : 0;
-        session.set('folds', JSON.stringify(folds));
+        session.set(K + 'folds', JSON.stringify(folds));
         foldOne(g, shut);
         return;
       }

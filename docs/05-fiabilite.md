@@ -377,3 +377,42 @@ elles existent, passent avant) :
   d'apprentissage sont petits (47 à 148 matchs) : à refaire en juin 2027. Avec des cotes (Libertadores, Sudamericana),
   le calage sur les cotes passe avant tout cela.
 - Confiance inchangée : au plus « moyenne » sans cotes, « faible » pour les coupes africaines (jamais dans les paris du jour).
+
+## Basket : NBA et EuroLeague (test du 22/12/2026)
+
+Moteur `probalis/basket/` : forces des équipes (écart et total de points du temps réglementaire, matchs récents
+comptés davantage), mélangées aux cotes ; puis chance de chaque score, prolongations ajoutées en cas d'égalité.
+Réglages appris sur 2024/25, test sur des matchs jamais vus (2025/26 entière et 2026/27 jusqu'au 21/12/2026), chaque
+match prévu avec les seuls matchs joués avant lui. Commande : `python -m probalis.basket.backtest NBA` (ou `EUL`).
+
+| | NBA | EuroLeague |
+|---|---|---|
+| Matchs testés | 1 747 | 582 |
+| Cotes d'avant-match | ESPN (ESPN BET, DraftKings), gratuites | pas d'anciennes cotes gratuites |
+| Vainqueur, cotes seules (Brier, plus petit = meilleur) | 0,2009 | — |
+| Vainqueur, forces seules | 0,2096 | 0,2231 |
+| Vainqueur, Probalis | 0,2009 (poids des cotes appris : 100 %) | 0,2231 |
+
+Tous les paris à 50 % ou plus (vainqueur, 1-N-2 du temps réglementaire, handicaps, totaux, points d'une équipe,
+pair/impair, 1re mi-temps) : chance annoncée contre part réellement gagnée.
+
+| Chance annoncée | NBA : paris | annoncé / arrivé | EuroLeague : paris | annoncé / arrivé |
+|---|---|---|---|---|
+| 50-55 % | 12 098 | 51,3 % / 51,3 % | 3 996 | 51,4 % / 51,9 % |
+| 55-60 % | 4 308 | 57,0 % / 57,3 % | 1 398 | 57,1 % / 56,5 % |
+| 60-65 % | 16 577 | 62,7 % / 62,8 % | 3 839 | 63,2 % / 62,2 % |
+| 65-70 % | 5 503 | 66,7 % / 67,3 % | 3 389 | 66,9 % / 66,1 % |
+| 70-75 % | 4 136 | 71,7 % / 71,7 % | 1 689 | 72,9 % / 71,2 % |
+| 75-80 % | 415 | 77,3 % / 78,3 % | 89 | 77,2 % / 82,0 % |
+| 80-90 % | 479 | 84,2 % / 88,3 % | 39 | 82,3 % / 82,1 % |
+
+- **NBA** : les cotes font toujours mieux que nos forces ; le moteur les suit entièrement (poids 1). Les chances
+  annoncées tiennent à moins d'un point près jusqu'à 75 %. Au-delà, il en arrive un peu plus qu'annoncé : le moteur
+  est prudent sur les très gros favoris, jamais l'inverse.
+- **EuroLeague** : forces seules, un peu trop sûres entre 60 et 75 % (1 à 1,7 point). Sur le site, les cotes de The Odds
+  API (vainqueur et total) comptent pour 80 % : poids fixé d'avance, faute d'anciennes cotes pour l'apprendre. À
+  vérifier sur les vrais matchs, une fois quelques semaines d'analyses gardées.
+- Égalités à la fin du temps réglementaire : NBA 5,0 %, EuroLeague 3,6 %, plus que ce que donne une loi normale (corrigé
+  par `tie_boost`). Points d'une prolongation (les deux équipes) : NBA 21,9, EuroLeague 23,1.
+- Avoir raison sur la chance ne veut pas dire gagner de l'argent : en NBA surtout, les cotes des bookmakers sont déjà
+  très justes.

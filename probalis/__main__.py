@@ -52,6 +52,13 @@ def main() -> None:
             # Sources en panne : on ne remplace pas le site en ligne par un site vide.
             print("Aucun match analysé : site non généré.")
             sys.exit(1)
+        # Basket (NBA, EuroLeague) : une panne ici n'empêche jamais le site du foot d'être mis à jour
+        try:
+            from .basket.pipeline import run as basket_run
+            print("Analyse des matchs de basket…")
+            data["basket"] = basket_run()
+        except Exception as e:  # noqa: BLE001
+            print(f"Basket : calcul impossible ({type(e).__name__}: {e}).")
         out = build(data)
         print(f"{len(data['matches'])} matchs analysés. Site généré dans {out}")
     elif cmd == "serve":

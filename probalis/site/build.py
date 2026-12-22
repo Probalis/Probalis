@@ -9,6 +9,7 @@ import gzip
 import hashlib
 import json
 import math
+import os
 import secrets
 import shutil
 import sys
@@ -25,7 +26,8 @@ from ..football import espn
 from ..football.fixtures import normalize
 from ..football.engine import load_params
 from ..football.leagues import BY_CODE, LEAGUES
-from . import config, explain, history, i18n, picks, qr, site_text
+from ..basket import history as bhistory
+from . import basket_site, config, explain, history, i18n, picks, qr, site_text
 from .today import message as today_message
 from .logos import Logos
 from .lock import Locker
@@ -1439,6 +1441,10 @@ def _site_pages(env: Environment, hist: dict, today: str, slugs: set, sim: dict 
                    "leagues": [{"name": lg.name_fr if lang == "fr" else lg.name_en,
                                 "country": lg.country_fr if lang == "fr" else lg.country_en} for lg in lgs]}
                   for key, lgs in league_sections() if lgs]
+        # Basket (22/12/2026) : sa propre rubrique
+        groups.append({"title": i18n.UI[lang]["sport_basket"],
+                       "leagues": [{"name": lg.name_fr if lang == "fr" else lg.name_en,
+                                    "country": lg.country_fr if lang == "fr" else lg.country_en} for lg in basket_site.LEAGUES]})
         ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Probalis", "url": site_url + here,
               "applicationCategory": "SportsApplication", "operatingSystem": "Android, iOS, Windows, macOS",
               "inLanguage": lang, "description": s["description"],
@@ -1504,10 +1510,22 @@ def build(data: dict) -> Path:
     live = history.live_scores(hist)  # matchs en cours : paris et verdicts déjà joués d'avance
     if live:
         print(f"Matchs en cours : {len(live)} (paris déjà gagnés ou perdus réglés tout de suite).")
+    # Basket (22/12/2026) : historique des paris réglé avec les scores ; une panne du basket n'arrête jamais le foot
+    bdata = data.get("basket") or {}
+    n_basket = len(bdata.get("matches") or [])
+    try:
+        bhist = bhistory.load(site["site_url"])
+        bhistory.update(bhist, bdata.get("matches") or [], now)
+        b_settled = bhistory.settle(bhist, bdata.get("results") or {}, now)
+        bhistory.compact(bhist, now)
+        print(f"Basket : {n_basket} match(s) à venir, {b_settled} résultat(s) ajouté(s) à l'historique.")
+    except Exception as e:  # noqa: BLE001
+        bhist = None
+        print(f"Basket : historique non mis à jour ({type(e).__name__}: {e}).")
     global LOGOS, TEAM_BADGES
     LOGOS = Logos()
     TEAM_BADGES = _badge_registry(_all_teams(data, hist))
-    added = LOGOS.prepare(_logo_urls(data, hist))
+    added = LOGOS.prepare(_logo_urls(data, hist) | basket_site.logo_urls(bdata, bhist))
     if added:
         print(f"Logos : {added} logo(s) ajouté(s) à notre copie.")
     slugs = {m["slug"] for m in data["matches"] if m["league"] in BY_CODE}
@@ -1548,8 +1566,16 @@ def build(data: dict) -> Path:
         lk.start(f"{lang}/index")
         (out / "index.html").write_text(env.get_template("matches.html").render(
             **common, page="matches", root="", path="index.html", groups=groups, chips=chips, sheet=sheet,
-            featured=featured, lead=lead, n_matches=len(views), tops=_tops_today(pdays, today), yday=yday),
+            featured=featured, lead=lead, n_matches=len(views), tops=_tops_today(pdays, today), yday=yday,
+            sport="foot", n_foot=len(views), n_basket=n_basket),
             encoding="utf-8")
+        try:
+            bpages = basket_site.write_pages(env, lk, {**common, "n_foot": len(views)}, lang, out, bdata, bhist, now)
+        except Exception as e:  # noqa: BLE001
+            bpages = set()
+            print(f"Basket : pages non écrites ({type(e).__name__}: {e}).")
+            if os.environ.get("PROBALIS_STRICT"):
+                raise
         lk.start(f"{lang}/paris")
         (out / "paris.html").write_text(env.get_template("bets.html").render(fams=list(picks.FILTERS),
             **common, page="bets", root="", path="paris.html", days=pdays,
@@ -1562,7 +1588,7 @@ def build(data: dict) -> Path:
         (out / "historique.html").write_text(env.get_template("history.html").render(
             **common, page="historique", root="", path="historique.html",
             h=_history_view(hist, today, lang, links), an=_analyses_view(hist, now, lang, links), sim=sim,
-            tiers=list(picks.TIERS)), encoding="utf-8")
+            tiers=list(picks.TIERS), bh=basket_site.history_view(bhist, now, lang, bpages)), encoding="utf-8")
         # Compte, offres Premium, pages légales
         lk.start(f"{lang}/compte")
         (out / "compte.html").write_text(env.get_template("account.html").render(
@@ -1601,6 +1627,8 @@ def build(data: dict) -> Path:
                 **common, page="historique", m=pv, root="../", path=f"match/{pv['slug']}.html", noindex=True),
                 encoding="utf-8")
 
+    if bhist is not None:
+        bhistory.save(bhist, PUBLIC, now)
     lk.start("site")
     _site_pages(env, hist, today, slugs, sim, cfg, site, version, now, odds_api)
     # Adresse inconnue (vieux lien de match…) : page 404 qui renvoie vers l'historique ou l'accueil
