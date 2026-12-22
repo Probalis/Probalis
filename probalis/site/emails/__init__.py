@@ -1,5 +1,7 @@
-"""E-mails Probalis : bienvenue, reçu d'achat, rappel avant la fin du Premium, grand choc demain, cadeau de l'admin,
-récompense du parrainage et Premium activé. Envoyés par Gmail (programme Google Apps Script, voir gmail_script.js)
+"""E-mails Probalis : bienvenue, reçu d'achat, cadeau de l'admin, récompense du parrainage et Premium activé. Depuis le
+22/12/2026, plus aucun e-mail quotidien (grand choc de demain, rappel de fin de Premium) : ce qui part chaque jour passe
+par les notifications (voir probalis/site/today.py et la fonction Supabase « alerts »). Les e-mails restent pour les
+moments importants. Envoyés par Gmail (programme Google Apps Script, voir gmail_script.js)
 ou par Resend, selon les secrets enregistrés.
 
 Une seule source pour les modèles : ce fichier + layout.html. La commande
@@ -25,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 SHARED = ROOT / "supabase" / "functions" / "_shared"
 PREVIEWS = ROOT / "docs" / "emails"
-KINDS = ("welcome", "receipt", "expiry", "big_match", "gift", "reward", "premium_on")
+KINDS = ("welcome", "receipt", "gift", "reward", "premium_on")
 LANGS = ("fr", "en")
 
 _P = 'style="margin:0 0 14px;"'
@@ -38,40 +40,18 @@ def _table(rows: list[tuple[str, str]]) -> str:
     return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 6px;">{inner}</table>'
 
 
-def _match_card(draw: str) -> str:
-    cell = ('<td width="33%" align="center" style="padding:12px 4px;background:#F5F7FA;border-radius:12px;">'
-            '<div style="font-size:22px;font-weight:700;color:#0B1F3A;">{p}</div>'
-            '<div style="font-size:12px;color:#5B6B82;">{l}</div></td>')
-    team = ('<td width="42%" align="center" valign="top" style="font-size:15px;font-weight:700;color:#0B1F3A;">'
-            '<img src="{logo}" width="52" height="52" alt="" style="display:block;margin:0 auto 8px;border:0;">{name}</td>')
-    return (
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 14px;">'
-        '<tr><td colspan="3" align="center" style="padding-bottom:12px;font-size:13px;font-weight:700;color:#5B6B82;">'
-        '{{league}} · {{kickoff}}</td></tr><tr>'
-        + team.format(logo="{{home_logo}}", name="{{home}}")
-        + '<td width="16%" align="center" style="font-size:14px;font-weight:700;color:#7A889C;">VS</td>'
-        + team.format(logo="{{away_logo}}", name="{{away}}")
-        + '</tr></table>'
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="6" border="0" style="margin:0 0 10px;"><tr>'
-        + cell.format(p="{{p1}}", l="1") + cell.format(p="{{px}}", l=draw) + cell.format(p="{{p2}}", l="2")
-        + '</tr></table>'
-    )
-
-
 TEXTS = {
     "fr": {
         "responsible": "18+ · Les probabilités ne sont pas des certitudes. Ne mise jamais plus que ce que tu peux perdre.",
         "manage": "Gérer mes e-mails", "unsub": "Me désinscrire",
         "reason_account": "Tu reçois cet e-mail parce que tu as un compte Probalis.",
-        "reason_news": "Tu reçois cet e-mail parce que tu as activé les alertes des grands chocs.",
-        "reason_reminders": "Tu reçois cet e-mail parce que tu as activé le rappel avant la fin du Premium.",
         "welcome": {
             "subject": "Bienvenue sur Probalis, {{name}}",
             "preheader": "Les vraies probabilités de chaque pari, sans promesse magique.",
             "kicker": "Bienvenue", "title": "Ravi de te compter parmi nous, {{name}} !",
             "body": [
                 "Probalis calcule la vraie chance de chaque pari, à partir des cotes du marché et de nos modèles statistiques. Pas de « coup sûr », pas de « pari en or » : juste des chiffres honnêtes pour décider en connaissance de cause.",
-                "<b>Pour bien démarrer :</b><br>• Chaque jour, tu as droit à 1 analyse complète gratuite : ouvre le match de ton choix et débloque-la.<br>• Utilise « Compare ta cote » : entre la cote de ton bookmaker, on te dit si c'est un bon prix.<br>• Active les alertes des grands chocs dans <a href=\"{{account_url}}\" style=\"color:#15803D;font-weight:700;\">Mon compte</a> : un e-mail la veille des plus belles affiches.",
+                "<b>Pour bien démarrer :</b><br>• Chaque jour, tu as droit à 1 analyse complète gratuite : ouvre le match de ton choix et débloque-la.<br>• Utilise « Compare ta cote » : entre la cote de ton bookmaker, on te dit si c'est un bon prix.<br>• Active les notifications dans <a href=\"{{account_url}}\" style=\"color:#15803D;font-weight:700;\">Mon compte</a> : chaque matin les analyses du jour, et les alertes de tes équipes et de tes matchs (but, carton rouge, fin du match).",
                 "Invite tes amis avec ton lien : chaque ami inscrit te rapporte des <b>analyses offertes</b>, à utiliser sur les matchs de ton choix. Tu le trouves dans <a href=\"{{rewards_url}}\" style=\"color:#15803D;font-weight:700;\">Récompenses</a>.",
                 "Envie d'aller plus loin ? <a href=\"{{premium_url}}\" style=\"color:#15803D;font-weight:700;\">Premium</a> débloque l'analyse de tous les matchs, sans pub, avec un pass de 7 jours à 1 an, sans abonnement.",
             ],
@@ -88,30 +68,6 @@ TEXTS = {
                 "Paiement unique, <b>sans abonnement</b> : rien ne sera prélevé automatiquement à la fin de ton pass.",
             ],
             "cta": "Profiter du Premium", "cta_url": "{{home_url}}", "unsubscribe": False, "reason": "reason_account",
-        },
-        "expiry": {
-            "subject": "Ton Premium se termine le {{until}}",
-            "preheader": "Prolonge-le en un clic si tu veux garder l'analyse de tous les matchs.",
-            "kicker": "Rappel", "title": "Ton Premium se termine bientôt",
-            "body": [
-                "Bonjour {{name}}, ton pass Premium prend fin le <b>{{until}}</b>.",
-                "Ensuite, tu repasses automatiquement en gratuit (1 analyse complète par jour, avec quelques pubs). Rien n'est prélevé sans ton accord.",
-                "Pour garder l'analyse de tous les matchs, sans pub, prends un nouveau pass : il s'ajoutera à la suite de l'actuel.",
-            ],
-            "cta": "Prolonger mon Premium", "cta_url": "{{premium_url}}", "unsubscribe": True, "reason": "reason_reminders",
-        },
-        "big_match": {
-            "subject": "Demain : {{home}} – {{away}}, nos probabilités",
-            "preheader": "{{league}} · {{kickoff}} · {{home}} {{p1}}, nul {{px}}, {{away}} {{p2}}",
-            "kicker": "Grand choc demain", "title": "{{home}} – {{away}}",
-            "body": [
-                _match_card("Nul"),
-                "Plus de 2,5 buts : <b>{{over25}}</b> · Les deux équipes marquent : <b>{{btts}}</b>",
-                "{{{others_html}}}",
-            ],
-            "text": ["{{league}} · {{kickoff}}", "{{home}} {{p1}} · Nul {{px}} · {{away}} {{p2}}",
-                     "Plus de 2,5 buts : {{over25}} · Les deux équipes marquent : {{btts}}"],
-            "cta": "Voir l'analyse complète", "cta_url": "{{match_url}}", "unsubscribe": True, "reason": "reason_news",
         },
         "gift": {
             "subject": "{{name}}, un cadeau t'attend sur Probalis : {{gift}}",
@@ -154,15 +110,13 @@ TEXTS = {
         "responsible": "18+ · Probabilities are not certainties. Never stake more than you can afford to lose.",
         "manage": "Manage my emails", "unsub": "Unsubscribe",
         "reason_account": "You're receiving this email because you have a Probalis account.",
-        "reason_news": "You're receiving this email because you turned on big-match alerts.",
-        "reason_reminders": "You're receiving this email because you turned on the Premium reminder.",
         "welcome": {
             "subject": "Welcome to Probalis, {{name}}",
             "preheader": "The real probability of every bet, no magic promises.",
             "kicker": "Welcome", "title": "Great to have you on board, {{name}}!",
             "body": [
                 "Probalis works out the real chance of every bet from market odds and our statistical models. No \"sure bets\", no \"golden tips\": just honest numbers so you can decide with full knowledge.",
-                "<b>Getting started:</b><br>• Every day you get 1 free full analysis: open the match of your choice and unlock it.<br>• Use \"Check your odds\": enter your bookmaker's price and we tell you if it's a good one.<br>• Turn on big-match alerts in <a href=\"{{account_url}}\" style=\"color:#15803D;font-weight:700;\">My account</a>: an email the day before the biggest matches.",
+                "<b>Getting started:</b><br>• Every day you get 1 free full analysis: open the match of your choice and unlock it.<br>• Use \"Check your odds\": enter your bookmaker's price and we tell you if it's a good one.<br>• Turn on notifications in <a href=\"{{account_url}}\" style=\"color:#15803D;font-weight:700;\">My account</a>: today's analyses every morning, and alerts for your teams and matches (goal, red card, full time).",
                 "Invite your friends with your link: every friend who signs up earns you <b>free analyses</b> to use on the matches you choose. You'll find it in <a href=\"{{rewards_url}}\" style=\"color:#15803D;font-weight:700;\">Rewards</a>.",
                 "Want more? <a href=\"{{premium_url}}\" style=\"color:#15803D;font-weight:700;\">Premium</a> unlocks the analysis of every match, ad-free, with a pass from 7 days to 1 year and no subscription.",
             ],
@@ -179,30 +133,6 @@ TEXTS = {
                 "One-off payment, <b>no subscription</b>: nothing will be charged automatically when your pass ends.",
             ],
             "cta": "Enjoy Premium", "cta_url": "{{home_url}}", "unsubscribe": False, "reason": "reason_account",
-        },
-        "expiry": {
-            "subject": "Your Premium ends on {{until}}",
-            "preheader": "Extend it in one tap if you want to keep every match's analysis.",
-            "kicker": "Reminder", "title": "Your Premium ends soon",
-            "body": [
-                "Hi {{name}}, your Premium pass ends on <b>{{until}}</b>.",
-                "After that you're automatically back on the free plan (1 full analysis a day, with a few ads). Nothing is charged without your consent.",
-                "To keep the analysis of every match, ad-free, get a new pass: it will be added after the current one.",
-            ],
-            "cta": "Extend my Premium", "cta_url": "{{premium_url}}", "unsubscribe": True, "reason": "reason_reminders",
-        },
-        "big_match": {
-            "subject": "Tomorrow: {{home}} – {{away}}, our probabilities",
-            "preheader": "{{league}} · {{kickoff}} · {{home}} {{p1}}, draw {{px}}, {{away}} {{p2}}",
-            "kicker": "Big match tomorrow", "title": "{{home}} – {{away}}",
-            "body": [
-                _match_card("Draw"),
-                "Over 2.5 goals: <b>{{over25}}</b> · Both teams to score: <b>{{btts}}</b>",
-                "{{{others_html}}}",
-            ],
-            "text": ["{{league}} · {{kickoff}}", "{{home}} {{p1}} · Draw {{px}} · {{away}} {{p2}}",
-                     "Over 2.5 goals: {{over25}} · Both teams to score: {{btts}}"],
-            "cta": "See the full analysis", "cta_url": "{{match_url}}", "unsubscribe": True, "reason": "reason_news",
         },
         "gift": {
             "subject": "{{name}}, a gift is waiting for you on Probalis: {{gift}}",
@@ -244,7 +174,6 @@ TEXTS = {
 }
 
 # Libellés utilisés par les e-mails de la tâche quotidienne
-OTHERS_TITLE = {"fr": "Les autres belles affiches de demain", "en": "Tomorrow's other big matches"}
 
 
 def _env() -> Environment:
@@ -281,8 +210,6 @@ def build_templates() -> dict:
             sep = " : " if lang == "fr" else ": "
             body_text = e.get("text") or [_text(p) for p in e["body"] if not p.startswith("{{{")]
             parts = [e["title"], *body_text]
-            if kind == "big_match":
-                parts.append("{{{others_text}}}")
             parts += [f"{e['cta']}{sep}{e['cta_url']}", "—", t["responsible"], t[e["reason"]],
                       f"{t['manage']}{sep}{{{{account_url}}}}"]
             if e["unsubscribe"]:
@@ -341,22 +268,16 @@ def generate() -> None:
     SHARED.mkdir(parents=True, exist_ok=True)
     (SHARED / "emails.json").write_text(json.dumps(tpls, ensure_ascii=False, indent=1), encoding="utf-8")
     PREVIEWS.mkdir(parents=True, exist_ok=True)
-    # Aperçus : liens vers le site construit dans public/ ; le grand choc vient des vraies données si elles existent
+    # Aperçus : liens vers le site construit dans public/
     site = "../../public"
-    from . import daily
-    data = daily.local_data()
+    for old in list(PREVIEWS.glob("expiry_*")) + list(PREVIEWS.glob("big_match_*")):  # modèles retirés le 22/12/2026
+        old.unlink()
     items = []
     for kind in KINDS:
         for lang in LANGS:
             v = {**SAMPLES[lang], **links(site, lang), "unsubscribe_url": "#",
                  "home_logo": f"{site}/icons/icone-192.png", "away_logo": f"{site}/icons/icone-192.png",
-                 "others_html": others_html([("Real Madrid – Liverpool", "Ligue des champions" if lang == "fr"
-                                              else "Champions League", "21:00")], lang),
                  "note_html": note_html(SAMPLES[lang]["note"])}
-            if kind == "big_match" and data:
-                picks = daily.big_matches(data, None)
-                if picks:
-                    v.update(daily.match_values(picks[0], picks[1:4], lang, site))
             name = f"{kind}_{lang}.html"
             (PREVIEWS / name).write_text(fill(tpls[kind][lang]["html"], v), encoding="utf-8")
             (PREVIEWS / f"{kind}_{lang}.txt").write_text(fill(tpls[kind][lang]["text"], v, False), encoding="utf-8")
@@ -364,21 +285,11 @@ def generate() -> None:
     (PREVIEWS / "index.html").write_text(
         '<!doctype html><meta charset="utf-8"><title>Aperçu des e-mails Probalis</title>'
         '<body style="font-family:system-ui,sans-serif;padding:24px;line-height:1.7"><h1>Aperçu des e-mails Probalis</h1>'
-        '<p>Exemples remplis avec de fausses valeurs (le « grand choc » utilise les vrais matchs de public/data '
-        f'quand ils existent). Une version texte .txt accompagne chaque e-mail.</p><ul>{"".join(items)}</ul></body>',
+        '<p>Exemples remplis avec de fausses valeurs. Une version texte .txt accompagne chaque e-mail.</p>'
+        f'<ul>{"".join(items)}</ul></body>',
         encoding="utf-8")
     print(f"Modèles écrits dans {SHARED / 'emails.json'}")
     print(f"Aperçus dans {PREVIEWS / 'index.html'}")
-
-
-def others_html(items: list[tuple[str, str, str]], lang: str) -> str:
-    """Petite liste « autres affiches de demain » (texte protégé ici, inséré tel quel dans le modèle)."""
-    if not items:
-        return ""
-    lis = "".join(f'<li style="margin:0 0 6px;"><b>{html.escape(m)}</b> · {html.escape(lg)} · {html.escape(ko)}</li>'
-                  for m, lg, ko in items)
-    return (f'<p style="margin:18px 0 6px;font-weight:700;">{OTHERS_TITLE[lang]}</p>'
-            f'<ul style="margin:0;padding-left:18px;color:#5B6B82;font-size:14px;">{lis}</ul>')
 
 
 def note_html(note: str | None) -> str:

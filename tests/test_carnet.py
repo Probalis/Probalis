@@ -16,6 +16,7 @@ from probalis.site import build, picks
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "probalis" / "site"
 MIGRATION = ROOT / "supabase" / "migrations" / "20261205130000_carnet_paris.sql"
+ALERTS = ROOT / "supabase" / "functions" / "alerts"
 
 
 def test_results_data_keeps_recent_scores_void_and_missing_stats():
@@ -103,3 +104,33 @@ def test_ticket_page_and_texts_have_the_carnet():
         for k in ("bk_saved", "bk_won", "bk_lost", "bk_void", "bk_pending", "bk_sum_title", "bk_manual", "bk_profit"):
             assert js.get(k), (lang, k)
         assert i18n.UI[lang]["mode_book"] and i18n.UI[lang]["play_btn"]
+
+
+def _block(text: str) -> list[str]:
+    m = re.search(r"// <book-calc>.*?\n(.*?)// </book-calc>", text, re.S)
+    assert m, "bloc <book-calc> introuvable"
+    return [line.strip() for line in m.group(1).splitlines() if line.strip()]
+
+
+def test_server_settles_with_the_same_rules_as_the_app():
+    """22/12/2026 : la fonction alerts règle aussi les coupons du carnet (un coupon jamais rouvert dans les 21 jours
+    restait en attente pour toujours). Ses règles sont une copie exacte de celles de l'appli."""
+    app = _block((SITE / "static" / "app.js").read_text(encoding="utf-8"))
+    core = (ALERTS / "core.mjs").read_text(encoding="utf-8")
+    assert _block(core) == app, "le bloc <book-calc> de core.mjs doit rester une copie exacte de celui de app.js"
+    assert "export { legState, couponState };" in core
+
+
+def test_server_settling_never_overwrites_and_runs_rarely():
+    ts = (ALERTS / "index.ts").read_text(encoding="utf-8")
+    fn = ts[ts.index("async function settleBook"):ts.index("Deno.serve(")]
+    assert "slips?res=is.null&created_at=gte." in fn                          # seulement les coupons en attente, récents
+    assert re.search(r'rest\("PATCH", `slips\?id=in\.\(.*?\)&res=is\.null`', fn)  # jamais un résultat donné à la main
+    assert "slips_next" in fn and "BOOK_EVERY" in fn                         # au plus toutes les 30 minutes
+    assert "if (dry) continue;" in fn                                        # l'essai n'écrit rien
+    assert "/data/results.json" in fn
+    body = ts[ts.index("Deno.serve("):]
+    # Une panne du carnet n'empêche jamais les alertes, et il passe après le contrôle de la clé
+    assert body.index("allowed(req)") < body.index("settleBook(now, dry)")
+    assert re.search(r"try \{\s*book = await settleBook\(now, dry\);\s*\} catch", body)
+

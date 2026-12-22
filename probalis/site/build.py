@@ -26,6 +26,7 @@ from ..football.fixtures import normalize
 from ..football.engine import load_params
 from ..football.leagues import BY_CODE, LEAGUES
 from . import config, explain, history, i18n, picks, qr, site_text
+from .today import message as today_message
 from .logos import Logos
 from .lock import Locker
 from .icons import GOOGLE_G, icon, logo_mark
@@ -1048,7 +1049,7 @@ def _dump(path: Path, obj, gz: bool = False) -> None:
 
 def full_data_file() -> Path:
     """Copie des données complètes (toutes les probabilités) gardée sur l'ordinateur qui construit le site, jamais
-    publiée : elle sert aux e-mails du jour et aux captures de la vitrine."""
+    publiée : elle sert aux captures de la vitrine."""
     return ROOT / "data" / "cache" / "site-matches.json"
 
 
@@ -1626,6 +1627,7 @@ def build(data: dict) -> Path:
     _write_live()
     history.save(hist, PUBLIC / "data", now)
     _dump(PUBLIC / "data" / "results.json", _results_data(hist, now))  # carnet « Mes paris »
+    _dump(PUBLIC / "data" / "today.json", today_message(data, now))  # notification du matin (fonction alerts)
     n_logos = LOGOS.publish(PUBLIC)
     print(f"Logos : {n_logos // 2} publiés sur notre site" + (f", {len(LOGOS.missing)} encore chez TheSportsDB"
                                                               if LOGOS.missing else ""))

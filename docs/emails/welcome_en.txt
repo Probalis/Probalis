@@ -5,7 +5,7 @@ Probalis works out the real chance of every bet from market odds and our statist
 Getting started:
 • Every day you get 1 free full analysis: open the match of your choice and unlock it.
 • Use "Check your odds": enter your bookmaker's price and we tell you if it's a good one.
-• Turn on big-match alerts in My account (../../public/en/compte.html): an email the day before the biggest matches.
+• Turn on notifications in My account (../../public/en/compte.html): today's analyses every morning, and alerts for your teams and matches (goal, red card, full time).
 
 Invite your friends with your link: every friend who signs up earns you free analyses to use on the matches you choose. You'll find it in Rewards (../../public/en/recompenses.html).
 

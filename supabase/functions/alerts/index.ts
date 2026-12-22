@@ -18,10 +18,22 @@
 // connaissance de l'adresse de l'abonnement (secrète, propre à ce téléphone) permet de couper, et seulement pour ce
 // téléphone et ce match (marque « al:mute:<match>:<abonnement> », effacée après 3 jours comme les autres).
 //
-// Essai sans rien envoyer : { "dry": true, "now": "2026-11-29T16:00:00Z" } renvoie les alertes qui partiraient.
+// Carnet « Mes paris » (22/12/2026) : à chaque passage, au plus toutes les 30 minutes (marque « slips_next » dans
+// app_secrets), la fonction règle aussi les coupons du carnet encore en attente, avec les scores publiés par le site
+// (/data/results.json) et les mêmes règles que l'appli (core.mjs, settleSlips). Avant, seule l'appli du membre les
+// réglait, quand il ouvrait « Mon carnet » : un coupon jamais rouvert dans les 21 jours restait en attente pour toujours.
+//
+// Le matin (22/12/2026) : le premier passage entre 9 h 05 et 13 h UTC (10 h 05 – 14 h au Cameroun) lance aussi, une fois par jour
+// (marque « al:morning:<jour> »), le travail du matin (_shared/notify.ts, morning) : notification « Les analyses du jour
+// sont prêtes » avec les textes de /data/today.json (écrits par la construction du site), rappel de fin de Premium,
+// ménage des cadeaux. Il remplace la tâche GitHub « E-mails du jour » : plus aucun e-mail quotidien.
+//
+// Essai sans rien envoyer : { "dry": true, "now": "2026-11-29T16:00:00Z" } renvoie les alertes qui partiraient (et, dans
+// « book », les coupons du carnet qui seraient réglés, sans rien écrire).
 import { json, preflight, readJson, rest, same, SITE_URL } from "../_shared/http.ts";
-import { pushSubs } from "../_shared/notify.ts";
-import { espnId, events, message, nextCheck, pgArray, phase, sees, wants } from "./core.mjs";
+import { morning, pushSubs } from "../_shared/notify.ts";
+import { BOOK_DAYS, BOOK_EVERY, bookResults, espnId, events, message, morningDay, nextCheck, pgArray, phase, sees, settleSlips,
+  todayTexts, wants } from "./core.mjs";
 
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
@@ -71,6 +83,52 @@ async function mute(body: Record<string, unknown>): Promise<Response> {
   return json({ ok: true, muted: true });
 }
 
+/** Carnet « Mes paris » : règle les coupons en attente avec les scores publiés par le site, au plus toutes les 30 minutes.
+ *  Renvoie ce qui a été réglé (null si ce n'était pas l'heure, ou si les scores sont illisibles). */
+async function settleBook(now: number, dry: boolean): Promise<Record<string, number> | null> {
+  if (!dry) {
+    const row = (await rest<{ value: { at?: string } }[]>("GET", "app_secrets?key=eq.slips_next&select=value"))[0];
+    if (Date.parse(row?.value?.at ?? "") > now) return null;
+    await rest("POST", "app_secrets?on_conflict=key",
+      [{ key: "slips_next", value: { at: new Date(now + BOOK_EVERY * 60000).toISOString() } }], "resolution=merge-duplicates");
+  }
+  const data = await getJson<{ m?: unknown }>(`${SITE_URL}/data/results.json`);
+  if (!data || !data.m || typeof data.m !== "object") return null;
+  const since = new Date(now - BOOK_DAYS * 86400000).toISOString();
+  const slips = await rest<{ id: string; legs: unknown[]; res: string | null }[]>("GET",
+    `slips?res=is.null&created_at=gte.${encodeURIComponent(since)}&select=id,legs,res&order=created_at.asc&limit=5000`);
+  const todo = settleSlips(slips, bookResults(data));
+  const at = new Date(now).toISOString();
+  const done: Record<string, number> = { pending: slips.length };
+  for (const [res, ids] of Object.entries(todo) as [string, string[]][]) {
+    if (!ids.length) continue;
+    done[res] = ids.length;
+    if (dry) continue;
+    for (let i = 0; i < ids.length; i += 100) {
+      // « res=is.null » : un résultat donné entre-temps à la main par le membre n'est jamais écrasé
+      await rest("PATCH", `slips?id=in.(${ids.slice(i, i + 100).join(",")})&res=is.null`, { res, settled_at: at }, "return=minimal");
+    }
+  }
+  return done;
+}
+
+/** Le travail du matin, une fois par jour, au premier passage entre 9 h 05 et 13 h UTC (jamais pendant un essai). */
+async function morningTask(now: number, dry: boolean): Promise<Record<string, unknown> | null> {
+  const day = morningDay(now);
+  if (dry || !day) return null;
+  const took = await rest<unknown[]>("POST", "app_secrets?on_conflict=key",
+    [{ key: `al:morning:${day}`, value: { at: new Date(now).toISOString() } }], "resolution=ignore-duplicates,return=representation");
+  if (!took.length) return null; // déjà fait aujourd'hui
+  try {
+    const file = await getJson<Record<string, unknown>>(`${SITE_URL}/data/today.json`);
+    return { day, ...(await morning(day, todayTexts(file, day))) };
+  } catch (e) {
+    // Raté : la marque est retirée, le passage suivant réessaie (la notification du jour garde sa propre marque)
+    await rest("DELETE", `app_secrets?key=eq.${encodeURIComponent(`al:morning:${day}`)}`).catch(() => {});
+    throw e;
+  }
+}
+
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
@@ -92,6 +150,21 @@ Deno.serve(async (req) => {
   }
   const dry = body.dry === true;
   const now = dry && typeof body.now === "string" && !Number.isNaN(Date.parse(body.now)) ? Date.parse(body.now) : Date.now();
+  // Carnet d'abord (rapide, au plus toutes les 30 minutes) ; une panne ici n'empêche jamais les alertes
+  let book: Record<string, number> | null = null;
+  try {
+    book = await settleBook(now, dry);
+  } catch (e) {
+    console.error("carnet", e);
+  }
+  // Le matin, une fois par jour ; une panne ici n'empêche jamais les alertes
+  let am: Record<string, unknown> | null = null;
+  try {
+    am = await morningTask(now, dry);
+  } catch (e) {
+    console.error("matin", e);
+  }
+  const reply = (o: Record<string, unknown>) => json({ ...o, ...(book ? { book } : {}), ...(am ? { morning: am } : {}) });
   try {
     const data = await getJson<{ matches?: Match[] }>(`${SITE_URL}/lk/data/alerts.json`, { Authorization: `Bearer ${SERVICE_KEY}` });
     const all = Array.isArray(data?.matches) ? data!.matches! : [];
@@ -99,7 +172,7 @@ Deno.serve(async (req) => {
     if (!active.length) {
       const next = nextCheck(all, now);
       if (!dry) await setNext(next);
-      return json({ ok: true, matches: all.length, active: 0, next: new Date(next).toISOString() });
+      return reply({ ok: true, matches: all.length, active: 0, next: new Date(next).toISOString() });
     }
 
     // Les membres à prévenir : équipe suivie, championnat favori ou cloche du match
@@ -122,14 +195,14 @@ Deno.serve(async (req) => {
         ended.map((m) => encodeURIComponent(`"al:${espnId(m)}:ft"`)).join(",")})&select=key`)).map((r) => r.key));
       watched = watched.filter((m) => !done.has(`al:${espnId(m)}:ft`));
     }
-    if (!watched.length) return json({ ok: true, active: active.length, fans: fans.length });
+    if (!watched.length) return reply({ ok: true, active: active.length, fans: fans.length });
     const subs: Sub[] = [];
     const ids = [...new Set(fans.map((f) => f.id))];
     for (let i = 0; i < ids.length; i += 100) {
       subs.push(...await rest<Sub[]>("GET", `push_subs?user_id=in.(${ids.slice(i, i + 100).join(",")})` +
         "&select=id,user_id,endpoint,p256dh,auth,lang"));
     }
-    if (!subs.length) return json({ ok: true, active: active.length, fans: fans.length, phones: 0 });
+    if (!subs.length) return reply({ ok: true, active: active.length, fans: fans.length, phones: 0 });
     const phones = new Map<string, Sub[]>();
     for (const s of subs) phones.set(s.user_id, [...(phones.get(s.user_id) ?? []), s]);
 
@@ -138,7 +211,7 @@ Deno.serve(async (req) => {
       phase(m, now) === "live" && /^[a-z0-9._]{3,24}\/\d{5,12}$/.test(m.e) ? getJson(`${SITE_URL}/live/ev/${m.e}.json`) : null));
     const found = watched.flatMap((m, i) => events(m, phase(m, now), lives[i], now)
       .map((e: Record<string, unknown>) => ({ m, e, key: `al:${m.e.split("/")[1] ?? m.s}:${e.key}` })));
-    if (!found.length) return json({ ok: true, active: active.length, watched: watched.length, alerts: 0 });
+    if (!found.length) return reply({ ok: true, active: active.length, watched: watched.length, alerts: 0 });
 
     // Marques : seules les alertes jamais vues reviennent de la base (deux passages en même temps n'envoient rien deux fois)
     let fresh: Set<string>;
@@ -153,7 +226,7 @@ Deno.serve(async (req) => {
       fresh = new Set(rows.map((r) => r.key));
     }
     const todo = found.filter((x) => fresh.has(x.key) && x.e.send);
-    if (!todo.length) return json({ ok: true, active: active.length, watched: watched.length, alerts: found.length, fresh: fresh.size, sent: 0 });
+    if (!todo.length) return reply({ ok: true, active: active.length, watched: watched.length, alerts: found.length, fresh: fresh.size, sent: 0 });
 
     // Téléphones qui ont coupé un de ces matchs (bouton « Couper ce match »)
     const matchIds = [...new Set(todo.map((x) => x.m.e.split("/")[1]).filter((id) => /^\d{5,12}$/.test(id ?? "")))];
@@ -195,7 +268,7 @@ Deno.serve(async (req) => {
     await Promise.all(watched.map(async (m) => {
       for (const x of todo) if (x.m === m) await send(x);
     }));
-    return json({ ok: true, active: active.length, watched: watched.length, alerts: found.length, fresh: fresh.size, sent,
+    return reply({ ok: true, active: active.length, watched: watched.length, alerts: found.length, fresh: fresh.size, sent,
       muted: muted.size, ...(dry ? { preview } : {}) });
   } catch (e) {
     console.error(e);

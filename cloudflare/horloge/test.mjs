@@ -22,14 +22,12 @@ for (let h = 0; h < 24 * 7 * 2; h++) {   // deux semaines, heure par heure
 }
 assert.equal(runs, 2 * 78, "78 calculs par semaine");
 
-// 2. Heure du Cameroun et e-mails du jour (10 h 05 au Cameroun = 9 h 05 UTC, chaque jour, avec envoi réel).
+// 2. Heure du Cameroun ; plus de tâche « E-mails du jour » (retirée le 22/12/2026) : seul le calcul est lancé.
 assert.deepEqual(localTime(new Date("2026-11-22T23:05:00Z")), { day: 1, hour: 0 }); // dimanche 23 h UTC = lundi 0 h
 for (let day = 0; day < 7; day++) {
   for (let hour = 0; hour < 24; hour++) {
     const d = new Date(Date.UTC(2026, 10, 22 + day, hour, 5));
-    const mails = workflowsFor(d).filter((w) => w.file === "emails.yml");
-    assert.equal(mails.length, hour === 9 ? 1 : 0, `e-mails à ${d.toISOString()}`);
-    if (mails.length) assert.deepEqual(mails[0].inputs, { dry_run: "false" });
+    assert.ok(workflowsFor(d).every((w) => w.file === "build.yml"), `seulement le calcul à ${d.toISOString()}`);
   }
 }
 
@@ -56,8 +54,8 @@ assert.equal(f.calls[0].init.headers.Authorization, "Bearer CLE");
 assert.deepEqual(JSON.parse(f.calls[0].init.body), { ref: "main" });
 
 f = fake([204]);
-await dispatch("CLE", { file: "emails.yml", inputs: { dry_run: "false" } }, { fetcher: f.fetcher, sleep: noSleep, log: quiet });
-assert.deepEqual(JSON.parse(f.calls[0].init.body), { ref: "main", inputs: { dry_run: "false" } });
+await dispatch("CLE", { file: "build.yml", inputs: { force: "true" } }, { fetcher: f.fetcher, sleep: noSleep, log: quiet });
+assert.deepEqual(JSON.parse(f.calls[0].init.body), { ref: "main", inputs: { force: "true" } });
 
 f = fake([502, "coupure", 204]);
 assert.equal(await dispatch("CLE", { file: "build.yml" }, { fetcher: f.fetcher, sleep: noSleep, log: quiet }), true);
@@ -81,8 +79,8 @@ f = fake([]);
 const sans = await tick(new Date("2026-11-24T05:05:00Z"), {}, { fetcher: f.fetcher, log: quiet });
 assert.deepEqual(sans, [{ file: "build.yml", ok: false }]);
 assert.equal(f.calls.length, 0, "sans clé : aucun appel");
-f = fake([204, 204]);
-const both = await tick(new Date("2026-11-28T09:05:00Z"), { GITHUB_TOKEN: "CLE" }, { fetcher: f.fetcher, sleep: noSleep, log: quiet });
-assert.deepEqual(both, [{ file: "build.yml", ok: true }, { file: "emails.yml", ok: true }], "samedi 10 h 05 : calcul et e-mails");
+f = fake([204]);
+const sat = await tick(new Date("2026-11-28T09:05:00Z"), { GITHUB_TOKEN: "CLE" }, { fetcher: f.fetcher, sleep: noSleep, log: quiet });
+assert.deepEqual(sat, [{ file: "build.yml", ok: true }], "samedi 10 h 05 : le calcul seul (plus d'e-mails du jour)");
 
 console.log("horloge : tous les tests réussis");

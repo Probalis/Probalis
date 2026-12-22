@@ -89,11 +89,14 @@ Les e-mails envoyés :
 |---|---|---|
 | Bienvenue | une seule fois, après la première connexion | tout nouveau compte |
 | Reçu d'achat | après chaque paiement confirmé | l'acheteur |
-| Rappel « ton Premium se termine » | 1 à 3 jours avant la fin du pass | Premium avec le rappel activé (par défaut) |
-| Grand choc demain | la veille d'un très grand match (sinon rien) | majeurs ayant activé les alertes |
+| Cadeau de l'admin | quand l'admin offre un cadeau | le membre choisi |
+| Récompense du parrainage | quand un filleul s'inscrit | le parrain |
+| Premium activé | quand le Premium est ajouté (paiement validé, cadeau) | le membre |
 
-Chaque alerte contient un lien « Me désinscrire » qui marche sans se connecter, et Gmail ou Outlook proposent
-aussi leur bouton « Se désabonner ». Personne ne reçoit deux fois le même e-mail.
+**Plus aucun e-mail quotidien depuis le 22/12/2026** (décision du porteur du projet) : le « grand choc demain » et le
+rappel « ton Premium se termine » par e-mail sont retirés. Ce qui part chaque jour passe par les notifications
+(« Les analyses du jour sont prêtes » le matin, rappel de fin de Premium 3 jours avant puis le dernier jour : voir
+docs/07). Les anciens liens « Me désinscrire » des e-mails déjà reçus marchent toujours.
 Pour changer les textes : `probalis/site/emails/__init__.py`, puis `python -m probalis.site.emails generate`.
 
 ## 6. Stripe (cartes, Apple Pay, Google Pay)
@@ -193,11 +196,10 @@ Le site lit les variables `PROBALIS_…` au moment de sa construction : la tâch
 
 Dès que ces valeurs sont là, le prochain build passe le site du mode démo au vrai mode.
 
-La tâche « E-mails du jour » (`.github/workflows/emails.yml`) tourne chaque jour à 10 h 05 heure du Cameroun (9 h 05 UTC),
-lancée par le minuteur Cloudflare `probalis-horloge` (voir `cloudflare/horloge/README.md`), dès que la variable
-`PROBALIS_SUPABASE_URL` existe (avant, elle est sautée sans rien coûter). Pour l'essayer :
-**Actions → E-mails du jour → Run workflow** (la case « Simulation » est cochée par défaut : rien n'est envoyé,
-le journal montre ce qui partirait).
+La tâche « E-mails du jour » (`.github/workflows/emails.yml`) est **retirée depuis le 22/12/2026** : plus d'e-mails
+quotidiens. Le travail du matin (notification du jour, rappel de fin de Premium, ménage des cadeaux) est lancé par la
+base elle-même, chaque matin vers 10 h 05 heure du Cameroun (fonction Supabase `alerts`, voir docs/07). Les secrets
+GitHub `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` ne sont donc plus nécessaires.
 
 ## 10. Tester avant d'ouvrir au public
 
@@ -206,11 +208,8 @@ le journal montre ce qui partirait).
 2. Connecte-toi avec Google sur le site, coche 18+, vérifie l'e-mail de bienvenue.
 3. Achète un pass de test depuis la page Premium (choisis la France pour Stripe, le Sénégal ou le Cameroun pour
    Flutterwave) : le Premium doit s'activer et le reçu arriver.
-4. Pour recevoir les 4 e-mails d'exemple d'un coup :
-
-   ```powershell
-   $env:RESEND_API_KEY="re_xxx"; $env:EMAIL_FROM="Probalis <alertes@mail.probalis.app>"; .venv\Scripts\python.exe -m probalis.site.emails test --to ton.adresse@exemple.com
-   ```
+4. Pour recevoir un e-mail d'essai : Probalis Office → onglet E-mails → « M'envoyer un test ». Les aperçus de tous
+   les e-mails sont dans `docs/emails/` (refaits par `python -m probalis.site.emails generate`).
 
 5. Remplace ensuite les clés de test par les vraies (`npx supabase secrets set …`).
 

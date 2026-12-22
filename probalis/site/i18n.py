@@ -429,7 +429,7 @@ _EXTRA = {
         "inv_link": "Ton lien d'invitation", "inv_copy": "Copier", "inv_share_wa": "WhatsApp", "inv_share": "Partager",
         "push_title": "Notifications",
         "push_device": "Notifications sur ce téléphone",
-        "push_device_help": "Les alertes de tes matchs, tes récompenses, tes cadeaux et l'activation de ton Premium.",
+        "push_device_help": "Les analyses du jour chaque matin, les alertes de tes matchs, tes récompenses, tes cadeaux et ton Premium.",
         "push_teams": "Alertes de mes équipes",
         "push_teams_help": "Pour les équipes que tu suis : 1 h avant le match, coup d'envoi, buts, cartons rouges, mi-temps "
                            "et fin du match, avec le logo du club. En Premium, en plus : le pari le plus sûr, « déjà validé » "
@@ -468,7 +468,7 @@ _EXTRA = {
         "signin_text": "Débloque 1 analyse gratuite par jour, garde tes championnats favoris et passe Premium quand tu veux.",
         "signin_perks": ["1 analyse complète gratuite chaque jour, sur le match de ton choix",
                          "Tes championnats favoris, sur tous tes appareils",
-                         "Un e-mail la veille des plus belles affiches (si tu le veux)",
+                         "Des notifications : les analyses du jour chaque matin, les alertes de tes équipes et de tes matchs",
                          "Le Premium : toutes les analyses, sans pub"],
         "adult_confirm": "J'ai 18 ans ou plus.",
         "google_btn": "Continuer avec Google",
@@ -478,12 +478,9 @@ _EXTRA = {
         "plan_title": "Ton offre", "plan_free": "Gratuit", "plan_premium": "Premium",
         "free_plan_text": "1 analyse complète par jour, sur le match de ton choix, avec quelques pubs.",
         "go_premium": "Passer Premium", "extend": "Prolonger",
-        "emails_title": "E-mails",
-        "email_news": "Grands chocs : une alerte la veille",
-        "email_news_help": "Au plus un e-mail par jour, seulement pour les plus belles affiches.",
         "email_reminders": "Rappel avant la fin du Premium",
-        "email_reminders_help": "Un e-mail deux jours avant la fin de ton pass, et une notification trois jours avant puis le dernier jour.",
-        "email_note": "Le message de bienvenue et les reçus d'achat sont toujours envoyés. Chaque e-mail contient un lien de désinscription.",
+        "email_reminders_help": "Une notification trois jours avant la fin de ton pass, puis le dernier jour.",
+        "email_note": "Par e-mail, tu ne reçois que l'essentiel : la bienvenue, tes achats et ton Premium, tes cadeaux. Tout le reste passe par les notifications.",
         "prefs_title": "Préférences", "language": "Langue",
         "fav_title": "Championnats favoris",
         "fav_help": "Les alertes des grands chocs ne concerneront que ces championnats. Aucun choisi : tous.",
@@ -497,7 +494,7 @@ _EXTRA = {
         "premium_lead": "Premium ne rend aucun pari sûr : il te donne toutes nos probabilités, pour décider en connaissance de cause.",
         "cmp_free": "Gratuit", "cmp_premium": "Premium",
         "cmp_rows": [["Analyse complète d'un match : plus de 90 marchés, cotes justes, compare ta cote (gratuit : avec un compte)", "1 par jour", "Tous les matchs"],
-                     ["E-mail la veille des grands chocs", 1, 1],
+                     ["Notification chaque matin : les analyses du jour sont prêtes, avec l'affiche à la une", 1, 1],
                      ["Aucune publicité", 0, 1],
                      ["Les 5 paris les plus sûrs du jour (3 niveaux), coupons du jour, constructeur de coupons complet", "N°1 de chaque liste", "Tout"],
                      ["Générateur de coupons : un ou plusieurs jours, nombre de matchs ou cote visée, filtres", 0, 1],
@@ -574,7 +571,7 @@ _EXTRA = {
         "inv_link": "Your invitation link", "inv_copy": "Copy", "inv_share_wa": "WhatsApp", "inv_share": "Share",
         "push_title": "Notifications",
         "push_device": "Notifications on this phone",
-        "push_device_help": "Your match alerts, your rewards, your gifts and your Premium activation.",
+        "push_device_help": "Today's analyses every morning, your match alerts, your rewards, your gifts and your Premium.",
         "push_teams": "My teams' alerts",
         "push_teams_help": "For the teams you follow: 1 hour before the match, kick-off, goals, red cards, half-time and "
                            "full time, with the club's crest. With Premium, also: the safest pick, “already won” when a goal "
@@ -612,7 +609,7 @@ _EXTRA = {
         "signin_text": "Unlock 1 free analysis a day, keep your favourite competitions and go Premium whenever you like.",
         "signin_perks": ["1 free full analysis every day, on the match of your choice",
                          "Your favourite competitions, on all your devices",
-                         "An email the day before the biggest matches (if you want it)",
+                         "Notifications: today's analyses every morning, alerts for your teams and matches",
                          "Premium: every analysis, no ads"],
         "adult_confirm": "I'm 18 or older.",
         "google_btn": "Continue with Google",
@@ -622,12 +619,9 @@ _EXTRA = {
         "plan_title": "Your plan", "plan_free": "Free", "plan_premium": "Premium",
         "free_plan_text": "1 full analysis a day, on the match of your choice, with a few ads.",
         "go_premium": "Go Premium", "extend": "Extend",
-        "emails_title": "Emails",
-        "email_news": "Big matches: an alert the day before",
-        "email_news_help": "At most one email a day, only for the biggest matches.",
         "email_reminders": "Reminder before Premium ends",
-        "email_reminders_help": "An email two days before your pass ends, and a notification three days before and on the last day.",
-        "email_note": "Welcome messages and receipts are always sent. Every email has an unsubscribe link.",
+        "email_reminders_help": "A notification three days before your pass ends, then on the last day.",
+        "email_note": "By email you only get the essentials: welcome, your purchases and Premium, your gifts. Everything else comes as notifications.",
         "prefs_title": "Preferences", "language": "Language",
         "fav_title": "Favourite competitions",
         "fav_help": "Big-match alerts will only cover these competitions. None selected: all of them.",
@@ -640,7 +634,7 @@ _EXTRA = {
         "premium_lead": "Premium doesn't make any bet a sure thing: it gives you all our probabilities, so you decide with full knowledge.",
         "cmp_free": "Free", "cmp_premium": "Premium",
         "cmp_rows": [["Full match analysis: 90+ markets, fair odds, check your odds (free: with an account)", "1 a day", "Every match"],
-                     ["Email the day before big matches", 1, 1],
+                     ["Notification every morning: today's analyses are ready, with the top match", 1, 1],
                      ["No ads", 0, 1],
                      ["The 5 safest bets of the day (3 levels), daily accumulators, full accumulator builder", "#1 of each list", "Everything"],
                      ["Accumulator generator: one or more days, number of matches or target odds, filters", 0, 1],
@@ -1547,7 +1541,7 @@ _BELL = {
         "push_picks_help": "Pour un seul match : touche sa cloche dans la liste. Dès qu'un but règle un pari, tu reçois "
                            "« Pari validé » avec le nom du pari (Premium, ou match ouvert avec ton analyse gratuite).",
         "fav_help": "Ils passent en premier sur la page Matchs, et tu reçois les alertes de tous leurs matchs si les "
-                    "notifications sont allumées. Les e-mails des grands chocs ne concernent qu'eux (aucun choisi : tous).",
+                    "notifications sont allumées.",
     },
     "en": {
         "matches_lead": "Tap a match to see its picks. The bell tells you as soon as a pick is won.",
@@ -1564,7 +1558,7 @@ _BELL = {
         "push_picks_help": "For a single match: tap its bell in the list. As soon as a goal settles a pick, you get "
                            "“Pick won” with its name (Premium, or a match opened with your free analysis).",
         "fav_help": "They come first on the Matches page, and you get the alerts of all their matches if notifications are "
-                    "on. Big-match emails only cover them (none selected: all of them).",
+                    "on.",
     },
 }
 _BELL_JS = {

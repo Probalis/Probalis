@@ -257,10 +257,11 @@ SITE = {
              "pour tous ses matchs. Tu reçois : 1 h avant, coup d'envoi, buts, penaltys accordés ou ratés, buts annulés, "
              "cartons rouges, mi-temps et fin du match, avec le logo du club. Avec la cloche, dès qu'un but règle un pari du "
              "match, tu reçois « Pari validé » avec le nom du pari (en Premium, ou si tu as ouvert le match avec ton analyse "
-             "gratuite). Et aussi : un rappel par jour au plus quand les paris du jour sont prêts, un message "
+             "gratuite). Et aussi : chaque matin vers 10 h, les analyses du jour avec l'affiche à la une, un message "
              "quand tu reçois un cadeau et un rappel avant la fin de ton Premium. Une seule notification par match, qui se "
              "met à jour, et un bouton « Couper ce match » sur Android et sur ordinateur. Sur iPhone, ajoute d'abord "
-             "Probalis à ton écran d'accueil. Tu les coupes quand tu veux, d'un geste."),
+             "Probalis à ton écran d'accueil. Tu les coupes quand tu veux, d'un geste. Pas d'e-mails chaque jour : par "
+             "e-mail, seulement l'essentiel (bienvenue, achats, cadeaux)."),
             ("Combien coûte Premium ?",
              "Dès {week} pour 7 jours, {month} pour 30 jours, et jusqu'à {year} pour un an : plus le pass est long, "
              "moins le jour coûte cher. Sans abonnement, et le compte gratuit reste gratuit."),
@@ -514,10 +515,10 @@ SITE = {
              "its matches. You get: 1 hour before, kick-off, goals, penalties given or missed, disallowed goals, red cards, "
              "half-time and full time, with the club's crest. With the bell, as soon as a goal settles one of the match "
              "picks, you get “Pick won” with its name (with Premium, or if you opened the match with your free analysis). "
-             "Plus: at most one reminder a day when today's bets are ready, a message when you receive a gift and a "
-             "reminder before your Premium ends. One notification per match that updates itself, and a “Mute this match” "
-             "button on Android and computers. On iPhone, first add Probalis to your Home Screen. Turn them off whenever "
-             "you like."),
+             "Plus: every morning around 10 am, today's analyses with the top match, a message when you receive a gift "
+             "and a reminder before your Premium ends. One notification per match that updates itself, and a “Mute this "
+             "match” button on Android and computers. On iPhone, first add Probalis to your Home Screen. Turn them off "
+             "whenever you like. No daily emails: by email, only the essentials (welcome, purchases, gifts)."),
             ("How much is Premium?",
              "From {week} for 7 days, {month} for 30 days, up to {year} for a year: the longer the pass, the less each "
              "day costs. No subscription, and the free account stays free."),

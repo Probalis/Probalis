@@ -578,7 +578,7 @@
         ['Filleuls', String(fr.length)],
         ['Téléphones abonnés', String(r.devices || 0)],
         ['Langue · pays', (m.lang || '—').toUpperCase() + ' · ' + (m.country || '—')],
-        ['E-mails d’actualité', m.email_news ? 'oui' : 'non']
+        ['Rappel de fin du Premium', m.email_reminders === false ? 'non' : 'oui']
       ];
       open(m.name || m.email || 'Membre',
         '<div class="adm-card-head">' + avatar(m) + '<div><b>' + esc(m.name || '—') + '</b><small>' + esc(m.email || '') + '</small></div></div>' +

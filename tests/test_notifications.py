@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from probalis.site import build, logos, notif_icons
-from probalis.site.emails import daily
+from probalis.site import today
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "probalis" / "site"
@@ -233,7 +233,7 @@ def test_premium_ending_reminder(tmp_path):
 
 def test_no_emoji_in_any_notification_text():
     for p in [FN / "alerts" / "core.mjs", FN / "_shared" / "notify.ts", FN / "notify" / "index.ts", FN / "member" / "index.ts",
-              FN / "alerts" / "index.ts", SITE / "sw.template.js", SITE / "emails" / "daily.py"]:
+              FN / "alerts" / "index.ts", SITE / "sw.template.js", SITE / "today.py"]:
         bad = EMOJI.findall(p.read_text(encoding="utf-8"))
         assert not bad, f"{p.name} : {bad}"
 
@@ -243,8 +243,9 @@ def test_daily_push_text():
     data = {"matches": [{"kickoff": "2026-11-29T15:00:00+00:00", "stature": 9, "home": {"name": "Porto"},
                          "away": {"name": "Sporting CP"}},
                         {"kickoff": "2026-11-29T18:00:00+00:00", "stature": 3, "home": {"name": "A"}, "away": {"name": "B"}}]}
-    out = daily.today_push(data, datetime(2026, 11, 29, 7, 0, tzinfo=timezone.utc), "")
-    assert out["fr"]["title"] == "Les analyses du jour sont prêtes"
+    out = today.message(data, datetime(2026, 11, 29, 7, 0, tzinfo=timezone.utc))
+    assert out["day"] == "2026-11-29" and out["n"] == 2
+    assert out["fr"]["title"] == "Les analyses du jour sont prêtes" and out["fr"]["url"] == "/fr/"
     assert out["fr"]["body"] == "2 matchs analysés aujourd'hui · À la une : Porto – Sporting CP"
     assert out["en"]["body"] == "2 matches analysed today · Top match: Porto – Sporting CP"
 
@@ -257,3 +258,49 @@ def test_alert_function_mute_route_and_cup_slugs():
     assert r"/^[a-z0-9._]{3,24}\/\d{5,12}$/.test(m.e)" in fn
     web = (FN / "_shared" / "webpush.ts").read_text(encoding="utf-8")
     assert "const { ttl, urgency, ...shown } = msg;" in web and "Urgency: urgency ??" in web
+
+
+def test_daily_push_text_without_matches():
+    from datetime import datetime, timezone
+    out = today.message({"matches": []}, datetime(2026, 12, 24, 9, 0, tzinfo=timezone.utc))
+    assert out == {"day": "2026-12-24", "n": 0}  # aucun match : pas de textes, donc pas de notification ce jour-là
+
+
+def test_morning_work_moved_from_github_to_the_base():
+    """22/12/2026 : plus d'e-mails quotidiens. La tâche GitHub « E-mails du jour » est retirée ; le travail du matin
+    (notification du jour, rappel de fin de Premium, ménage des cadeaux) est lancé par la fonction alerts."""
+    root = FN.parents[1]
+    assert not (root / ".github" / "workflows" / "emails.yml").exists()
+    assert not (SITE / "emails" / "daily.py").exists()
+    worker = (root / "cloudflare" / "horloge" / "worker.mjs").read_text(encoding="utf-8")
+    assert '"emails.yml"' not in worker and "EMAIL_HOUR" not in worker
+    alerts = (FN / "alerts" / "index.ts").read_text(encoding="utf-8")
+    assert "al:morning:${day}" in alerts and "/data/today.json" in alerts and "morning(day, todayTexts(file, day))" in alerts
+    body = alerts[alerts.index("Deno.serve("):]
+    assert body.index("allowed(req)") < body.index("morningTask(now, dry)")       # jamais sans la clé
+    assert "if (dry || !day) return null;" in alerts                               # un essai n'envoie rien
+    shared = (FN / "_shared" / "notify.ts").read_text(encoding="utf-8")
+    assert "export async function morning(" in shared and "daily_push_${day}" in shared and "push_daily=is.false" in shared
+    notify = (FN / "notify" / "index.ts").read_text(encoding="utf-8")
+    assert "morning(day, body.messages ?? null)" in notify
+    build = (SITE / "build.py").read_text(encoding="utf-8")
+    assert '_dump(PUBLIC / "data" / "today.json", today_message(data, now))' in build
+
+
+def test_only_important_emails_remain():
+    from probalis.site import emails, i18n
+    assert emails.KINDS == ("welcome", "receipt", "gift", "reward", "premium_on")
+    tpls = emails.build_templates()
+    for lang in ("fr", "en"):
+        assert "e-mail la veille" not in tpls["welcome"][lang]["html"].lower()
+        assert "email the day before" not in tpls["welcome"][lang]["html"].lower()
+        ui = i18n.UI[lang]
+        assert "email_news" not in ui and "emails_title" not in ui
+        assert "e-mail" not in ui["email_reminders_help"].lower() and "email" not in ui["email_reminders_help"].lower()
+    acct = (SITE / "templates" / "account.html").read_text(encoding="utf-8")
+    assert 'data-pref="email_news"' not in acct
+    assert acct.count('data-pref="email_reminders"') == 1
+    # Le rappel de fin de Premium est maintenant dans la carte des notifications
+    card = acct[acct.index('id="push-card"'):acct.index("</section>", acct.index('id="push-card"'))]
+    assert 'data-pref="email_reminders"' in card
+

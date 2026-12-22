@@ -49,13 +49,6 @@
       {% endif %}
     </section>
 
-    <section class="card" aria-labelledby="mail-title">
-      <h2 id="mail-title">{{ t.emails_title }}</h2>
-      <label class="switch-row"><span><b>{{ t.email_news }}</b><small>{{ t.email_news_help }}</small></span><input type="checkbox" class="switch" data-pref="email_news"></label>
-      <label class="switch-row"><span><b>{{ t.email_reminders }}</b><small>{{ t.email_reminders_help }}</small></span><input type="checkbox" class="switch" data-pref="email_reminders"></label>
-      <p class="note">{{ t.email_note }}</p>
-    </section>
-
     <section class="card push-card" id="push-card" data-state="" aria-labelledby="push-title">
       <h2 id="push-title">{{ icon('bell', 18, 2.2) }}{{ t.push_title }}</h2>
       <label class="switch-row push-dev"><span><b>{{ t.push_device }}</b><small>{{ t.push_device_help }}</small></span><input type="checkbox" class="switch" id="push-device"></label>
@@ -63,6 +56,7 @@
       <label class="switch-row push-daily"><span><b>{{ t.push_leagues }}</b><small>{{ t.push_leagues_help }}</small></span><input type="checkbox" class="switch" data-pref="push_leagues"></label>
       <p class="note push-daily push-bell">{{ icon('bell-plus', 18, 1.9) }}<span>{{ t.push_picks_help }}</span></p>
       <label class="switch-row push-daily"><span><b>{{ t.push_daily }}</b><small>{{ t.push_daily_help }}</small></span><input type="checkbox" class="switch" data-pref="push_daily"></label>
+      <label class="switch-row push-daily"><span><b>{{ t.email_reminders }}</b><small>{{ t.email_reminders_help }}</small></span><input type="checkbox" class="switch" data-pref="email_reminders"></label>
       <p class="note push-msg" data-msg="ios">{{ t.push_ios }}</p>
       <p class="note push-msg" data-msg="unsupported">{{ t.push_unsupported }}</p>
       <p class="note push-msg" data-msg="blocked">{{ t.push_blocked }}</p>
@@ -85,6 +79,7 @@
       <p class="note">{{ t.teams_help }}</p>
       <div class="favs" id="fav-teams"></div>
       <p class="note teams-none" id="fav-teams-none">{{ t.teams_none }}</p>
+      <p class="note mail-note">{{ icon('mail', 16, 2.2) }}<span>{{ t.email_note }}</span></p>
     </section>
 
     <section class="card" aria-labelledby="resp-title">

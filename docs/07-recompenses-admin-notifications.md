@@ -82,11 +82,23 @@ secret** pour chacun :
 
 Les clés des notifications sont créées toutes seules au premier usage et gardées dans la base : rien à faire.
 
-## 5. Les secrets de GitHub (e-mails et notification du jour)
+## 5. Le travail du matin (plus de secrets GitHub à poser)
 
-Sur GitHub : dépôt Probalis → **Settings** → **Secrets and variables** → **Actions** → **New repository secret** :
-`GMAIL_SCRIPT_URL` et `GMAIL_SCRIPT_SECRET`, avec les mêmes valeurs. La tâche « E-mails du jour » envoie alors ses
-e-mails par Gmail, puis la notification « Les paris du jour sont prêts ».
+Depuis le 22/12/2026, plus aucun e-mail quotidien : la tâche GitHub « E-mails du jour » est retirée, et il n'y a plus
+de secret à poser dans GitHub pour elle. Chaque matin, au premier passage entre 9 h 05 et 13 h UTC (10 h 05 – 14 h au
+Cameroun ; jamais le soir), la
+fonction `alerts` (appelée par la base au moins tous les quarts d'heure) fait le travail du matin, une seule fois par
+jour (marque `al:morning:<jour>` dans `app_secrets`) :
+
+1. les cadeaux jamais ouverts passent en « expirés » ;
+2. les récompenses du parrainage pas encore annoncées le sont ;
+3. la notification « Les analyses du jour sont prêtes » part aux téléphones abonnés (sauf pour qui l'a éteinte), avec
+   les textes de `/data/today.json`, écrits à chaque construction du site (`probalis/site/today.py`) : nombre de
+   matchs du jour et l'affiche « À la une ». Si ce fichier n'est pas celui du jour (construction en panne), elle ne
+   part pas ;
+4. le rappel « Ton Premium se termine » (3 jours avant, puis le dernier jour).
+
+La fonction `notify` fait le même travail à la main (avec la clé secrète), pour un essai.
 
 ## 6. Probalis Office (l'appli de l'administrateur)
 
@@ -164,9 +176,8 @@ En gratuit, la 2e ligne (paris) n'apparaît pas ; avant le match elle devient «
 - **Selon le téléphone** : Android montre tout. iPhone (appli sur l'écran d'accueil) : titre et texte seulement,
   avec l'icône de Probalis, sans logo ni bouton. Mac : bouton sous « Options ». Firefox : pas de bouton.
 - **Rappel de fin de Premium** : 3 jours avant puis le dernier jour, seulement si le membre a gardé « Rappel avant
-  la fin du Premium » (le même réglage que l'e-mail, colonne `email_reminders`). Il part avec la tâche « E-mails du
-  jour » (fonction `notify`) : tant que `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` manquent dans les secrets
-  GitHub (partie 5), ni ce rappel ni la notification du jour ne partent.
+  la fin du Premium » (dans la carte des notifications de Mon compte, colonne `email_reminders`). Il part avec le
+  travail du matin (partie 5).
 - **Pas encore possible** : « coupon gagné / perdu » (les coupons ne sont pas encore enregistrés dans le compte).
 
 **Comment ça marche**

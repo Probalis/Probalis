@@ -942,6 +942,9 @@ html:not(.js) .acct-loading { display: none; }
 .push-card[data-state="on"] .push-daily { display: flex; }
 .push-bell { align-items: flex-start; gap: 10px; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--divider); }
 .push-bell .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--green-ink); }
+/* Mon compte : par e-mail, seulement l'essentiel (22/12/2026) */
+.mail-note { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--divider); }
+.mail-note .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
 .push-card[data-state="ios"] .push-dev, .push-card[data-state="unsupported"] .push-dev { display: none; }
 .push-card[data-state="ios"] [data-msg="ios"], .push-card[data-state="unsupported"] [data-msg="unsupported"],
 .push-card[data-state="blocked"] [data-msg="blocked"], .push-card[data-state="lost"] [data-msg="lost"] { display: block; }

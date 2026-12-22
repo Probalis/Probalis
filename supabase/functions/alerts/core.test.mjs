@@ -291,4 +291,47 @@ for (const k of ["pw", "pm", "x", "px", "rx"]) for (const l of ["fr", "en"]) {
   assert.ok(!EMOJI.test(x.title + x.body) && x.title.length <= 45, x.title);
 }
 
+
+// Carnet « Mes paris » réglé par le serveur : mêmes règles que l'appli (le bloc <book-calc> est une copie de app.js)
+{
+  const R = A.bookResults({ m: { "1": [2, 1, 6, 4, 2, 3], "2": [0, 0, null, null, null, null], "3": [1, 1, null, null, null, null] },
+    v: ["9"], n: ["3"] });
+  assert.deepEqual(R.v, { "9": 1 });
+  assert.deepEqual(R.n, { "3": 1 });
+  assert.deepEqual(A.bookResults(null), { m: {}, v: {}, n: {} });
+  const leg = (mid, key, line, sel) => ({ mid, key, line, sel });
+  const slips = [
+    { id: "a", legs: [leg("1", "1x2", null, "1"), leg("1", "ou", 2.5, "over")] },          // 2-1 : les deux passent
+    { id: "b", legs: [leg("1", "1x2", null, "1"), leg("2", "btts", null, "yes")] },         // 0-0 : perdu
+    { id: "c", legs: [leg("9", "1x2", null, "1")] },                                        // match annulé : remboursé
+    { id: "d", legs: [leg("1", "1x2", null, "1"), leg("7", "ou", 1.5, "over")] },           // un match pas encore joué
+    { id: "e", legs: [leg("1", "co", 9.5, "over")] },                                       // 10 corners : gagné
+    { id: "f", legs: [leg("2", "co", 9.5, "over")] },                                       // corners pas encore connus
+    { id: "g", legs: [leg("3", "ca", 3.5, "under")] },                                      // jamais connus : à la main
+    { id: "h", legs: [leg("2", "dnb", null, "1"), leg("9", "dc", null, "1X")] },            // nul + annulé : remboursé
+    { id: "i", res: "won", legs: [leg("2", "1x2", null, "1")] },                            // déjà réglé : on n'y touche pas
+    { id: "j", legs: [leg("7", "1x2", null, "1"), leg("2", "1x2", null, "2")] },            // un perdu suffit, même si l'autre attend
+    { id: "k", legs: [] },
+  ];
+  assert.deepEqual(A.settleSlips(slips, R), { won: ["a", "e"], lost: ["b", "j"], void: ["c", "h"] });
+  assert.deepEqual(A.settleSlips([], R), { won: [], lost: [], void: [] });
+  assert.ok(A.BOOK_EVERY >= 15 && A.BOOK_DAYS > 21);
+}
+
+// Le matin : dû dès 9 h 05 UTC (10 h 05 au Cameroun), avec les textes du bon jour seulement
+{
+  assert.equal(A.morningDay(Date.parse("2026-12-23T09:04:59Z")), null);
+  assert.equal(A.morningDay(Date.parse("2026-12-23T09:05:00Z")), "2026-12-23");
+  assert.equal(A.morningDay(Date.parse("2026-12-23T12:59:00Z")), "2026-12-23");
+  assert.equal(A.morningDay(Date.parse("2026-12-23T13:00:00Z")), null);       // 14 h au Cameroun : trop tard
+  assert.equal(A.morningDay(Date.parse("2026-12-22T20:40:00Z")), null);       // le soir de la mise en ligne : rien
+  assert.equal(A.morningDay(Date.parse("2026-12-24T00:30:00Z")), null);
+  const f = { day: "2026-12-23", n: 12, fr: { title: "Les analyses du jour sont prêtes", body: "12 matchs", url: "/fr/" },
+    en: { title: "Today's analyses are ready", body: "12 matches", url: "/en/" } };
+  assert.deepEqual(A.todayTexts(f, "2026-12-23"), { fr: f.fr, en: f.en });
+  assert.equal(A.todayTexts(f, "2026-12-24"), null);          // fichier d'hier : rien n'est annoncé
+  assert.equal(A.todayTexts(null, "2026-12-23"), null);
+  assert.equal(A.todayTexts({ day: "2026-12-23", fr: f.fr }, "2026-12-23"), null);
+}
+
 console.log("alertes : tous les tests sont passés");

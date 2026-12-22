@@ -6,8 +6,9 @@
 // minute et appuie sur ce bouton à notre place, aux heures voulues par le porteur du projet (heure du Cameroun, UTC+1,
 // sans heure d'été) :
 //   - calcul et mise en ligne (build.yml) : du lundi au vendredi à 0 h 05, 6 h 05, 12 h 05, 18 h 05, 21 h 05 et 23 h 05 ;
-//     le samedi et le dimanche, toutes les heures ;
-//   - e-mails du jour (emails.yml) : tous les jours à 10 h 05.
+//     le samedi et le dimanche, toutes les heures.
+// Les e-mails du jour (emails.yml, 10 h 05) sont retirés le 22/12/2026 : plus d'e-mails quotidiens, le travail du
+// matin (notification du jour, rappel de fin de Premium) est lancé par la base elle-même (fonction Supabase « alerts »).
 //
 // Secret : GITHUB_TOKEN, une clé GitHub limitée au dépôt Probalis/Probalis avec le seul droit « Actions : lecture et
 // écriture ». Le porteur du projet la pose lui-même dans Cloudflare ; elle n'est jamais dans le code.
@@ -16,7 +17,6 @@
 export const REPO = "Probalis/Probalis";
 export const OFFSET_H = 1;                              // heure du Cameroun = UTC + 1
 export const WEEKDAY_HOURS = [0, 6, 12, 18, 21, 23];    // heures du calcul en semaine (heure du Cameroun)
-export const EMAIL_HOUR = 10;                           // e-mails du jour à 10 h 05 (heure du Cameroun)
 
 /** Jour (0 = dimanche … 6 = samedi) et heure au Cameroun pour un instant donné. */
 export function localTime(date) {
@@ -30,7 +30,6 @@ export function workflowsFor(date) {
   const out = [];
   const weekend = day === 0 || day === 6;
   if (weekend || WEEKDAY_HOURS.includes(hour)) out.push({ file: "build.yml" });
-  if (hour === EMAIL_HOUR) out.push({ file: "emails.yml", inputs: { dry_run: "false" } });
   return out;
 }
 

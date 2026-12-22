@@ -243,3 +243,56 @@ export async function notifyPremiumEnding(now = Date.now()): Promise<number> {
   }
   return sent;
 }
+
+// ---------- Le matin ----------
+type Msg = { title: string; body: string; url?: string };
+
+const cleanMsg = (m: unknown): Msg | null => {
+  const o = (m ?? {}) as Record<string, unknown>;
+  const title = String(o.title ?? "").slice(0, 80);
+  const body = String(o.body ?? "").slice(0, 240);
+  const url = String(o.url ?? "/");
+  return title && body ? { title, body, url: url.startsWith("/") && !url.startsWith("//") ? url : "/" } : null;
+};
+
+/** Le travail du matin, une fois par jour (22/12/2026 : lancé par la fonction « alerts » vers 10 h 05, heure du
+ *  Cameroun ; avant, par la tâche GitHub « E-mails du jour », retirée) :
+ *  1) cadeaux jamais ouverts : expirés ; 2) récompenses pas encore annoncées ; 3) notification « Les analyses du jour
+ *  sont prêtes » aux téléphones abonnés (une seule fois par jour, sauf pour qui l'a éteinte : push_daily), si les
+ *  textes du jour sont là ; 4) rappel « Ton Premium se termine » (3 jours avant, puis le dernier jour). */
+export async function morning(day: string, messages: { fr?: unknown; en?: unknown } | null): Promise<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  const now = new Date().toISOString();
+  const expired = await rest<unknown[]>("PATCH", `rewards?status=eq.sent&expires_at=lt.${now}`, { status: "expired" },
+    "return=representation");
+  out.expired = expired.length;
+
+  const late = await rest<{ id: string }[]>("GET",
+    `rewards?notified_at=is.null&source=neq.gift&created_at=lt.${new Date(Date.now() - 5 * 60_000).toISOString()}&select=id&limit=50`);
+  if (late.length) await notifyRewards(late.map((r) => r.id));
+  out.announced = late.length;
+
+  const fr = cleanMsg(messages?.fr);
+  const en = cleanMsg(messages?.en);
+  if (fr && en && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
+    const mark = await rest<unknown[]>("POST", "app_secrets?on_conflict=key", [{ key: `daily_push_${day}`, value: { at: now } }],
+      "resolution=ignore-duplicates,return=representation");
+    if (!mark.length) {
+      out.daily = "déjà envoyée aujourd'hui";
+    } else {
+      const off = new Set((await rest<{ id: string }[]>("GET", "profiles?push_daily=is.false&select=id&limit=100000")).map((p) => p.id));
+      const subs = (await rest<(Sub & { user_id: string })[]>("GET", "push_subs?select=id,user_id,endpoint,p256dh,auth,lang&limit=20000"))
+        .filter((s) => !off.has(s.user_id));
+      out.daily = await pushSubs(subs, (l) => ({ ...(l === "en" ? en : fr), tag: "daily", ...look("analyses"), ttl: 12 * 3600 }));
+      // Les marques des jours passés ne servent plus
+      await rest("DELETE", `app_secrets?key=like.daily_push_*&key=neq.daily_push_${day}`).catch(() => {});
+    }
+  } else {
+    out.daily = "pas de textes du jour";
+  }
+  out.premium_end = await notifyPremiumEnding().catch((e) => {
+    console.error("premium_end", e);
+    return 0;
+  });
+  return out;
+}

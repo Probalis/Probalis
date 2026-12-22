@@ -9,9 +9,10 @@ Minuteur gratuit de Cloudflare (Workers, « Cron Trigger ») qui lance les calcu
 | Programme | Quand |
 |---|---|
 | Calcul et mise en ligne (`build.yml`) | Du lundi au vendredi à 0 h 05, 6 h 05, 12 h 05, 18 h 05, 21 h 05 et 23 h 05. Le samedi et le dimanche, toutes les heures. |
-| E-mails du jour (`emails.yml`) | Tous les jours à 10 h 05. |
 
-Le minuteur tourne toutes les heures à la 5e minute, et `worker.mjs` choisit à quelles heures il lance un programme. Pour changer les heures, il faut modifier `WEEKDAY_HOURS` ou `EMAIL_HOUR` dans `worker.mjs`, mettre à jour les tests (`test.mjs`), puis remettre le minuteur en ligne.
+Les e-mails du jour (`emails.yml`, 10 h 05) sont retirés depuis le 22/12/2026 : plus d'e-mails quotidiens, le travail du matin est lancé par la base (fonction Supabase `alerts`).
+
+Le minuteur tourne toutes les heures à la 5e minute, et `worker.mjs` choisit à quelles heures il lance un programme. Pour changer les heures, il faut modifier `WEEKDAY_HOURS` dans `worker.mjs`, mettre à jour les tests (`test.mjs`), puis remettre le minuteur en ligne.
 
 ## Fichiers
 

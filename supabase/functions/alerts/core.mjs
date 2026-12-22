@@ -16,6 +16,8 @@ export const KO_MAX = 10;      // « c'est parti » annoncé jusqu'à la 10e min
 export const STALE = 8;        // but ou rouge vu plus de 8 minutes de jeu après coup : noté, sans alerte
 export const FT_MAX = 150;     // fin du match annoncée jusqu'à 2 h 30 après le coup d'envoi
 export const IDLE = 15;        // aucun match à suivre : la base attend au plus 15 minutes avant de rappeler
+export const MORNING = 9 * 60 + 5; // travail du matin dès 9 h 05 UTC (10 h 05 au Cameroun), une fois par jour…
+export const MORNING_END = 13 * 60; // …et seulement jusqu'à 13 h UTC (14 h au Cameroun) : jamais « analyses du jour » le soir
 
 const MIN = 60000;
 const ko = (m) => Date.parse(m.k);
@@ -418,4 +420,89 @@ export function message(m, e, l, prem, mine = "h", bell = false) {
   }
   out.body = lines.join("\n");
   return out;
+}
+
+// ---------- Carnet « Mes paris » : coupons réglés par le serveur ----------
+// Avant le 22/12/2026, un coupon du carnet ne se réglait que quand son membre ouvrait « Mon carnet », avec les scores
+// des 21 derniers jours (data/results.json) : un coupon jamais rouvert à temps restait « en attente » pour toujours.
+// La fonction les règle aussi elle-même (index.ts, settleBook), avec exactement les mêmes règles que l'appli : le bloc
+// ci-dessous est une copie du bloc <book-calc> de probalis/site/static/app.js (tests/test_carnet.py vérifie qu'ils
+// restent identiques).
+export const BOOK_EVERY = 30; // minutes entre deux règlements du carnet
+export const BOOK_DAYS = 60;  // coupons enregistrés depuis 60 jours au plus (au-delà, plus aucun de leurs scores n'est publié)
+
+// <book-calc> (testé contre picks.settle et picks.coupon_result : tests/test_carnet.py)
+// Un pari : won, lost, void ; nv si les corners ou cartons ne seront jamais connus ; null si rien n'est (encore) connu
+// (corners et cartons : environ 2 h après le match)
+var legState = function (l, R) {
+  if (!R) return null;
+  if (R.v[l.mid]) return 'void';
+  var m = R.m[l.mid];
+  if (!m) return null;
+  var hg = m[0], ag = m[1], tot = hg + ag, line = l.line == null ? null : +l.line, ok, g;
+  switch (l.key) {
+    case '1x2': ok = l.sel === '1' ? hg > ag : l.sel === 'X' ? hg === ag : ag > hg; break;
+    case 'dc': ok = l.sel === '1X' ? hg >= ag : l.sel === 'X2' ? ag >= hg : hg !== ag; break;
+    case 'dnb': if (hg === ag) return 'void'; ok = l.sel === '1' ? hg > ag : ag > hg; break;
+    case 'ou': if (tot === line) return 'void'; ok = l.sel === 'over' ? tot > line : tot < line; break;
+    case 'btts': ok = (hg > 0 && ag > 0) === (l.sel === 'yes'); break;
+    case 'tt1': case 'tt2':
+      g = l.key === 'tt1' ? hg : ag;
+      if (g === line) return 'void';
+      ok = l.sel === 'over' ? g > line : g < line;
+      break;
+    case 'co': case 'ca':
+      var a = l.key === 'co' ? m[2] : m[4], b = l.key === 'co' ? m[3] : m[5];
+      if (a == null || b == null) return R.n[l.mid] ? 'nv' : null;
+      ok = (a + b > line) === (l.sel === 'over');
+      break;
+    default: return null;
+  }
+  return ok ? 'won' : 'lost';
+};
+// Un coupon est perdu dès qu'un pari perd, gagné quand tous sont gagnés ou remboursés (picks.coupon_result)
+var couponState = function (states) {
+  if (states.indexOf('lost') >= 0) return 'lost';
+  if (states.some(function (s) { return s !== 'won' && s !== 'void'; })) return null;
+  return states.every(function (s) { return s === 'void'; }) ? 'void' : 'won';
+};
+// </book-calc>
+export { legState, couponState };
+
+/** Scores publiés par le site (data/results.json) → la forme lue par legState (comme Book.results dans app.js). */
+export function bookResults(d) {
+  const o = { m: (d && d.m) || {}, v: {}, n: {} };
+  for (const id of (d && d.v) || []) o.v[id] = 1;
+  for (const id of (d && d.n) || []) o.n[id] = 1;
+  return o;
+}
+
+/** Coupons du carnet en attente → ceux qu'on peut régler, rangés par résultat : { won: [n°…], lost: [n°…], void: [n°…] }.
+ *  Un coupon dont un pari n'est pas encore connu (ou ne le sera jamais : corners et cartons « non vérifiables ») reste en
+ *  attente, comme dans l'appli : le membre le règle alors à la main. */
+export function settleSlips(slips, R) {
+  const out = { won: [], lost: [], void: [] };
+  for (const s of slips || []) {
+    if (!s || s.res || !Array.isArray(s.legs) || !s.legs.length) continue;
+    const st = couponState(s.legs.map((l) => legState(l || {}, R)));
+    if (st) out[st].push(s.id);
+  }
+  return out;
+}
+
+// ---------- Le matin (22/12/2026) ----------
+/** Jour (« AAAA-MM-JJ », heure universelle) dont le travail du matin est dû, ou null en dehors de 9 h 05 – 13 h UTC
+ *  (10 h 05 – 14 h au Cameroun). La fonction ne le lance qu'une fois par jour (marque « al:morning:<jour> » dans
+ *  app_secrets). Si elle n'a pas tourné dans cette plage (panne), le travail attend le lendemain matin. */
+export function morningDay(now) {
+  const d = new Date(now);
+  const m = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return m >= MORNING && m < MORNING_END ? d.toISOString().slice(0, 10) : null;
+}
+
+/** Textes de la notification du jour lus dans /data/today.json : seulement ceux du bon jour (sinon null : on
+ *  n'annonce pas des analyses d'hier). */
+export function todayTexts(file, day) {
+  if (!file || file.day !== day || !file.fr || !file.en) return null;
+  return { fr: file.fr, en: file.en };
 }

@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.26 · 12 décembre 2026</div>
+    <div><b>Version</b>1.28 · 22 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -117,9 +117,21 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <li><span>A</span>Petit lexique</li>
   </ol>
 
-  <h3>État en un coup d'œil (12 décembre 2026)</h3>
+  <h3>État en un coup d'œil (22 décembre 2026)</h3>
   <table>
     <tr><th style="width:34%">Élément</th><th style="width:14%">État</th><th>Détail</th></tr>
+    <tr><td>Bilan du 22/12/2026 (état des lieux, rien de changé dans le code)</td><td><span class="tag ok">En marche</span></td><td>Aucun envoi sur GitHub depuis le 12/12/2026 (<code>main</code> = 8344ec5). Les 100 derniers calculs automatiques sont tous réussis (dernier : 22/12/2026, 17 h 05 UTC). Alertes : la fonction <code>alerts</code> répond 200 chaque minute, sans erreur ; sur les 3 derniers jours, des centaines de moments repérés pour des matchs suivis (buts, avant-match, coup d'envoi, mi-temps, fins, cartons rouges, « Pari validé ») ; 2 téléphones abonnés, dernier envoi accepté par Google le 21/12/2026 à 22 h 44 UTC, 0 échec. Base : 12 membres, aucun nouveau en 10 jours, 1 seul vu dans les 7 derniers jours, 2 Premium en cours. Carnet : 1 coupon (8/12/2026) pas encore réglé, car le membre n'a pas rouvert « Mon carnet » (voir partie 10). E-mails : 1 seul envoyé en 10 jours (secrets Supabase toujours absents de GitHub). Clé GitHub du minuteur : expire le 23/11/2027.</td></tr>
+    <tr><td>Carnet « Mes paris » réglé aussi par le serveur</td><td><span class="tag ok">En ligne</span></td><td>Le 22/12/2026, après l'état des lieux (« Oui, corrige ») : la fonction Supabase <code>alerts</code>, déjà appelée au moins tous les quarts d'heure, règle aussi les coupons du carnet en attente, au plus toutes les 30 minutes, avec les scores de <code>/data/results.json</code> et exactement les règles de l'appli (voir 5.6). Avant, seul le téléphone du membre les réglait, quand il ouvrait « Mon carnet » : un coupon jamais rouvert dans les 21 jours restait en attente pour toujours. Essayé sur le vrai coupon en attente (8/12/2026) avec les vrais scores en ligne, sans rien écrire : il sera réglé « perdu » (Manchester United – RB Leipzig 1-1). 209 tests réussis. Mis en ligne le 22/12/2026 vers 21 h 15 (heure du Cameroun) : au premier passage, la fonction a réglé le coupon du 8/12 « perdu » (vérifié dans la base).</td></tr>
+    <tr><td>Notification du matin à la place des e-mails du jour</td><td><span class="tag ok">En ligne</span></td><td>Le 22/12/2026 (« Oui, commence ») :
+      plus aucun e-mail quotidien. La tâche GitHub « E-mails du jour » (<code>emails.yml</code>), son heure dans le minuteur Cloudflare
+      et les e-mails « grand choc demain » et « ton Premium se termine » sont retirés. Chaque construction du site écrit
+      <code>/data/today.json</code> (nombre de matchs du jour, affiche à la une, rien de Premium) ; chaque matin, au premier passage entre
+      10 h 05 et 14 h (heure du Cameroun ; jamais le soir), la fonction <code>alerts</code> fait le travail du matin une seule fois : notification « Les analyses du
+      jour sont prêtes », rappel de fin de Premium, ménage des cadeaux et des récompenses (voir 5.6). Mon compte : la carte « E-mails » est
+      retirée, le « Rappel avant la fin du Premium » rejoint les notifications, et une note dit que les e-mails ne servent qu'à
+      l'essentiel. Textes changés : avantages du compte, tableau Premium, e-mail de bienvenue, FAQ de la vitrine. Un jour sans match, pas de notification du jour. 212 tests réussis.
+      Mis en ligne le 22/12/2026 au soir : fonctions <code>alerts</code>, <code>notify</code> et <code>welcome</code> (nouveau texte de
+      bienvenue), minuteur Cloudflare (le calcul seul), site. Premier envoi attendu le 23/12/2026 vers 10 h 05.</td></tr>
     <tr><td>Application en ligne</td><td><span class="tag ok">En ligne</span></td><td>https://probalis.pages.dev (français sous /fr/, anglais sous /en/)</td></tr>
     <tr><td>Site vitrine</td><td><span class="tag ok">En ligne</span></td><td>/ (français) et /welcome/ (anglais)</td></tr>
     <tr><td>53 compétitions (coupes nationales ajoutées le 4/12/2026), moteur v2</td><td><span class="tag ok">Fait</span></td><td>Moteur appris sur 2024/25, vérifié sur 2025/26</td></tr>
@@ -596,7 +608,9 @@ tr:nth-child(even) td { background: #FAFBFC; }
 
   <h3>3.9 E-mails</h3>
   <p>Envoyés par un petit programme Google Apps Script (<code>probalis/site/emails/gmail_script.js</code>) depuis un compte Gmail
-    (environ 100 par jour, gratuit) : bienvenue, cadeau, reçu, rappel de fin de Premium, e-mails du jour. Contact public du support :
+    (environ 100 par jour, gratuit), <strong>seulement pour les moments importants</strong> : bienvenue, reçu d'achat, Premium activé, cadeau,
+    récompense du parrainage. Depuis le 22/12/2026, plus aucun e-mail quotidien (« grand choc demain » et « ton Premium se termine »
+    retirés) : ce qui part chaque jour passe par les notifications (5.6). Les anciens liens « Me désinscrire » marchent toujours. Contact public du support :
     <code>probalis-support@googlegroups.com</code>. Plus tard : nom de domaine + Resend (voir <code>docs/06</code>).</p>
 
   <h3>3.10 Site vitrine</h3>
@@ -889,11 +903,20 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
       <code>sw.js</code> à la construction ; sans Supabase, pas de bouton) : elle retrouve l'abonnement par son adresse dans
       <code>push_subs</code> et pose la marque <code>al:mute:&lt;match&gt;:&lt;abonnement&gt;</code> (40 au plus par abonnement, effacées
       après 3 jours comme les autres). Sans connexion : « Alertes pas coupées ».</li>
-    <li><strong>Rappel de fin de Premium</strong> (<code>notifyPremiumEnding</code>, appelé par la fonction <code>notify</code>) : 48 à 72 h
-      avant la fin, puis dans les dernières 24 h, seulement si le membre a gardé le rappel de fin de Premium (colonne
-      <code>email_reminders</code>, le même choix que pour l'e-mail) ; marque <code>al:pe:&lt;membre&gt;:&lt;date&gt;:&lt;étape&gt;</code>.
-      Il part avec la tâche « E-mails du jour » : tant que ses secrets <code>SUPABASE_URL</code> et <code>SUPABASE_SERVICE_ROLE_KEY</code>
-      manquent dans GitHub (partie 10), ni lui ni la notification des analyses du jour ne partent.</li>
+    <li><strong>Rappel de fin de Premium</strong> (<code>notifyPremiumEnding</code>) : 48 à 72 h avant la fin, puis dans les
+      dernières 24 h, seulement si le membre a gardé « Rappel avant la fin du Premium » (carte des notifications de Mon compte,
+      colonne <code>email_reminders</code>) ; marque <code>al:pe:&lt;membre&gt;:&lt;date&gt;:&lt;étape&gt;</code>. Il n'y a plus d'e-mail
+      pour ce rappel (retiré le 22/12/2026).</li>
+    <li><strong>Le travail du matin</strong> (depuis le 22/12/2026, à la place de la tâche GitHub « E-mails du jour ») : au premier passage
+      de la fonction <code>alerts</code> entre 9 h 05 et 13 h UTC (10 h 05 – 14 h au Cameroun ; jamais le soir, même le jour d'une
+      mise en ligne), une seule fois par jour (marque
+      <code>al:morning:&lt;jour&gt;</code>, retirée si le travail échoue pour que le passage suivant réessaie), elle lance
+      <code>morning</code> (<code>_shared/notify.ts</code>) : cadeaux jamais ouverts expirés, récompenses du parrainage pas encore annoncées,
+      notification « Les analyses du jour sont prêtes » (une fois par jour, marque <code>daily_push_&lt;jour&gt;</code>, sauf pour qui l'a
+      éteinte) puis le rappel de fin de Premium. Les textes viennent de <code>/data/today.json</code>, écrit à chaque construction
+      (<code>probalis/site/today.py</code> : « 12 matchs analysés aujourd'hui · À la une : A – B ») ; s'il n'est pas celui du jour
+      (construction en panne), la notification du jour ne part pas. Un essai (<code>dry</code>) ne lance jamais ce travail. La fonction
+      <code>notify</code> fait le même travail à la main, avec la clé secrète.</li>
   </ul>
   <p><strong>Chance en direct</strong> (<code>probalis/core/inplay.py</code>, <code>InPlay</code> dans <code>app.js</code>, depuis le
     28/11/2026) : les buts déjà marqués sont acquis ; ceux qui restent suivent la loi de Poisson de l'analyse (buts attendus <code>xg</code>
@@ -1000,7 +1023,15 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
       (<code>Book</code>) règle les coupons du carnet avec les mêmes règles que <code>picks.settle</code> et <code>picks.coupon_result</code>
       (corners et cartons : total des deux équipes, comme <code>verdicts.settle</code>) ; un match remboursé compte pour une cote de 1 dans le
       retour (sa cote bookmaker est estimée : cote juste moins 5 %). Vérifié par <code>tests/test_carnet.py</code> : le calcul de
-      <code>app.js</code>, lancé dans Node, comparé à celui de Python sur tous les paris du Ticket et 25 scores.</li>
+      <code>app.js</code>, lancé dans Node, comparé à celui de Python sur tous les paris du Ticket et 25 scores.
+      <strong>Réglés aussi par le serveur (22/12/2026)</strong> : la fonction Supabase <code>alerts</code> (appelée chaque minute pendant les
+      matchs, au moins tous les quarts d'heure sinon) règle elle-même, au plus toutes les 30 minutes (marque <code>slips_next</code> dans
+      <code>app_secrets</code>), les coupons en attente enregistrés depuis 60 jours au plus : elle lit <code>/data/results.json</code>, applique
+      <code>settleSlips</code> (<code>supabase/functions/alerts/core.mjs</code>) et écrit <code>res</code> et <code>settled_at</code> sans jamais
+      écraser un résultat donné à la main (<code>res=is.null</code> dans la mise à jour). Ses règles sont une copie exacte du bloc
+      <code>&lt;book-calc&gt;</code> de <code>app.js</code> : <code>tests/test_carnet.py</code> vérifie que les deux blocs restent identiques,
+      <code>core.test.mjs</code> essaie le règlement (gagné, perdu, remboursé, en attente, corners et cartons). Une panne du carnet n'empêche
+      jamais les alertes. L'essai <code>{"dry": true}</code> renvoie dans <code>book</code> ce qui serait réglé, sans rien écrire.</li>
     <li><strong>Table <code>slips</code></strong> (Supabase, migration <code>20261205130000_carnet_paris.sql</code>) : un coupon par ligne
       (paris tels que l'appli les montrait, cote, mise, monnaie, résultat, date du règlement). Chaque membre ne lit, n'ajoute, ne modifie et
       n'efface que ses coupons (RLS) ; il ne choisit jamais le propriétaire (<code>user_id</code> = <code>auth.uid()</code>, colonne non
@@ -1069,7 +1100,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/shots.py</code>, <code>probalis/deploy.py</code></td><td>Captures de la vitrine ; mise en ligne par petits paquets</td></tr>
     <tr><td><code>.github/workflows/</code></td><td>Calcul automatique (rythme en 7.5) et e-mails du jour (bloqués, voir 10), lancés par le minuteur Cloudflare</td></tr>
     <tr><td><code>cloudflare/horloge/</code></td><td>Minuteur Cloudflare <code>probalis-horloge</code> : appuie sur « Run workflow » aux heures du calcul et des e-mails du jour (<code>worker.mjs</code>, tests dans <code>test.mjs</code>, mode d'emploi dans <code>README.md</code>)</td></tr>
-    <tr><td><code>tests/</code></td><td>Tests automatiques (207 tests, tous réussis le 12/12/2026, dont <code>test_fiche.py</code> pour la fiche (paris en premier, explications repliées, chargement sans cadenas), <code>test_cloche.py</code> pour la cloche, les championnats favoris et les moments clés, dont <code>test_carnet.py</code> pour le carnet « Mes paris », dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
+    <tr><td><code>tests/</code></td><td>Tests automatiques (212 tests, tous réussis le 22/12/2026, dont <code>test_fiche.py</code> pour la fiche (paris en premier, explications repliées, chargement sans cadenas), <code>test_cloche.py</code> pour la cloche, les championnats favoris et les moments clés, dont <code>test_carnet.py</code> pour le carnet « Mes paris », dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
       <code>conftest.py</code> empêche tout appel à ESPN pendant les tests), lancés aussi par GitHub Actions</td></tr>
   </table>
 </section>
@@ -1185,9 +1216,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <li><strong>Lundi → vendredi</strong> : 0 h 05, 6 h 05, 12 h 05, 18 h 05, 21 h 05 et 23 h 05. Les deux du soir suivent les coupes d'Europe
       (coups d'envoi 18 h 45 et 21 h) : un match de 18 h 45 est fini à 21 h 05, un match de 21 h est fini (ou presque) à 23 h 05.</li>
     <li><strong>Samedi et dimanche</strong> : toutes les heures, de 0 h 05 à 23 h 05.</li>
-    <li><strong>E-mails du jour</strong> (<code>emails.yml</code>) : chaque jour à 10 h 05, lancés par le même minuteur (envoi réel, pas de simulation).</li>
+    <li><strong>E-mails du jour</strong> (<code>emails.yml</code>) : <strong>retirés le 22/12/2026</strong> (plus d'e-mails quotidiens ; le travail du matin est lancé par la fonction <code>alerts</code>, voir 5.6).</li>
     <li>Le minuteur passe toutes les heures à la 5e minute (heure UTC, <code>wrangler.toml</code>) et choisit les heures dans <code>worker.mjs</code>
-      (<code>WEEKDAY_HOURS</code>, <code>EMAIL_HOUR</code>). Il réessaie deux fois si GitHub a un souci passager. Journaux : Cloudflare →
+      (<code>WEEKDAY_HOURS</code>). Il réessaie deux fois si GitHub a un souci passager. Journaux : Cloudflare →
       Workers &amp; Pages → <code>probalis-horloge</code> → Observability (« build.yml : lancé »). Mise en ligne depuis le PC :
       <code>npx --yes wrangler@4.165.0 deploy</code> dans <code>cloudflare/horloge</code>.</li>
     <li><strong>Clé du minuteur</strong> : secret Cloudflare <code>GITHUB_TOKEN</code>, une clé GitHub « fine-grained » nommée « Probalis horloge »
@@ -1551,6 +1582,21 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       <code>alerts</code> et <code>member</code>, puis code envoyé sur GitHub. Le même matin, un premier téléphone Android s'est abonné et a bien
       affiché la notification d'essai. Reste à voir : une vraie alerte pendant un match. Le journal de Supabase (<code>supabase logs --remote --service edge</code>) montrait deux activations lancées en même temps (deux
       touches de cloche coup sur coup) : une seule est maintenant faite à la fois (<code>Push.enable</code>, essai ajouté).</td></tr>
+    <tr><td>22/12/2026</td><td><strong>État des lieux, puis carnet réglé par le serveur</strong> (« fait l'état des lieux », « Oui, corrige »). Tout tourne seul depuis le 12/12 : 100 calculs automatiques réussis d'affilée, alertes sans erreur (vraies alertes de match acceptées par Google, 2 téléphones abonnés), clé GitHub du minuteur valable jusqu'au 23/11/2027. Faiblesse trouvée : un coupon du carnet ne se réglait que dans l'appli du membre, avec 21 jours de scores. Correction : la fonction <code>alerts</code> règle aussi les coupons en attente (voir 5.6). Le même jour, <code>probalis.pages.dev</code> s'ouvrait de nouveau depuis le PC du projet (lecture de <code>/data/results.json</code>, réponse normale).</td></tr>
+    <tr><td>22/12/2026</td><td><strong>Cap avant le lancement</strong> (décisions du porteur du projet) : (1) <strong>pas de match offert à tous sans compte</strong> (refusé : « ça peut créer beaucoup de trucs ») ; (2) une communication sur TikTok et Instagram arrive bientôt : avant, <strong>ajouter les autres sports</strong>, en commençant par le basket ; (3) <strong>plus d'e-mails quotidiens</strong> : ce qui partait chaque jour (grand choc de demain, rappel de fin de Premium, analyses du jour) passe en <strong>notifications</strong> ; les e-mails restent pour les moments importants (bienvenue, achat et reçu, Premium activé, cadeau, récompense). Les secrets <code>SUPABASE_URL</code> et <code>SUPABASE_SERVICE_ROLE_KEY</code> de GitHub ne sont donc plus à poser ; (4) paiement en ligne : le porteur du projet pense à SaSPay, <strong>sujet mis de côté</strong> pour l'instant. Constaté le même jour : faute de ces secrets, la tâche « E-mails du jour » s'arrêtait sans rien faire, donc la notification « analyses du jour », le rappel de fin de Premium en notification et le ménage des cadeaux ne partaient pas non plus. Données de basket vérifiées le même jour : ESPN (NBA, WNBA, universités américaines, gratuit, scores par quart-temps sur plusieurs saisons, cotes absentes de l'historique) et le site officiel de l'EuroLeague (résultats gratuits).</td></tr>
+    <tr><td>22/12/2026</td><td><strong>Notification du matin à la place des e-mails du jour</strong> (« Oui, commence ») : la tâche GitHub
+      « E-mails du jour » est retirée (fichier <code>emails.yml</code>, heure de 10 h 05 du minuteur Cloudflare, programme <code>daily.py</code> et
+      commandes <code>daily</code> et <code>test</code>), ainsi que les e-mails « grand choc demain » et « ton Premium se termine » (modèles et
+      aperçus). Nouveau : <code>probalis/site/today.py</code> écrit <code>/data/today.json</code> à chaque construction ; la fonction
+      <code>alerts</code> lance le travail du matin une fois par jour après 10 h 05 (heure du Cameroun), avec le code partagé
+      <code>morning</code> (<code>_shared/notify.ts</code>), aussi utilisé par la fonction <code>notify</code>. Mon compte : carte « E-mails »
+      retirée, « Rappel avant la fin du Premium » dans les notifications, note « par e-mail, seulement l'essentiel ». Textes : avantages
+      du compte, tableau Premium (« Notification chaque matin : les analyses du jour sont prêtes, avec l'affiche à la une », à la place de « E-mail la veille des grands chocs »), aide des
+      championnats favoris, e-mail de bienvenue, FAQ « notifications » de la vitrine. Probalis Office : la fiche d'un membre montre le
+      rappel de fin du Premium au lieu des « e-mails d'actualité ». 3 tests ajoutés et 2 changés (212 au total), plus les essais en JavaScript du matin (fonction <code>alerts</code>) et du minuteur. Un jour sans aucun match, <code>today.json</code> n'a pas de textes : pas de notification ce jour-là. Plage du matin limitée à 10 h 05 – 14 h (heure du Cameroun) pour ne jamais annoncer les analyses le
+      soir, même le jour d'une mise en ligne. Mis en ligne le soir même (« Oui, mets en ligne ») : fonctions <code>alerts</code>,
+      <code>notify</code> et <code>welcome</code>, minuteur Cloudflare, puis le site par GitHub ; au premier passage, le carnet a été réglé
+      (coupon du 8/12 « perdu ») et aucune notification du matin n'est partie le soir.</td></tr>
   </table>
 </section>
 
@@ -1565,7 +1611,8 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       (dépôt de test <code>Probalis/test-actions</code>, puis les tests du vrai dépôt). Si un jour le compte personnel doit être débloqué :
       photo de profil → Settings → Billing &amp; Licensing → Payment information (Edit avec une carte qui passe, ou Remove puis demande au
       support, support.github.com, d'une « review of the billing lock »). Pas de second compte personnel gratuit : interdit par GitHub.</td></tr>
-    <tr><td>Secrets e-mails dans GitHub</td><td><code>GMAIL_SCRIPT_URL</code> et <code>GMAIL_SCRIPT_SECRET</code> sont posés. Manquent
+    <tr><td>Secrets e-mails dans GitHub</td><td><strong>Abandonné le 22/12/2026</strong> : plus d'e-mails quotidiens, la tâche du matin passe par la base
+      et les notifications (voir le journal du 22/12/2026). Avant : <code>GMAIL_SCRIPT_URL</code> et <code>GMAIL_SCRIPT_SECRET</code> sont posés. Manquent
       <code>SUPABASE_URL</code> et <code>SUPABASE_SERVICE_ROLE_KEY</code> (voir <code>docs/07</code>, parties 3 à 5) : sans eux, la tâche
       « E-mails du jour » s'arrête proprement chaque matin sans rien envoyer.</td></tr>
     <tr><td>Clé gratuite The Odds API</td><td><strong>Posée le 22/11/2026</strong> par le porteur du projet, dans
@@ -1574,7 +1621,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       (crédits restants dans le tableau de bord de The Odds API). Si la clé change : mettre la nouvelle aux deux endroits.</td></tr>
     <tr><td>Clé GitHub du minuteur</td><td><strong>Posée le 22/11/2026</strong> par le porteur du projet (secret Cloudflare <code>GITHUB_TOKEN</code> du minuteur
       <code>probalis-horloge</code>). Reste : noter ici sa date d'expiration et, avant cette date, créer une nouvelle clé et la reposer
-      (<code>cloudflare/horloge/README.md</code>). Sans clé valable, le site ne se met plus à jour tout seul.</td></tr>
+      (<code>cloudflare/horloge/README.md</code>). Sans clé valable, le site ne se met plus à jour tout seul. <strong>Expire le 23/11/2027</strong> (date lue sur GitHub par le porteur du projet le 22/12/2026, clé « Probalis horloge »). À renouveler début novembre 2027 : sur GitHub, ouvrir la clé, « Regenerate token » (durée la plus longue), puis remplacer tout de suite <code>GITHUB_TOKEN</code> dans Cloudflare (l'ancienne clé s'arrête dès que la nouvelle est créée).</td></tr>
     <tr><td>Note FortiGuard du site</td><td>Constaté le 5/12/2026 : sur une connexion protégée par un pare-feu Fortinet (box Orange du voisin),
       probalis.pages.dev ne s'ouvre pas, faute de note FortiGuard (catégorie trouvée : « Information Technology »). À faire par le porteur du
       projet : sur fortiguard.com, rubrique Web Filter, chercher l'adresse puis demander une nouvelle catégorie (« Sports »), avec une phrase
@@ -1610,7 +1657,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Fonction <code>member</code></td><td>Elle sert aussi à l'abonnement qui se répare tout seul : avec l'ancienne version, l'appli marche
       mais ne reconnaît pas un abonnement que le serveur a effacé.</td></tr>
     <tr><td>Essai sur un vrai téléphone</td><td><strong>Notification d'essai reçue le 12/12/2026</strong> sur un téléphone Android (Chrome).
-      Reste à voir : une vraie alerte pendant un match, et un iPhone. Pour refaire l'essai : suivre une équipe, toucher « Activer » sur la fiche du match, recevoir la notification d'essai,
+      Vraies alertes de match : acceptées par Google (dernier envoi le 21/12/2026, 2 téléphones abonnés, 0 échec), reste au porteur du projet à confirmer qu'il les voit à l'écran. Reste aussi : un iPhone. Pour refaire l'essai : suivre une équipe, toucher « Activer » sur la fiche du match, recevoir la notification d'essai,
       puis une vraie alerte pendant un match. Le nombre de téléphones abonnés se lit dans Probalis Office (« Notifications activées »).</td></tr>
   </table>
   <h3>Carnet « Mes paris » (5/12/2026)</h3>
@@ -1620,7 +1667,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       (<code>npx supabase db query --remote --yes -f supabase/migrations/20261205130000_carnet_paris.sql</code>), droits vérifiés en lecture
       seule, puis code envoyé sur GitHub.</td></tr>
     <tr><td>Essai sur le téléphone</td><td>Après le calcul automatique suivant : « Je l'ai joué » sur un vrai coupon, le voir dans « Mon carnet »
-      sur un 2e appareil, puis se régler après les matchs (résultats publiés à chaque calcul).</td></tr>
+      sur un 2e appareil, puis se régler après les matchs (résultats publiés à chaque calcul). <strong>Faiblesse constatée le 22/12/2026, corrigée le même jour</strong> (à mettre en ligne) : un coupon ne se règle que quand son membre ouvre « Mon carnet », avec les scores de <code>data/results.json</code>, qui ne garde que 21 jours (<code>RESULTS_DAYS</code>). Un coupon jamais rouvert dans ce délai reste « en attente » pour toujours (cas réel : coupon du 8/12/2026, réglable jusqu'au 29/12/2026). Correction : la fonction <code>alerts</code> règle aussi les coupons en attente, toutes les 30 minutes (voir 5.6). Mise en ligne : <code>npx supabase@3.2.0 functions deploy alerts</code> (même réglage que d'habitude), puis envoi sur GitHub ; aucune nouvelle colonne, donc pas de migration. Contrôle : la réponse de la fonction (<code>net._http_response</code>) contient <code>"book"</code> toutes les 30 minutes, et le coupon du 8/12/2026 passe à « perdu ».</td></tr>
     <tr><td>Plus tard (version 2)</td><td>Notification « coupon gagné / perdu » (fonction <code>alerts</code>) ; nombre de membres qui
       utilisent le carnet dans Probalis Office (sans voir leurs coupons) ; partager son bilan.</td></tr>
   </table>
@@ -1843,7 +1890,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 12 décembre 2026 (version 1.26), paris du match en premier dans la fiche, explications repliées, chargement sans cadenas, nouvelle liste des matchs, cloche et championnats favoris, abonnement aux notifications qui se répare tout seul, carnet « Mes paris » (onglet « Mon carnet », « Je l'ai joué », coupons réglés avec les vrais scores, bilan ; table Supabase créée), contrôle des matchs avec ESPN (matchs complétés, heures corrigées, logos, carte dans Probalis Office), branches des coupes et des notifications réunies dans <code>main</code>, notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 22 décembre 2026 (version 1.28), notification du matin à la place des e-mails du jour (plus aucun e-mail quotidien), état des lieux (tout tourne, clé du minuteur valable jusqu'au 23/11/2027), carnet « Mes paris » réglé aussi par le serveur (fonction alerts, toutes les 30 minutes), paris du match en premier dans la fiche, explications repliées, chargement sans cadenas, nouvelle liste des matchs, cloche et championnats favoris, abonnement aux notifications qui se répare tout seul, carnet « Mes paris » (onglet « Mon carnet », « Je l'ai joué », coupons réglés avec les vrais scores, bilan ; table Supabase créée), contrôle des matchs avec ESPN (matchs complétés, heures corrigées, logos, carte dans Probalis Office), branches des coupes et des notifications réunies dans <code>main</code>, notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
 </section>
 
 </body>

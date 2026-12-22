@@ -5,7 +5,7 @@ Probalis calcule la vraie chance de chaque pari, à partir des cotes du marché 
 Pour bien démarrer :
 • Chaque jour, tu as droit à 1 analyse complète gratuite : ouvre le match de ton choix et débloque-la.
 • Utilise « Compare ta cote » : entre la cote de ton bookmaker, on te dit si c'est un bon prix.
-• Active les alertes des grands chocs dans Mon compte (../../public/fr/compte.html) : un e-mail la veille des plus belles affiches.
+• Active les notifications dans Mon compte (../../public/fr/compte.html) : chaque matin les analyses du jour, et les alertes de tes équipes et de tes matchs (but, carton rouge, fin du match).
 
 Invite tes amis avec ton lien : chaque ami inscrit te rapporte des analyses offertes, à utiliser sur les matchs de ton choix. Tu le trouves dans Récompenses (../../public/fr/recompenses.html).
 
