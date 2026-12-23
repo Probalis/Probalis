@@ -662,6 +662,7 @@
     emails: listPane({ action: 'emails', key: 'emails', list: '#e-list', more: '#e-more', empty: 'Aucun e-mail envoyé pour l’instant.',
       row: function (e) { return emailRow(e, true); } }),
     log: listPane({ action: 'log', key: 'log', list: '#l-list', more: '#l-more', page: 60, empty: 'Rien de fait depuis l’administration pour l’instant.', row: logRow }),
+    video: { reload: function () { return loadVideo(); } },
     settings: { reload: function () { return loadSettings(); } }
   };
   var rStatus = '';
@@ -828,6 +829,61 @@
       toast(r.sent ? 'Notification de test envoyée' : 'Aucun téléphone abonné sur ton compte : active les notifications dans Mon compte');
     }, function (e) { busy(b, false); toast(errText(e)); });
   });
+
+  // ---------- Vidéo du jour (23/12/2026) : /video/jour.json, recopié dans le site à chaque calcul ----------
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var dayLabel = function (d) {
+    var p = String(d || '').split('-');
+    return p.length === 3 ? (+p[2]) + (p[2] === '01' ? 'er' : '') + ' ' + MOIS[+p[1] - 1] : d;
+  };
+  var loadVideo = function () {
+    var box = $('#v-box');
+    return fetch('/video/jour.json', { credentials: 'omit', cache: 'no-cache' }).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('video');
+      return r.json();
+    }).then(function (v) {
+      if (!v) {
+        box.innerHTML = '<p class="adm-none">Pas encore de vidéo : elle est fabriquée chaque matin à partir de 6 h (heure du Cameroun), au premier calcul automatique.</p>';
+        return;
+      }
+      // Jour du Cameroun (UTC+1, sans heure d'été)
+      var today = new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
+      var src = function (f) { return '/video/' + encodeURIComponent(f); };
+      var imgs = v.images || [];
+      var proof = [v.proof && 'foot ' + v.proof, v.proof_bk && 'basket ' + v.proof_bk].filter(Boolean).join(' · ');
+      box.innerHTML =
+        '<section class="card adm-video" aria-labelledby="v-title">' +
+          '<div class="card-head"><h2 id="v-title">Vidéo du ' + esc(dayLabel(v.day)) + '</h2>' +
+            '<b class="num">' + esc(Math.round(v.duration || 0) + ' s') + '</b></div>' +
+          (v.day !== today ? '<p class="adm-video-old">' + ic('clock') + 'Celle d’aujourd’hui n’est pas encore prête : elle arrive au premier calcul après 6 h.</p>' : '') +
+          '<div class="adm-video-grid">' +
+            '<video controls playsinline preload="metadata"' + (imgs[0] ? ' poster="' + src(imgs[0]) + '"' : '') + ' src="' + src(v.mp4) + '"></video>' +
+            '<div class="adm-video-side">' +
+              (proof ? '<p class="adm-video-sub">Bilan montré : ' + esc(proof) + '</p>' : '') +
+              ((v.matches || []).length ? '<p class="adm-video-sub">Matchs du jour : ' + esc(v.matches.join(', ')) + '</p>' : '') +
+              '<div class="adm-video-acts">' +
+                '<a class="btn" href="' + src(v.mp4) + '" download="' + esc(v.mp4) + '">' + ic('download') + 'Télécharger la vidéo (' + esc(String(v.mb).replace('.', ',')) + ' Mo)</a>' +
+                '<button class="btn ghost" type="button" id="v-copy">' + ic('copy') + 'Copier la légende</button>' +
+              '</div>' +
+              '<label class="adm-video-cap"><span>Légende à coller sous la vidéo</span><textarea id="v-cap" rows="9" readonly></textarea></label>' +
+              '<p class="note">Rien à ajouter qui nomme un site de paris, promette un gain ou parle de « pari sûr » : ce sont les règles de TikTok.</p>' +
+            '</div>' +
+          '</div>' +
+          (imgs.length ? '<h3 class="adm-video-h">Images pour un carrousel (' + imgs.length + ')</h3><div class="adm-video-imgs">' +
+            imgs.map(function (f, i) {
+              return '<a href="' + src(f) + '" download="' + esc(f) + '" aria-label="Télécharger l’image ' + (i + 1) + '"><img src="' + src(f) + '" alt="" loading="lazy" width="108" height="192"></a>';
+            }).join('') + '</div>' : '') +
+        '</section>';
+      $('#v-cap').value = v.caption || '';
+      $('#v-copy').addEventListener('click', function () {
+        var t = v.caption || '';
+        var done = function () { toast('Légende copiée'); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { $('#v-cap').select(); });
+        else { $('#v-cap').select(); }
+      });
+    }, function () { box.innerHTML = '<p class="adm-none">Vidéo illisible pour l’instant. Réessaie dans un moment.</p>'; });
+  };
 
   // ---------- Onglets (flèches du clavier, rubrique gardée dans l'adresse) ----------
   var tabs = $$('.adm-tabs [role=tab]');

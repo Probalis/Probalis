@@ -58,7 +58,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Installer Probalis
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,video]"
 
       # Si un test échoue, rien n'est calculé ni mis en ligne : l'ancien site reste en ligne.
       - name: Tests automatiques
@@ -73,6 +73,14 @@ jobs:
 
       - name: Calculer les analyses et générer le site
         run: python -m probalis build
+
+      # Vidéo du jour (23/12/2026) : fabriquée une fois par jour, au premier calcul à partir de 6 h (heure du Cameroun),
+      # gardée dans data/cache/video/ et recopiée dans public/video/ à chaque calcul (Probalis Office, rubrique « Vidéo »).
+      # Une vidéo ratée n'empêche jamais la mise en ligne du site.
+      - name: Vidéo du jour
+        continue-on-error: true
+        timeout-minutes: 25
+        run: python -m probalis video
 
       - name: Garder les données pour le prochain lancement
         if: always()

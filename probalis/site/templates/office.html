@@ -56,7 +56,8 @@
   <div class="adm-in" data-when="in">
     <nav class="adm-tabs scroll-x" role="tablist" aria-label="Rubriques">
     {% for key, ic, label in [('dash', 'grid', 'Tableau de bord'), ('members', 'users', 'Membres'), ('payments', 'card', 'Paiements'),
-                              ('rewards', 'gift', 'Récompenses'), ('emails', 'mail', 'E-mails'), ('log', 'history', 'Journal'),
+                              ('rewards', 'gift', 'Récompenses'), ('video', 'play', 'Vidéo'), ('emails', 'mail', 'E-mails'),
+                              ('log', 'history', 'Journal'),
                               ('settings', 'sliders', 'Réglages')] %}
       <button type="button" role="tab" id="tab-{{ key }}" aria-controls="pane-{{ key }}" data-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ icon(ic, 17, 2.2) }}<span>{{ label }}</span></button>
     {% endfor %}
@@ -174,6 +175,13 @@
       <button class="btn ghost adm-more" type="button" id="l-more" hidden>Voir plus</button>
     </section>
 
+    {# ---------- Vidéo du jour (23/12/2026) : fabriquée chaque matin par le calcul automatique (probalis/video/) ---------- #}
+    <section class="adm-pane" id="pane-video" role="tabpanel" aria-labelledby="tab-video" hidden>
+      <p class="note">Fabriquée chaque matin à partir de 6 h (heure du Cameroun) avec les vraies analyses : le bilan d'hier,
+        notre forme, les matchs du jour sans leur pari. Télécharge-la, puis publie-la toi-même (TikTok, Reels, statut WhatsApp).</p>
+      <div id="v-box" aria-live="polite"></div>
+    </section>
+
     {# ---------- Réglages ---------- #}
     <section class="adm-pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
       <form class="card adm-form" id="ref-form" aria-labelledby="ref-title">
@@ -241,6 +249,7 @@
 <template id="ic-users">{{ icon('users', 18, 2.2) }}</template>
 <template id="ic-chart">{{ icon('chart', 18, 2.2) }}</template>
 <template id="ic-phone">{{ icon('phone', 18, 2.2) }}</template>
+<template id="ic-download">{{ icon('download', 18, 2.2) }}</template>
 <template id="ic-refresh">{{ icon('refresh', 18, 2.2) }}</template>
 <script id="adm-data" type="application/json">{{ {"plans": plans, "currencies": currencies}|tojson }}</script>
 {% endblock %}

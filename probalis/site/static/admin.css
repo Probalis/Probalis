@@ -67,6 +67,27 @@
 .mr b { font-family: var(--font-num); font-size: 16px; color: var(--ink); }
 /* Contrôle des matchs du dernier calcul (football/controle.py) */
 .adm-check { margin-top: 12px; }
+/* Vidéo du jour (23/12/2026) */
+.adm-video .card-head b { font-family: var(--font-num); font-size: 15px; }
+.adm-video-old { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--bad-ink); }
+.adm-video-old svg { flex: none; }
+.adm-video-grid { display: grid; gap: 14px; margin-top: 12px; }
+.adm-video video { display: block; width: 100%; max-width: 360px; aspect-ratio: 9 / 16; max-height: 72vh; margin: 0 auto;
+  border-radius: 14px; background: #0b0f14; object-fit: contain; }
+.adm-video-side { min-width: 0; }
+.adm-video-sub { margin: 0 0 6px; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--ink-2); }
+.adm-video-acts { display: grid; gap: 8px; margin: 12px 0; }
+.adm-video-cap { display: grid; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.adm-video-cap textarea { width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px;
+  background: var(--bg); color: var(--ink); font: 500 13px/1.5 var(--font); }
+.adm-video-h { margin: 16px 0 8px; font-size: 14px; }
+.adm-video-imgs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.adm-video-imgs a { flex: none; border-radius: 10px; overflow: hidden; outline-offset: 2px; }
+.adm-video-imgs img { display: block; width: 108px; height: 192px; object-fit: cover; }
+@media (min-width: 900px) {
+  .adm-video-grid { grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); align-items: start; }
+  .adm-video video { margin: 0; }
+}
 .adm-check .card-head b { font-family: var(--font-num); font-size: 15px; }
 .adm-check .card-head b.ok { color: var(--green-ink); }
 .adm-check .card-head b.warn { color: var(--bad-ink); }

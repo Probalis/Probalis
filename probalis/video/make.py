@@ -52,6 +52,7 @@ SITE = "probalis.pages.dev"
 FPS = 60
 HOUR = 6            # pas avant 6 h (heure du Cameroun) : les matchs de la nuit sont réglés
 KEEP_DAYS = 3
+MAX_MB = 22         # Cloudflare Pages refuse les fichiers de plus de 25 Mio : au-delà, l'image est recompressée
 BROWSERS = [os.environ.get("PROBALIS_CHROME") or "",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -402,6 +403,15 @@ def render(lang: str = "fr", out_dir: Path | None = None, fps: int = FPS, html_o
             srv.shutdown()
         if r.returncode != 0 or not silent.is_file():
             raise SystemExit("Vidéo : capture des images impossible.")
+        if silent.stat().st_size > (MAX_MB - 1.5) * 1e6:  # place gardée pour le son (192 kbit/s)
+            kbps = int((MAX_MB - 1.5) * 8e3 * 0.92 / tl["end"])
+            small = tmp / "image-petite.mp4"
+            subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(silent), "-c:v", "libx264",
+                            "-preset", "slow", "-b:v", f"{kbps}k", "-maxrate", f"{kbps}k", "-bufsize", f"{2 * kbps}k",
+                            "-pix_fmt", "yuv420p", "-profile:v", "high", "-r", str(fps), "-g", str(fps * 2),
+                            "-movflags", "+faststart", str(small)], check=True)
+            print(f"  image recompressée à {kbps} kbit/s (limite de {MAX_MB} Mo)")
+            silent = small
         from .sound import render as sound  # noqa: PLC0415
         wav = sound(ev, tl["end"], tmp / "son.wav", tl["groove"])
         mp4 = out_dir / f"{name}.mp4"
@@ -432,6 +442,9 @@ def publish(day: str) -> bool:
         shutil.rmtree(dst)
     dst.mkdir(parents=True)
     for f in src.iterdir():
+        if f.suffix == ".mp4" and f.stat().st_size > 25 * 2**20:  # refusée par Cloudflare : le site ne partirait pas
+            print(f"Vidéo du jour : {f.name} trop lourde pour le site ({f.stat().st_size / 1e6:.1f} Mo), pas recopiée.")
+            continue
         if f.suffix in (".mp4", ".jpg", ".txt", ".json"):
             shutil.copy2(f, dst / f.name)
     return True

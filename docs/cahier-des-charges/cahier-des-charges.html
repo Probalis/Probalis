@@ -158,7 +158,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
       construite en local (téléphone, tablette, ordinateur, clair et sombre, 320 à 1 920 px), 242 tests réussis. Voir 3.12.
       <strong>Envoyé le 23/12/2026</strong> (« Oui, mets en ligne », commit f1a8529) : tests GitHub réussis, calcul et
       mise en ligne réussis vers 11 h 30 (50 matchs de basket à venir, paris calculés pour 5 jours, tous les logos sur notre site). Le PC ne peut pas ouvrir le site (filtre Fortinet) : à regarder sur le téléphone.</td></tr>
-    <tr><td>Basket : ticket, carnet, filtres, alertes, direct</td><td><span class="tag todo">Prêt, pas envoyé</span></td><td>Le 23/12/2026
+    <tr><td>Basket : ticket, carnet, filtres, alertes, direct</td><td><span class="tag ok">En ligne</span></td><td>Le 23/12/2026
       (« fait tout ces améliorations dans l'ordre », les 7 améliorations proposées après « Basket comme le foot ») :
       matchs de basket dans le <strong>ticket</strong> (vraie chance, maillon faible) et dans le <strong>générateur</strong>
       (choix Foot / Basket / Les deux, types Vainqueur, Handicap, Points) ; <strong>carnet « Mes paris »</strong> qui règle
@@ -167,16 +167,23 @@ tr:nth-child(even) td { background: #FAFBFC; }
       <strong>score en direct</strong> (liste, haut de la fiche, tableau par quart-temps) ; <strong>« Compare ta cote »</strong>
       sur la fiche ; vitrine « foot et basket » ; <strong>bilan du basket dans la vidéo du jour</strong>. Vérifié sur une copie
       construite en local (match en cours et scores finaux simulés), audit de l'affichage 320 à 1 920 px sans nouveau défaut,
-      252 tests réussis. <strong>À faire avec l'accord du porteur du projet</strong> : envoyer le code, puis redéployer la
-      fonction Supabase <code>alerts</code> (sans elle, le carnet en ligne ne règle pas le basket et les notifications du basket
-      ne partent pas).</td></tr>
-    <tr><td>Vidéo du jour</td><td><span class="tag todo">En pause</span></td><td>Générateur commencé le 23/12/2026 (« Preuve +
+      252 tests réussis. <strong>Envoyé le 23/12/2026</strong> (« Oui, envoie », commit cda0532) : tests GitHub réussis,
+      calcul et mise en ligne réussis à 14 h 09 (heure du Cameroun). Fonction Supabase <code>alerts</code> redéployée le même
+      jour (« Oui, mets-le à jour », <code>functions deploy alerts --use-api --no-verify-jwt --yes</code>) : sans clé 401, premier
+      appel de la base à 14 h 21 réussi (200, 38 matchs suivis, basket compris). À regarder : la première notification d'un
+      match de basket sur un téléphone (cloche ou équipe suivie) et le premier coupon de basket réglé dans le carnet en ligne.</td></tr>
+    <tr><td>Vidéo du jour</td><td><span class="tag todo">Prête, pas envoyée</span></td><td>Générateur commencé le 23/12/2026 (« Preuve +
       mystère » : bilan réel d'hier, pari du jour caché ; code dans <code>probalis/video/</code>, commande
       <code>python -m probalis video</code>). Mis en pause par le porteur du projet pour faire d'abord le basket comme le foot ;
       les paris du jour du basket y sont déjà pris. Le 23/12/2026 : bilan d'hier du basket ajouté (deuxième scène « preuve »,
       après celle du foot, dès qu'un jour de basket est réglé en entier : les listes du basket ont commencé le 23/12, donc
       première fois le 24/12) ; plantage du son corrigé (il venait de la version du basket envoyée le matin : deux cloches de
-      longueurs différentes) ; noms trop longs sur deux lignes. Reste : lancement chaque jour.</td></tr>
+      longueurs différentes) ; noms trop longs sur deux lignes. <strong>Chaque matin</strong> (23/12/2026, « Oui, fais-le ») :
+      étape « Vidéo du jour » du calcul automatique (<code>build.yml</code>, après le calcul, sans bloquer la mise en ligne) :
+      fabriquée une fois par jour au premier calcul après 6 h, gardée dans le cache, recopiée dans <code>/video/</code> à chaque
+      calcul ; rubrique <strong>« Vidéo »</strong> de Probalis Office (voir 3.8). Le porteur du projet la publie lui-même : aucun
+      compte TikTok ni Instagram n'est encore créé (à faire par lui), pas d'envoi automatique vers TikTok (il faudrait une appli
+      développeur validée par TikTok).</td></tr>
     <tr><td>Application en ligne</td><td><span class="tag ok">En ligne</span></td><td>https://probalis.pages.dev (français sous /fr/, anglais sous /en/)</td></tr>
     <tr><td>Site vitrine</td><td><span class="tag ok">En ligne</span></td><td>/ (français) et /welcome/ (anglais)</td></tr>
     <tr><td>53 compétitions (coupes nationales ajoutées le 4/12/2026), moteur v2</td><td><span class="tag ok">Fait</span></td><td>Moteur appris sur 2024/25, vérifié sur 2025/26</td></tr>
@@ -669,7 +676,11 @@ tr:nth-child(even) td { background: #FAFBFC; }
     (active le Premium, envoie le reçu, crédite le parrain), récompenses, e-mails envoyés, journal, réglages du parrainage, annonce par notification.
     Carte <strong>« Contrôle des matchs »</strong> (depuis le 5/12/2026, voir 5.2) : pour le dernier calcul, matchs analysés sur matchs annoncés,
     ce qu'ESPN a permis de corriger (heures, matchs ajoutés, matchs reportés retirés) et, compétition par compétition, ce qui reste à voir :
-    match annoncé par ESPN et absent chez nous, match de chez nous inconnu d'ESPN (souvent reporté), match non analysé, équipe non reconnue.</p>
+    match annoncé par ESPN et absent chez nous, match de chez nous inconnu d'ESPN (souvent reporté), match non analysé, équipe non reconnue.
+    Rubrique <strong>« Vidéo »</strong> (depuis le 23/12/2026) : la vidéo du jour (lue dans <code>/video/jour.json</code>) avec son lecteur,
+    « Télécharger la vidéo », « Copier la légende » (mots-clés compris), les images pour un carrousel et le bilan montré ; message si celle
+    du jour n'est pas encore prête (avant 6 h). Les fichiers de <code>/video/</code> sont publics (rien de réservé dedans : les paris du jour
+    y sont cachés). Au-delà de 22 Mo la vidéo est recompressée ; au-delà de 25 Mio (limite de Cloudflare Pages) elle n'est pas recopiée.</p>
 
   <h3>3.9 E-mails</h3>
   <p>Envoyés par un petit programme Google Apps Script (<code>probalis/site/emails/gmail_script.js</code>) depuis un compte Gmail
@@ -1859,6 +1870,11 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       de basket (elle parlait de buts) ; plantage du son de la vidéo corrigé ; noms longs sur deux lignes dans la vidéo.
       Choix : les équipes suivies sont communes aux deux sports (pas de préfixe). Vérifié sur une copie locale (match en cours
       et scores simulés : coupon de basket réglé tout seul, 2 gagnés et 1 perdu ; filtre ; générateur), 252 tests.</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Vidéo du jour chaque matin</strong> (« les vidéos apparaîtront où chaque jour ? genre dans quel
+      compte ? », puis « Oui, fais-le ») : fabriquée par le calcul automatique au premier passage après 6 h, montrée dans Probalis Office
+      (rubrique « Vidéo » : lecteur, téléchargement, légende à copier, images du carrousel). Publication par le porteur du projet
+      lui-même sur ses comptes (pas encore créés) ; envoi automatique vers TikTok écarté pour l'instant (appli développeur à faire
+      valider par TikTok). Chrome sans bac à sable seulement sur les machines de GitHub.</td></tr>
   </table>
 </section>
 
@@ -2027,8 +2043,8 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       gratuit / Premium que le foot, résultats dans l'historique. <strong>Fait et envoyé le 22/12/2026</strong> (voir 3.12). Une panne du basket (ESPN, EuroLeague) n'empêche jamais le foot d'être mis à jour : le calcul continue sans lui.</li>
     <li>Étape 2 : paris du jour, coupons du jour, historique et analyses du basket <strong>faits le 23/12/2026</strong> (voir 3.12).
       Étape 3 : ticket, générateur, carnet, filtre par type, alertes, direct, « Compare ta cote », vitrine et vidéo
-      <strong>faits le 23/12/2026</strong> (voir 3.12). Reste : redéployer la fonction <code>alerts</code> (accord du porteur
-      du projet) ; regarder le premier vrai direct du basket sur le téléphone (le relais ne tourne pas sur le PC).</li>
+      <strong>faits le 23/12/2026</strong> (voir 3.12). Fonction <code>alerts</code> redéployée le 23/12/2026. Reste : regarder
+      le premier vrai direct et la première notification du basket sur le téléphone (le relais ne tourne pas sur le PC).</li>
     <li>EuroCup et NCAA : faits le 23/12/2026 (voir 3.12). Plus tard : WNBA (saison en mai 2027, ESPN avec cotes), NBL
       (Australie : cotes seulement par The Odds API, crédits comptés) ; ligues nationales d'Europe et BAL seulement si
       une source gratuite et fiable est trouvée ; vérifier le poids des cotes EuroLeague (80 %) sur quelques semaines de
@@ -2238,7 +2254,8 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 23 décembre 2026 (version 1.39), le basket complet (ticket et générateur,
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 23 décembre 2026 (version 1.40), la vidéo du jour chaque matin (étape du calcul
+    automatique, rubrique « Vidéo » de Probalis Office) ; avant : version 1.39, le basket complet (ticket et générateur,
     carnet réglé avec les vrais scores, filtre par type, cloche et notifications, direct, « Compare ta cote », vitrine « foot et
     basket », bilan du basket dans la vidéo) ; avant : version 1.38, le basket comme le foot (onglet Paris en trois niveaux,
     coupons, Historique avec les analyses, forme et tickets du jour, logos de l'EuroLeague et de l'EuroCup, noms sans sponsor,

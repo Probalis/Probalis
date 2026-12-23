@@ -53,3 +53,39 @@ def test_son_des_choix_gagnes():
     # Plantait le 23/12/2026 : deux cloches de longueurs différentes additionnées
     for k in range(8):
         assert sound.win(k).ndim == 1
+
+
+def test_lancee_chaque_matin_par_le_calcul():
+    from pathlib import Path
+    wf = (Path(__file__).parents[1] / ".github/workflows/build.yml").read_text(encoding="utf-8")
+    assert 'pip install -e ".[dev,video]"' in wf
+    i_build, i_video = wf.index("python -m probalis build"), wf.index("python -m probalis video")
+    # après le calcul, avant la sauvegarde du cache (la vidéo du jour n'est fabriquée qu'une fois) et la mise en ligne
+    assert i_build < i_video < wf.index("actions/cache/save") < wf.index("pages deploy public")
+    step = wf[wf.rindex("- name:", 0, i_video):i_video]
+    assert "continue-on-error: true" in step                  # une vidéo ratée n'empêche jamais la mise en ligne
+
+
+def test_trop_lourde_pour_le_site_pas_recopiee(tmp_path, monkeypatch):
+    src = tmp_path / "cache" / "video" / "2026-12-23"
+    src.mkdir(parents=True)
+    (src / "jour.json").write_text("{}", encoding="utf-8")
+    (src / "probalis-2026-12-23-1.jpg").write_bytes(b"x")
+    with open(src / "probalis-2026-12-23.mp4", "wb") as f:   # 26 Mio : Cloudflare Pages refuse au-delà de 25
+        f.truncate(26 * 2**20)
+    pub = tmp_path / "public"
+    pub.mkdir()
+    monkeypatch.setattr(make, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(make, "PUBLIC", pub)
+    assert make.publish("2026-12-23")
+    names = {p.name for p in (pub / "video").iterdir()}
+    assert names == {"jour.json", "probalis-2026-12-23-1.jpg"}
+
+
+def test_rubrique_video_dans_office():
+    from pathlib import Path
+    site = Path(__file__).parents[1] / "probalis" / "site"
+    tpl = (site / "templates" / "office.html").read_text(encoding="utf-8")
+    js = (site / "static" / "admin.js").read_text(encoding="utf-8")
+    assert "('video', 'play', 'Vidéo')" in tpl and 'id="pane-video"' in tpl and 'id="v-box"' in tpl
+    assert "video: { reload: function () { return loadVideo(); } }" in js and "/video/jour.json" in js

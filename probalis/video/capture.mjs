@@ -11,7 +11,9 @@ const fps = +fpsArg, dur = +durArg, W = 1080, H = 1920;
 const port = 9300 + Math.floor(Math.random() * 500);
 const chrome = spawn(browser, ['--headless', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--mute-audio',
   '--no-default-browser-check', '--disable-extensions', '--force-color-profile=srgb', '--font-render-hinting=none',
-  `--window-size=${W},${H}`, `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, 'about:blank'],
+  `--window-size=${W},${H}`, `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`,
+  // Machines Linux de GitHub (Ubuntu 24.04) : le bac à sable de Chrome n'y démarre pas ; notre propre page seulement
+  ...(process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage'] : []), 'about:blank'],
   { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
