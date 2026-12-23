@@ -1,13 +1,14 @@
 """Réglages et test de fiabilité du basket.
 
-    python -m probalis.basket.backtest NBA      (ou EUL)
+    python -m probalis.basket.backtest NBA      (ou EUL, EUC, NCAA)
 
 1) Réglages appris sur une saison de validation (2024/25) : ancienneté des matchs (demi-vie), freins des forces,
    poids du marché, écarts-types, prolongations, mi-temps, égalités. Écrits dans basket/params.json.
 2) Test sur des matchs jamais vus pendant les réglages (2025/26 entière, puis 2026/27 jusqu'à hier) : chaque match
    est prévu avec les seuls matchs joués avant lui, comme en vrai. On compare la chance annoncée à ce qui arrive.
-   NBA : contre les vraies cotes d'avant-match d'ESPN (DraftKings / ESPN BET). EuroLeague : pas d'anciennes cotes
-   gratuites, le test porte sur les forces seules (le site, lui, mélangera aussi les cotes de The Odds API).
+   NBA et NCAA : contre les vraies cotes d'avant-match d'ESPN (DraftKings / ESPN BET). EuroLeague et EuroCup : pas
+   d'anciennes cotes gratuites, le test porte sur les forces seules (pour l'EuroLeague, le site mélangera aussi les
+   cotes de The Odds API ; l'EuroCup n'a de cotes nulle part).
 Résumé écrit dans basket/fiabilite.json.
 """
 from __future__ import annotations
@@ -60,7 +61,7 @@ def tune_forces(games, val, p: Params, verbose=True) -> Params:
     """Demi-vie et freins qui prévoient le mieux l'écart et le total du temps réglementaire."""
     best = None
     for hl in (45, 70, 100, 150, 220):
-        for rg in (2, 5, 10, 20):
+        for rg in (0.5, 1, 2, 5, 10, 20):  # 0,5 et 1 ajoutés pour la NCAA (beaucoup de matchs par équipe)
             q = replace(p, half_life=hl, ridge_m=rg, ridge_t=rg)
             pr = model_preds(games, val, q)
             em = _mse([(pr[g.id][0], g.reg[0] - g.reg[1]) for g in val if g.id in pr])
@@ -73,7 +74,7 @@ def tune_forces(games, val, p: Params, verbose=True) -> Params:
     _, hl, rg = best
     # Frein du total réglé à part, à demi-vie fixée
     bt = None
-    for rt in (2, 5, 10, 20, 40):
+    for rt in (0.5, 1, 2, 5, 10, 20, 40):
         q = replace(p, half_life=hl, ridge_m=rg, ridge_t=rt)
         pr = model_preds(games, val, q)
         et = _mse([(pr[g.id][1], sum(g.reg)) for g in val if g.id in pr])
@@ -132,7 +133,7 @@ def tune_rest(lg, games, val, p: Params) -> Params:
 
     # Prolongations : points par période, toutes saisons connues
     ots = [g for g in _played(games) if g.ot >= 1]
-    per = [(g.hq[4], g.aq[4]) for g in ots if len(g.hq) > 4 and len(g.aq) > 4]
+    per = [(g.hq[g.periods], g.aq[g.periods]) for g in ots if len(g.hq) > g.periods and len(g.aq) > g.periods]
     if len(per) > 20:
         tot = np.array([a + b for a, b in per], float)
         team = np.array([x for pair in per for x in pair], float)
@@ -289,8 +290,7 @@ def run(code: str, verbose: bool = True) -> dict:
     if lg.odds == "espn":
         data.prefetch_odds(lg, val + tests)
     p = load_params(code)
-    if lg.source == "euroleague":
-        p = replace(p, game_min=40.0)
+    p = replace(p, game_min=float(lg.minutes))
     p = tune_forces(games, val, p, verbose)
     p = tune_rest(lg, games, val, p)
     save_params(code, p)
@@ -326,5 +326,5 @@ def _print(rep: dict) -> None:
 
 
 if __name__ == "__main__":
-    for c in sys.argv[1:] or ["NBA", "EUL"]:
+    for c in sys.argv[1:] or ["NBA", "EUL", "EUC", "NCAA"]:
         run(c.upper())

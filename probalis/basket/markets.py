@@ -180,12 +180,14 @@ MAX_PICKS = 4          # au plus 4 paris par match (choix de l'utilisateur, 22/1
 def picks(ms: list[dict]) -> list[dict]:
     """Les paris du match (format {"k", "s", "l", "p"}), du plus sûr au moins sûr : le vainqueur, puis pour le
     handicap, le total de points, les points de chaque équipe et le total de la 1re mi-temps, la ligne dont la chance
-    est la plus proche de 72 % (entre 58 et 88 %) ; on garde les 4 plus sûrs."""
+    est la plus proche de 72 % ; tous entre 58 et 88 % (23/12/2026 : un favori à 99 %, fréquent en NCAA, ferait un
+    pari à cote 1,01 sans intérêt ; c'est alors le handicap qui est proposé). On garde les 4 plus sûrs."""
     out = []
     ml = next((m for m in ms if m["key"] == "bk_ml"), None)
     if ml:
         s = max(ml["sel"], key=lambda k: ml["sel"][k]["p"])
-        out.append({"k": "bk_ml", "s": s, "l": None, "p": ml["sel"][s]["p"]})
+        if PICK_MIN <= ml["sel"][s]["p"] <= PICK_MAX:
+            out.append({"k": "bk_ml", "s": s, "l": None, "p": ml["sel"][s]["p"]})
     for key in PICK_KEYS:
         best = None
         for m in ms:

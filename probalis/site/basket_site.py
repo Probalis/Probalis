@@ -22,7 +22,7 @@ GROUPS = (("main", ("bk_ml", "bk_1x2")), ("handicap", ("bk_hc",)), ("points", ("
 TEXT = {
     "fr": {
         "sport_label": "Choisir le sport", "sport_foot": "Foot", "sport_basket": "Basket",
-        "bk_matches_title": "Les matchs de basket", "bk_matches_lead": "NBA et EuroLeague. Touche un match pour voir ses paris.",
+        "bk_matches_title": "Les matchs de basket", "bk_matches_lead": "NBA, EuroLeague, EuroCup et NCAA. Touche un match pour voir ses paris.",
         "bk_no_matches": "Aucun match de basket à venir pour l'instant.",
         "bk_odds_note": "1 2 : cotes des bookmakers au dernier calcul, prolongations comprises. Vérifie celle de ton bookmaker avant de jouer.",
         "bk_odds_label": "Cotes des bookmakers",
@@ -36,7 +36,7 @@ TEXT = {
         "bk_books": "moyenne de {n}",
         "bk_src_market_help": "Les chances sont calées sur les cotes des bookmakers, puis tous les paris en sont déduits.",
         "bk_src_model_help": "Pas encore de cotes pour ce match : estimation par la force des équipes seule, moins précise.",
-        "bk_how": "On mesure la force de chaque équipe (écart de points et rythme de jeu) sur ses matchs récents, on la mélange aux cotes des bookmakers quand on les a, puis on calcule la chance de chaque score, prolongations comprises. Testé sur 1 747 matchs NBA et 582 d'EuroLeague jamais vus : les chances annoncées sont arrivées à 1 ou 2 points près.",
+        "bk_how": "On mesure la force de chaque équipe (écart de points et rythme de jeu) sur ses matchs récents, on la mélange aux cotes des bookmakers quand on les a, puis on calcule la chance de chaque score, prolongations comprises. Testé sur des matchs jamais vus (7 924 de NCAA, 1 747 de NBA, 582 d'EuroLeague, 355 d'EuroCup) : les chances annoncées sont arrivées à 1 ou 2 points près.",
         "bk_g_main": "Vainqueur", "bk_g_handicap": "Handicap", "bk_g_points": "Points", "bk_g_team": "Équipes", "bk_g_half": "1re mi-temps",
         "bk_q_ml": "Qui gagne le match ?", "bk_q_hc": "Handicap", "bk_q_ou": "Points dans le match", "bk_q_tt": "Points de {team}",
         "bk_q_ou_1h": "Points en 1re mi-temps", "bk_q_1x2_1h": "Qui mène à la mi-temps ?",
@@ -49,7 +49,7 @@ TEXT = {
     },
     "en": {
         "sport_label": "Choose the sport", "sport_foot": "Football", "sport_basket": "Basketball",
-        "bk_matches_title": "Basketball games", "bk_matches_lead": "NBA and EuroLeague. Tap a game to see its picks.",
+        "bk_matches_title": "Basketball games", "bk_matches_lead": "NBA, EuroLeague, EuroCup and NCAA. Tap a game to see its picks.",
         "bk_no_matches": "No upcoming basketball games yet.",
         "bk_odds_note": "1 2: bookmaker odds at the last update, overtime included. Check your own bookmaker's before you bet.",
         "bk_odds_label": "Bookmaker odds",
@@ -63,7 +63,7 @@ TEXT = {
         "bk_books": "average of {n}",
         "bk_src_market_help": "Chances are calibrated on bookmaker odds, then every pick is derived from them.",
         "bk_src_model_help": "No odds for this game yet: estimate from team strength alone, less precise.",
-        "bk_how": "We measure each team's strength (point margin and pace) over its recent games, blend it with bookmaker odds when we have them, then work out the chance of every score, overtime included. Tested on 1,747 NBA and 582 EuroLeague games never seen before: the announced chances came true within 1 or 2 points.",
+        "bk_how": "We measure each team's strength (point margin and pace) over its recent games, blend it with bookmaker odds when we have them, then work out the chance of every score, overtime included. Tested on games never seen before (7,924 NCAA, 1,747 NBA, 582 EuroLeague, 355 EuroCup): the announced chances came true within 1 or 2 points.",
         "bk_g_main": "Winner", "bk_g_handicap": "Handicap", "bk_g_points": "Points", "bk_g_team": "Teams", "bk_g_half": "1st half",
         "bk_q_ml": "Who wins the game?", "bk_q_hc": "Handicap", "bk_q_ou": "Points in the game", "bk_q_tt": "{team} points",
         "bk_q_ou_1h": "1st-half points", "bk_q_1x2_1h": "Who leads at half-time?",
@@ -132,7 +132,7 @@ def _question(pk: dict, lang: str, home: str, away: str) -> str:
 # --- Petits outils -------------------------------------------------------------------------------------------
 
 def _crest(name: str, logo: str | None) -> dict:
-    """Logo d'une équipe de basket : celui de la source (ESPN, EuroLeague), jamais celui d'un club de foot homonyme."""
+    """Logo d'une équipe de basket : celui de la source (ESPN, site de l'EuroLeague), jamais celui d'un club de foot homonyme."""
     from . import build as B  # noqa: PLC0415 (évite l'import circulaire)
     words = [w for w in name.replace("-", " ").split() if w[:1].isalnum()]
     initials = (words[0][:1] + (words[1][:1] if len(words) > 1 else words[0][1:2])).upper() if words else "?"

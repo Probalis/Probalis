@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.29 · 22 décembre 2026</div>
+    <div><b>Version</b>1.30 · 23 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -132,13 +132,22 @@ tr:nth-child(even) td { background: #FAFBFC; }
       l'essentiel. Textes changés : avantages du compte, tableau Premium, e-mail de bienvenue, FAQ de la vitrine. Un jour sans match, pas de notification du jour. 212 tests réussis.
       Mis en ligne le 22/12/2026 au soir : fonctions <code>alerts</code>, <code>notify</code> et <code>welcome</code> (nouveau texte de
       bienvenue), minuteur Cloudflare (le calcul seul), site. Premier envoi attendu le 23/12/2026 vers 10 h 05.</td></tr>
-    <tr><td>Basket : NBA et EuroLeague</td><td><span class="tag ok">Envoyé</span></td><td>Le 22/12/2026 (« NBA + EuroLeague d'abord »,
+    <tr><td>Basket : NBA et EuroLeague</td><td><span class="tag ok">En ligne</span></td><td>Le 22/12/2026 (« NBA + EuroLeague d'abord »,
       puis « Oui, continue ») : moteur dans <code>probalis/basket/</code> (résultats, cotes, forces des équipes, tous les paris), testé
       sur 1 747 matchs NBA et 582 d'EuroLeague jamais vus (chiffres au chapitre 6). Étape 1 faite dans l'appli (voir 3.12) : choix
       Foot | Basket, liste, fiches, analyse gratuite du jour, bilan dans l'Historique, vitrine. Essayé sur le site construit en local
       (32 matchs à venir, 26 NBA et 6 EuroLeague), 229 tests réussis. Au plus 4 paris par match (demandé par l'utilisateur).
-      <strong>Envoyé sur GitHub le 22/12/2026 vers 23 h 35</strong> (« Oui, envoie ») ; en ligne au calcul automatique suivant
-      (0 h 05, heure du Cameroun), pas encore vérifié en ligne.</td></tr>
+      <strong>Envoyé sur GitHub le 22/12/2026 vers 23 h 50</strong> (« Oui, envoie », commit c6388a7, tests GitHub réussis) ; calcul automatique de 0 h 05 le 23/12/2026
+      réussi avec cette version (toutes les étapes, mise en ligne à 0 h 09). <strong>Vu en ligne par l'utilisateur sur son
+      téléphone le 23/12/2026</strong> (« Foot | Basket » en haut de la page Matchs). Depuis le PC, le site est de nouveau
+      bloqué par le filtre Fortinet du réseau (certificat refusé, jamais contourné).</td></tr>
+    <tr><td>Basket : EuroCup et NCAA</td><td><span class="tag todo">Prêt, pas en ligne</span></td><td>Le 23/12/2026
+      (« c'est possible d'ajouter d'autres championnats ? », puis « EuroCup et NCAA ») : EuroCup (site officiel de
+      l'EuroLeague, pas de cotes gratuites : forces seules) et NCAA (universités américaines, 1re division, ESPN avec cotes
+      DraftKings gratuites). Testés sur 355 et 7 924 matchs jamais vus (chapitre 6). Au passage : chaque pari proposé a
+      entre 58 et 88 % de chance (vainqueur compris), cotes ESPN demandées pour les 4 jours montrés (avant : 36 h),
+      téléchargements compressés, forces calculées plus vite (même résultat). <strong>Pas encore envoyé sur GitHub</strong>
+      (accord demandé).</td></tr>
     <tr><td>Application en ligne</td><td><span class="tag ok">En ligne</span></td><td>https://probalis.pages.dev (français sous /fr/, anglais sous /en/)</td></tr>
     <tr><td>Site vitrine</td><td><span class="tag ok">En ligne</span></td><td>/ (français) et /welcome/ (anglais)</td></tr>
     <tr><td>53 compétitions (coupes nationales ajoutées le 4/12/2026), moteur v2</td><td><span class="tag ok">Fait</span></td><td>Moteur appris sur 2024/25, vérifié sur 2025/26</td></tr>
@@ -275,7 +284,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <div class="box"><p><strong>Nom</strong><br>Probalis</p><p><strong>Slogan</strong><br>« La science du pari » · « The science of betting »</p>
       <p><strong>Type</strong><br>Application web installable (PWA) : Android, iPhone et ordinateur, sans passer par les stores.</p></div>
     <div class="box"><p><strong>Langues</strong><br>Français (tutoiement) et anglais, tous pays.</p>
-      <p><strong>Sport</strong><br>Football seul pour l'instant (moteurs basket, hockey, tennis prévus plus tard).</p>
+      <p><strong>Sport</strong><br>Football, et basket depuis le 22/12/2026 (NBA, EuroLeague, EuroCup, NCAA). Hockey et tennis plus tard.</p>
       <p><strong>Budget de départ</strong><br>0 $ : sources gratuites, hébergement gratuit.</p></div>
   </div>
   <h3>À quoi sert Probalis</h3>
@@ -650,7 +659,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
   <h3>3.11 Appli installable et hors connexion</h3>
   <p>Installable (manifeste, icônes, service worker <code>sw.js</code>). Hors connexion : écran « Pas de connexion » au lieu de pages
     périmées. Liens partagés sur WhatsApp : belle image d'aperçu.</p>
-  <h3>3.12 Basket : NBA et EuroLeague (22/12/2026)</h3>
+  <h3>3.12 Basket : NBA, EuroLeague, EuroCup et NCAA (22-23/12/2026)</h3>
   <ul>
     <li><strong>Choix Foot | Basket</strong> en haut de la page Matchs (deux pages, même présentation : jours, championnats,
       recherche). Le nombre de matchs de chaque sport est affiché. Les filtres du basket sont gardés à part de ceux du foot.</li>
@@ -658,13 +667,17 @@ tr:nth-child(even) td { background: #FAFBFC; }
       comprises) quand on les a, « Voir les paris ». Pas de pourcentage dans la liste (même règle que le foot).</li>
     <li><strong>Fiche</strong> (<code>match/basket-…html</code>) : bilan de la saison de chaque équipe ; les paris du match (le plus
       sûr en premier : vainqueur, handicap, total de points, points d'une équipe, total de la 1re mi-temps, la ligne la plus
-      proche de 72 % de chance ; <strong>au plus 4 paris par match</strong>, les 4 plus sûrs, choix de l'utilisateur le 22/12/2026) ; qui peut gagner ; forme (5 derniers matchs) ; score attendu ; cotes lues chez les bookmakers
+      proche de 72 % de chance ; <strong>au plus 4 paris par match</strong>, les 4 plus sûrs, choix de l'utilisateur le 22/12/2026 ;
+      chaque pari entre 58 et 88 % de chance, vainqueur compris, depuis le 23/12/2026) ; qui peut gagner ; forme (5 derniers matchs) ; score attendu ; cotes lues chez les bookmakers
       (publiques) ; onglets Vainqueur, Handicap, Points, Équipes, 1re mi-temps (chance et cote juste de chaque pari).</li>
     <li><strong>Gratuit / Premium</strong> : mêmes règles que le foot. Tous les chiffres sont sous cadenas ; un compte gratuit
       peut prendre un match de basket comme analyse gratuite du jour.</li>
     <li><strong>Historique</strong> : les paris de chaque match sont figés au coup d'envoi, puis réglés avec le score. La page
       Historique montre le pari le plus sûr de chaque match terminé (7 derniers jours, et depuis le début). La fiche d'un
       match terminé reste en ligne 30 jours (score et paris gagnés ou perdus, publics).</li>
+    <li><strong>Championnats</strong> : NBA et EuroLeague (22/12/2026), EuroCup et NCAA (23/12/2026). NCAA : universités
+      américaines, hommes, 1re division seulement, deux mi-temps de 20 minutes (la « 1re mi-temps » des paris est la vraie
+      1re mi-temps). EuroCup : aucune cote gratuite, analyse par les forces seules (badge du modèle sur la fiche).</li>
     <li>Pas encore pour le basket : paris du jour, ticket, carnet, cloche, équipes suivies, direct (étape 2).</li>
   </ul>
 </section>
@@ -1104,7 +1117,8 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/football/model.py</code>, <code>linked.py</code>, <code>predict.py</code></td><td>Dixon-Coles, modèle relié, prédiction</td></tr>
     <tr><td><code>probalis/football/simulation.py</code>, <code>backtest*.py</code>, <code>tendance*.py</code>, <code>calendrier.py</code>, <code>enjeu.py</code>, <code>elo.py</code>, <code>relie.py</code></td><td>Tests de fiabilité sur une saison passée ; tests des idées « tendance du jour », « calendrier », « enjeu », classement Elo et mélange de modèles, écart accentué du modèle relié (aucune adoptée pour l'instant, voir <code>docs/05</code>). Résultats Elo dans <code>data/cache/engine/elo/</code></td></tr>
     <tr><td><code>probalis/basket/</code></td><td>Basket : championnats (<code>leagues.py</code>), résultats et cotes
-      (<code>data.py</code>, ESPN et site officiel de l'EuroLeague ; <code>odds.py</code>, The Odds API), moteur (<code>model.py</code>),
+      (<code>data.py</code>, ESPN pour NBA et NCAA, site officiel pour EuroLeague et EuroCup ; <code>odds.py</code>, The Odds API),
+      moteur (<code>model.py</code>),
       paris (<code>markets.py</code>), réglages et test (<code>backtest.py</code>, <code>params.json</code>, <code>fiabilite.json</code>),
       calcul des matchs (<code>pipeline.py</code>), historique (<code>history.py</code>)</td></tr>
     <tr><td><code>probalis/site/basket_site.py</code>, <code>templates/match_basket.html</code></td><td>Pages du basket (liste,
@@ -1207,6 +1221,18 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
   </table>
   <p>NBA : les chances tiennent à moins d'un point près ; prudent sur les très gros favoris. EuroLeague : un peu trop sûr entre 60 et
     75 % avec les forces seules ; les cotes de The Odds API corrigeront en partie. Détails : <code>docs/05-fiabilite.md</code>.</p>
+  <h3>Basket : EuroCup et NCAA (23/12/2026)</h3>
+  <p>Même méthode (réglages sur 2024/25, test sur 2025/26 et 2026/27 jusqu'à la veille). Commande :
+    <code>python -m probalis.basket.backtest NCAA</code> (ou <code>EUC</code>).</p>
+  <table>
+    <tr><th>Mesure</th><th>NCAA (7 924 matchs)</th><th>EuroCup (355 matchs)</th></tr>
+    <tr><td>Vainqueur : cotes seules / forces seules / Probalis (Brier)</td><td>0,1677 / 0,1743 / 0,1677</td><td>— / 0,2089 / 0,2089</td></tr>
+    <tr><td>Poids des cotes</td><td>100 % (appris : cotes ESPN de tous les matchs)</td><td>aucune cote gratuite : forces seules</td></tr>
+    <tr><td>Paris à 60-65 % : annoncé / arrivé</td><td>63,3 % / 63,0 % (42 891 paris)</td><td>62,9 % / 63,4 % (3 127 paris)</td></tr>
+    <tr><td>Paris à 70-75 % : annoncé / arrivé</td><td>72,6 % / 72,2 % (28 126 paris)</td><td>72,2 % / 73,1 % (826 paris)</td></tr>
+    <tr><td>Paris à 80-90 % : annoncé / arrivé</td><td>84,8 % / 86,4 % (2 902 paris)</td><td>83,7 % / 84,4 % (45 paris)</td></tr>
+  </table>
+  <p>NCAA : à moins d'un point près de 50 à 98 %. EuroCup : à 1 point près jusqu'à 75 %, trop peu de paris au-delà.</p>
 </section>
 
 <!-- ============================== 7 ============================== -->
@@ -1649,6 +1675,13 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       prolongations ajoutées en cas d'égalité ; paris : vainqueur, 1-N-2 du temps réglementaire, handicap, total de points,
       points de chaque équipe, pair/impair, 1re mi-temps. Clés des paris commençant par <code>bk_</code> (jamais confondues avec
       le foot). Fiches à venir à des adresses <code>match/basket-…</code>. Rien en ligne pour l'instant.</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Basket : EuroCup et NCAA</strong> (« c'est possible d'ajouter d'autres
+      championnats ? », puis « EuroCup et NCAA »). Sources vérifiées ce jour-là : ESPN a la NCAA (avec cotes DraftKings et
+      ESPN BET gratuites, saisons passées comprises : la note du 22/12 sur l'offre payante de The Odds API ne vaut que pour
+      la NBL), la NCAA féminine, la WNBA (saison en mai) et la NBL (Australie, sans cotes chez ESPN) ; le site officiel de
+      l'EuroLeague a l'EuroCup (code « U »). The Odds API (liste des sports, gratuite) : NBA, NCAA, NCAA féminine, NBL,
+      EuroLeague, WNBA ; ni EuroCup ni ligues nationales d'Europe. Introuvables avec nos sources : Espagne, France, Italie,
+      Turquie, Grèce, Allemagne, BAL (Afrique).</td></tr>
   </table>
 </section>
 
@@ -1816,8 +1849,10 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       fiche de basket (vainqueur, handicap, total de points, points de chaque équipe, 1re mi-temps, forme), mêmes règles
       gratuit / Premium que le foot, résultats dans l'historique. <strong>Fait et envoyé le 22/12/2026</strong> (voir 3.12). Une panne du basket (ESPN, EuroLeague) n'empêche jamais le foot d'être mis à jour : le calcul continue sans lui.</li>
     <li>Étape 2 : basket dans les paris du jour, le ticket, le carnet, les alertes et le direct.</li>
-    <li>Plus tard : NCAA, WNBA, NBL (Australie) si l'offre payante de The Odds API est prise ; vérifier le poids des cotes
-      EuroLeague (80 %) sur quelques semaines de vrais matchs.</li>
+    <li>EuroCup et NCAA : faits le 23/12/2026 (voir 3.12). Plus tard : WNBA (saison en mai 2027, ESPN avec cotes), NBL
+      (Australie : cotes seulement par The Odds API, crédits comptés) ; ligues nationales d'Europe et BAL seulement si
+      une source gratuite et fiable est trouvée ; vérifier le poids des cotes EuroLeague (80 %) sur quelques semaines de
+      vrais matchs.</li>
   </ol>
   <h3>Prochaines fonctionnalités proposées (par ordre d'utilité)</h3>
   <ol>

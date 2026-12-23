@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from ..football.pipeline import slugify
@@ -15,7 +16,9 @@ from .model import expect, fit, load_params
 from .odds import odds_for
 
 HORIZON_DAYS = 4          # matchs montrés : aujourd'hui et les 4 jours suivants
-ODDS_AHEAD_H = 36         # NBA : cotes d'ESPN demandées pour les matchs des 36 prochaines heures
+# NBA, NCAA : cotes d'ESPN demandées pour tous les matchs montrés (23/12/2026 : avant, 36 h seulement ; au-delà, les
+# matchs n'avaient que nos forces, moins justes que les cotes). Gratuites ; gardées 2 h entre deux calculs.
+ODDS_AHEAD_H = 24 * HORIZON_DAYS + 3
 FORM_N = 5
 ENGINE = "basket-1"
 RESULTS_DAYS = 10         # scores des matchs joués ces 10 derniers jours (pour régler l'historique)
@@ -55,6 +58,7 @@ def results_of(lg: League, games: list[data.Game], now: datetime) -> dict[str, d
 def league_matches(lg: League, now: datetime, verbose: bool = True) -> tuple[list[dict], dict, dict]:
     today = now.date()
     season = season_of(today)
+    data.prefetch(lg, [season - 1, season], today)  # premier passage : jours manquants lus quelques-uns à la fois
     games = data.history(lg, [season - 1, season], today)
     p = load_params(lg.code)
     upcoming = [g for g in games if not g.played and now - timedelta(hours=3) <= g.dt <= now + timedelta(days=HORIZON_DAYS)]
@@ -64,10 +68,13 @@ def league_matches(lg: League, now: datetime, verbose: bool = True) -> tuple[lis
         return [], report, results
     r = fit(games, today, p)
     if lg.odds == "espn":
-        odds = {g.id: data.espn_odds(lg, g, final=False) for g in upcoming
-                if g.dt <= now + timedelta(hours=ODDS_AHEAD_H)}
-    else:
+        soon = [g for g in upcoming if g.dt <= now + timedelta(hours=ODDS_AHEAD_H)]
+        with ThreadPoolExecutor(4) as ex:  # NCAA : jusqu'à une centaine de matchs un samedi
+            odds = dict(zip([g.id for g in soon], ex.map(lambda g: data.espn_odds(lg, g, final=False), soon)))
+    elif lg.odds == "oddsapi":
         odds = odds_for(lg.code, [g for g in games if not g.played], now, verbose)
+    else:
+        odds = {}  # EuroCup : aucune cote gratuite
     out = []
     for g in upcoming:
         o = odds.get(g.id)

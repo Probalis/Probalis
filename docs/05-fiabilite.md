@@ -416,3 +416,39 @@ pair/impair, 1re mi-temps) : chance annoncée contre part réellement gagnée.
   par `tie_boost`). Points d'une prolongation (les deux équipes) : NBA 21,9, EuroLeague 23,1.
 - Avoir raison sur la chance ne veut pas dire gagner de l'argent : en NBA surtout, les cotes des bookmakers sont déjà
   très justes.
+
+## Basket : EuroCup et NCAA (test du 23/12/2026)
+
+Même moteur et même méthode que la NBA et l'EuroLeague (réglages sur 2024/25, test sur 2025/26 entière et 2026/27
+jusqu'à la veille). Commande : `python -m probalis.basket.backtest EUC` (ou `NCAA`).
+
+- **NCAA** (universités américaines, hommes, 1re division) : ESPN, deux mi-temps de 20 minutes. Les matchs contre une
+  équipe hors 1re division (sans conférence chez ESPN) sont écartés. Anciennes cotes gratuites d'ESPN (ESPN BET,
+  DraftKings) pour tous les matchs. Environ 360 équipes : frein des forces plus faible (0,5), demi-vie 100 jours.
+- **EuroCup** : site officiel de l'EuroLeague (code « U »). Aucune cote gratuite, ni ESPN ni The Odds API : forces seules,
+  sur le site aussi. Environ 195 matchs par saison seulement : petits échantillons au-delà de 75 %.
+
+| | NCAA | EuroCup |
+|---|---|---|
+| Matchs testés | 7 924 | 355 |
+| Vainqueur, cotes seules (Brier) | 0,1677 | — |
+| Vainqueur, forces seules | 0,1743 | 0,2089 |
+| Vainqueur, Probalis | 0,1677 (poids des cotes appris : 100 %) | 0,2089 |
+
+| Chance annoncée | NCAA : paris | annoncé / arrivé | EuroCup : paris | annoncé / arrivé |
+|---|---|---|---|---|
+| 50-55 % | 51 456 | 51,2 % / 50,8 % | 2 526 | 51,3 % / 50,0 % |
+| 55-60 % | 18 561 | 57,3 % / 56,8 % | 854 | 57,0 % / 56,3 % |
+| 60-65 % | 42 891 | 63,3 % / 63,0 % | 3 127 | 62,9 % / 63,4 % |
+| 65-70 % | 47 172 | 66,8 % / 66,0 % | 1 357 | 66,8 % / 66,0 % |
+| 70-75 % | 28 126 | 72,6 % / 72,2 % | 826 | 72,2 % / 73,1 % |
+| 75-80 % | 2 581 | 76,8 % / 76,4 % | 47 | 77,2 % / 74,5 % |
+| 80-90 % | 2 902 | 84,8 % / 86,4 % | 45 | 83,7 % / 84,4 % |
+| 90-100 % | 3 845 | 96,3 % / 96,4 % | — | — |
+
+- **NCAA** : les chances tiennent à moins d'un point près, de 50 à 98 %. Beaucoup de matchs très déséquilibrés (favoris
+  à plus de 95 %) : depuis le 23/12/2026, un pari n'est proposé dans « Les paris du match » que s'il a entre 58 et 88 %
+  de chance (vainqueur compris), sinon ce serait une cote de 1,01 sans intérêt.
+- **EuroCup** : forces seules, justes à 1 point près jusqu'à 75 % ; au-delà, trop peu de paris pour conclure.
+- Égalités à la fin du temps réglementaire : NCAA 5,6 %, EuroCup 6,1 %. Points d'une prolongation : NCAA 20,4,
+  EuroCup 22,1.

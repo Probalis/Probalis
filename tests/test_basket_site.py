@@ -53,9 +53,18 @@ def test_labels():
 
 def test_picks_are_sorted_and_near_72_percent():
     ps = _match()["picks"]
-    assert ps[0]["k"] == "bk_ml" or ps[0]["p"] >= next(p["p"] for p in ps if p["k"] == "bk_ml")
     assert [p["p"] for p in ps] == sorted((p["p"] for p in ps), reverse=True)
-    assert all(0.58 <= p["p"] <= 0.88 for p in ps if p["k"] != "bk_ml") and len(ps) == 4  # au plus 4 paris par match (ici le match en a assez pour 4)
+    assert all(0.58 <= p["p"] <= 0.88 for p in ps) and len(ps) == 4  # au plus 4 paris par match (ici le match en a assez pour 4)
+
+
+def test_huge_favourite_is_not_a_pick():
+    """NCAA : un favori à plus de 95 % ferait un pari à cote 1,0x ; on propose alors le handicap, pas le vainqueur."""
+    ms = [m.to_dict() for m in markets(Expect(30.0, 150.0, 11.0, 17.0, "market"), Params(game_min=40.0))]
+    ml = next(m for m in ms if m["key"] == "bk_ml")
+    assert max(v["p"] for v in ml["sel"].values()) > 0.95
+    ps = picks(ms)
+    assert ps and all(p["k"] != "bk_ml" and 0.58 <= p["p"] <= 0.88 for p in ps)
+    assert "bk_hc" in [p["k"] for p in ps]
 
 
 def test_history_freezes_settles_and_hides_upcoming():

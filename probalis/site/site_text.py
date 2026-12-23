@@ -147,8 +147,9 @@ SITE = {
                      "de France, Coupe d'Italie, DFB-Pokal…), les Ligues des champions d'Asie et d'Afrique, la Copa Libertadores "
                      "et le football féminin. Les paris du jour gardent seulement les matchs les plus fiables : le football "
                      "féminin, les coupes africaines et les matchs de coupe face à un club amateur ont leur analyse, mais "
-                     "n'entrent pas dans les listes. Nouveau : le basket, avec la NBA et l'EuroLeague (vainqueur, handicap, "
-                     "total de points, points de chaque équipe, 1re mi-temps).",
+                     "n'entrent pas dans les listes. Nouveau : le basket, avec la NBA, l'EuroLeague, l'EuroCup et la NCAA "
+                     "(universités américaines) : vainqueur, handicap, total de points, points de chaque équipe, "
+                     "1re mi-temps.",
 
         "price_h2": "Gratuit pour commencer. Premium pour tout voir.",
         "price_cur_label": "Monnaie",
@@ -203,9 +204,10 @@ SITE = {
         "faq_h2": "Questions fréquentes",
         # Sources citées dans la FAQ ; The Odds API seulement quand ses cotes sont vraiment utilisées.
         "data_src": "football-data.co.uk, de TheSportsDB, d'ESPN (match en direct, corners et cartons ; résultats et "
-                    "cotes de la NBA) et du site officiel de l'EuroLeague",
+                    "cotes de la NBA et de la NCAA) et du site officiel de l'EuroLeague (EuroLeague et EuroCup)",
         "data_src_api": "football-data.co.uk, de TheSportsDB, de The Odds API (cotes des coupes et de l'EuroLeague), d'ESPN "
-                        "(match en direct, corners et cartons ; résultats et cotes de la NBA) et du site officiel de l'EuroLeague",
+                        "(match en direct, corners et cartons ; résultats et cotes de la NBA et de la NCAA) et du site officiel de "
+                        "l'EuroLeague (EuroLeague et EuroCup)",
         "faq": [
             ("Probalis est-il un bookmaker ?",
              "Non. Probalis ne prend aucun pari et ne touche pas à ton argent. Tu joues où tu veux ; on t'aide seulement à choisir "
@@ -409,8 +411,9 @@ SITE = {
                      "Pro League, the European cups, the domestic cups (FA Cup, Copa del Rey, Coupe de France, Coppa Italia, "
                      "DFB-Pokal…), the Asian and African Champions Leagues, the Copa Libertadores and women's football. Today's "
                      "bets only keep the most reliable matches: women's football, the African cups and cup ties against an "
-                     "amateur club get their analysis but stay out of the lists. New: basketball, with the NBA and the "
-                     "EuroLeague (winner, handicap, total points, each team's points, 1st half).",
+                     "amateur club get their analysis but stay out of the lists. New: basketball, with the NBA, the "
+                     "EuroLeague, the EuroCup and the NCAA (US college): winner, handicap, total points, each team's "
+                     "points, 1st half.",
 
         "price_h2": "Free to start. Premium to see everything.",
         "price_cur_label": "Currency",
@@ -463,10 +466,11 @@ SITE = {
         "qr_label": "QR code that opens Probalis",
 
         "faq_h2": "Frequently asked questions",
-        "data_src": "football-data.co.uk, TheSportsDB, ESPN (live match, corners and cards; NBA results and odds) and the "
-                    "official EuroLeague site",
+        "data_src": "football-data.co.uk, TheSportsDB, ESPN (live match, corners and cards; NBA and NCAA results and "
+                    "odds) and the official EuroLeague site (EuroLeague and EuroCup)",
         "data_src_api": "football-data.co.uk, TheSportsDB, The Odds API (cup and EuroLeague odds), ESPN (live match, "
-                        "corners and cards; NBA results and odds) and the official EuroLeague site",
+                        "corners and cards; NBA and NCAA results and odds) and the official EuroLeague site (EuroLeague and "
+                        "EuroCup)",
         "faq": [
             ("Is Probalis a bookmaker?",
              "No. Probalis takes no bets and never touches your money. You play wherever you like; we just help you choose with "

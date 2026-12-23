@@ -5,7 +5,7 @@ import pytest
 
 from probalis.basket import data
 from probalis.basket.markets import settle
-from probalis.basket.leagues import EUL, NBA, season_of
+from probalis.basket.leagues import EUC, EUL, NBA, NCAA, season_of
 from probalis.basket.markets import markets, score_laws
 from probalis.basket.model import Expect, Params, expect, fit, market_view, tie_chance
 from probalis.basket.odds import consensus
@@ -28,6 +28,34 @@ def test_espn_game_with_overtime():
     assert (g.home, g.away, g.hs, g.as_) == ("Boston Celtics", "Portland Trail Blazers", 120, 115)
     assert g.season == 2026 and g.phase == "RS" and g.played
     assert g.reg == (108, 108) and g.ot == 1 and g.half == (55, 57)
+
+
+def _ncaa_event(eid="501", home_conf="7", away_conf="8"):
+    """Match NCAA : deux mi-temps de 20 minutes, puis une prolongation."""
+    return {"id": eid, "date": "2025-12-06T17:00Z", "season": {"year": 2026, "type": 2},
+            "status": {"type": {"completed": True, "name": "STATUS_FINAL_OT"}},
+            "competitions": [{"neutralSite": True, "competitors": [
+                {"homeAway": "home", "score": "80", "team": {"displayName": "Purdue Boilermakers", "conferenceId": home_conf},
+                 "linescores": [{"value": 31}, {"value": 40}, {"value": 9}]},
+                {"homeAway": "away", "score": "76", "team": {"displayName": "Iowa State Cyclones", "conferenceId": away_conf},
+                 "linescores": [{"value": 35}, {"value": 36}, {"value": 5}]}]}]}
+
+
+def test_ncaa_two_halves_and_division_one_only():
+    games = data._espn_games(NCAA, {"events": [_ncaa_event(), _ncaa_event("502", away_conf=None)]})
+    [g] = games  # le 2e match oppose une équipe hors 1re division (sans conférence) : écarté
+    assert g.league == "NCAA" and g.season == 2025 and g.neutral and g.periods == 2
+    assert g.reg == (71, 71) and g.ot == 1 and g.half == (31, 35)
+    assert settle("bk_1x2", "X", None, g) == 1.0 and settle("bk_ml", "1", None, g) == 1.0
+    assert settle("bk_ou_1h", "under", 66.5, g) == 1.0  # 1re mi-temps = 1re des deux mi-temps (31 + 35)
+    # La NBA garde ses quatre quart-temps
+    assert data.Game("NBA", "1", "2026-12-23T00:30Z", 2026, "RS", "A", "B", played=True, hs=1, as_=0,
+                     hq=[1, 1, 1, 1], aq=[1, 1, 1, 0]).half == (2, 2)
+
+
+def test_euroleague_and_eurocup_from_same_site():
+    assert EUC.source == EUL.source == "euroleague" and (EUL.ref, EUC.ref) == ("E", "U")
+    assert EUC.odds == "none" and EUC.minutes == EUL.minutes == 40 and NBA.minutes == 48
 
 
 def test_espn_skips_preseason_and_keeps_future_games_empty():

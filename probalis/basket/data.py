@@ -1,12 +1,14 @@
 """Matchs de basket : calendrier, scores (par quart-temps) et cotes, gardés dans data/cache/basket/.
 
-- NBA : tableau des matchs d'ESPN, un jour à la fois (ESPN refuse les périodes de plusieurs jours pour la NBA) ;
+- NBA et NCAA : tableau des matchs d'ESPN, un jour à la fois (ESPN refuse les périodes de plusieurs jours) ;
   cotes d'avant-match d'ESPN (DraftKings ou ESPN BET), un match à la fois.
-- EuroLeague : liste officielle des matchs d'une saison, en une seule demande.
+- EuroLeague et EuroCup : liste officielle des matchs d'une saison, en une seule demande.
+Réponses demandées compressées (une journée de NCAA : 167 Ko au lieu de 2 Mo).
 Les jours et saisons terminés ne sont jamais redemandés.
 """
 from __future__ import annotations
 
+import gzip
 import json
 import threading
 import time
@@ -17,11 +19,11 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
 from ..football.data import CACHE
-from .leagues import League, season_days
+from .leagues import BY_CODE, League, season_days
 
 DIR = CACHE / "basket"
 USER_AGENT = "Probalis/0.1"          # ESPN refuse les noms « Mozilla … Bot », pas celui-ci
-ESPN_DAY = "https://site.api.espn.com/apis/site/v2/sports/basketball/{slug}/scoreboard?dates={day}"
+ESPN_DAY = "https://site.api.espn.com/apis/site/v2/sports/basketball/{slug}/scoreboard?dates={day}{query}"
 ESPN_ODDS = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/{slug}/events/{id}/competitions/{id}/odds"
 EL_GAMES = "https://api-live.euroleague.net/v2/competitions/{comp}/seasons/{comp}{season}/games"
 _MIN_INTERVAL = 0.25                 # au moins 0,25 s entre deux demandes, même avec plusieurs en cours
@@ -59,26 +61,36 @@ class Game:
         return datetime.fromisoformat(self.kickoff.replace("Z", "+00:00"))
 
     @property
+    def periods(self) -> int:
+        """Périodes du temps réglementaire : 4 quart-temps, ou 2 mi-temps (NCAA)."""
+        lg = BY_CODE.get(self.league)
+        return lg.periods if lg else 4
+
+    @property
     def reg(self) -> tuple[int, int] | None:
-        """Score à la fin du temps réglementaire (4 quart-temps), sans les prolongations."""
-        if len(self.hq) >= 4 and len(self.aq) >= 4:
-            return sum(self.hq[:4]), sum(self.aq[:4])
+        """Score à la fin du temps réglementaire, sans les prolongations."""
+        n = self.periods
+        if len(self.hq) >= n and len(self.aq) >= n:
+            return sum(self.hq[:n]), sum(self.aq[:n])
         return None
 
     @property
     def ot(self) -> int:
-        return max(len(self.hq) - 4, 0)
+        return max(len(self.hq) - self.periods, 0)
 
     @property
     def half(self) -> tuple[int, int] | None:
-        if len(self.hq) >= 2 and len(self.aq) >= 2:
-            return self.hq[0] + self.hq[1], self.aq[0] + self.aq[1]
+        """Score de la 1re mi-temps (2 quart-temps, ou la 1re des deux mi-temps en NCAA)."""
+        k = self.periods // 2
+        if len(self.hq) >= k and len(self.aq) >= k:
+            return sum(self.hq[:k]), sum(self.aq[:k])
         return None
 
 
 def _get(url: str) -> dict | None:
     """Réponse JSON, ou None (panne, adresse inconnue). Demandes espacées, un seul nouvel essai."""
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json",
+                                               "Accept-Encoding": "gzip"})
     for attempt in range(2):
         with _lock:
             wait = _MIN_INTERVAL - (time.time() - _last[0])
@@ -87,7 +99,10 @@ def _get(url: str) -> dict | None:
             _last[0] = time.time()
         try:
             with urllib.request.urlopen(req, timeout=_TIMEOUT) as r:
-                return json.loads(r.read().decode("utf-8"))
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip" or body[:2] == b"\x1f\x8b":
+                    body = gzip.decompress(body)
+                return json.loads(body.decode("utf-8"))
         except urllib.error.HTTPError as e:
             errors[f"HTTP {e.code}"] = errors.get(f"HTTP {e.code}", 0) + 1
             if e.code in (400, 404):
@@ -122,7 +137,7 @@ def _int(v) -> int | None:
         return None
 
 
-# --- NBA (ESPN) ----------------------------------------------------------------------------------------------
+# --- NBA et NCAA (ESPN) -------------------------------------------------------------------------------------
 
 def _espn_games(lg: League, raw: dict) -> list[Game]:
     out = []
@@ -135,6 +150,8 @@ def _espn_games(lg: League, raw: dict) -> list[Game]:
         h, a = teams.get("home"), teams.get("away")
         if not h or not a:
             continue
+        if lg.d1_only and not all((t.get("team") or {}).get("conferenceId") for t in (h, a)):
+            continue  # NCAA : adversaire hors 1re division (aucune conférence), trop peu de matchs pour l'estimer
         st = ((e.get("status") or {}).get("type") or {})
         done = bool(st.get("completed")) and st.get("name") in ("STATUS_FINAL", "STATUS_FINAL_OT")
         hq = [_int(x.get("value")) for x in h.get("linescores") or []]
@@ -163,7 +180,7 @@ def espn_day(lg: League, day: date, today: date | None = None) -> list[Game]:
     old = (today - day).days > 2
     if cached is not None and (old or time.time() - path.stat().st_mtime < 3600):
         return [_game(g) for g in cached]
-    raw = _get(ESPN_DAY.format(slug=lg.ref, day=f"{day:%Y%m%d}"))
+    raw = _get(ESPN_DAY.format(slug=lg.ref, day=f"{day:%Y%m%d}", query=lg.espn_query))
     if raw is None:
         return [_game(g) for g in cached or []]
     games = _espn_games(lg, raw)
@@ -196,7 +213,7 @@ def _espn_odds(raw: dict) -> dict | None:
 
 
 def espn_odds(lg: League, g: Game, final: bool) -> dict | None:
-    """Cotes d'un match NBA. Match joué (final) : gardées pour toujours ; sinon redemandées au plus toutes les 2 h."""
+    """Cotes d'un match (ESPN). Match joué (final) : gardées pour toujours ; sinon redemandées au plus toutes les 2 h."""
     path = DIR / lg.code / "odds" / f"{g.id}.json"
     cached = _read(path)
     if cached is not None and (final or time.time() - path.stat().st_mtime < 7200):
@@ -209,7 +226,7 @@ def espn_odds(lg: League, g: Game, final: bool) -> dict | None:
     return odds
 
 
-# --- EuroLeague (site officiel) ------------------------------------------------------------------------------
+# --- EuroLeague et EuroCup (site officiel) ------------------------------------------------------------------
 
 def _el_games(lg: League, season: int, raw: dict) -> list[Game]:
     out = []
@@ -283,7 +300,7 @@ def season_games(lg: League, season: int, today: date | None = None, verbose: bo
 
 
 def prefetch(lg: League, seasons: list[int], today: date | None = None, workers: int = 4) -> None:
-    """Remplit le cache des jours NBA de plusieurs saisons, quelques demandes à la fois (premier remplissage)."""
+    """Remplit le cache des jours ESPN de plusieurs saisons, quelques demandes à la fois (premier remplissage)."""
     if lg.source != "espn":
         return
     today = today or datetime.now(timezone.utc).date()
@@ -300,7 +317,7 @@ def prefetch(lg: League, seasons: list[int], today: date | None = None, workers:
 
 
 def prefetch_odds(lg: League, games: list[Game], workers: int = 4) -> None:
-    """Remplit le cache des cotes NBA de matchs joués (test de fiabilité)."""
+    """Remplit le cache des cotes ESPN de matchs joués (test de fiabilité)."""
     todo = [g for g in games if not (DIR / lg.code / "odds" / f"{g.id}.json").exists()]
     with ThreadPoolExecutor(workers) as ex:
         list(ex.map(lambda g: espn_odds(lg, g, final=True), todo))

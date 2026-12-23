@@ -106,32 +106,33 @@ def fit(games: list[Game], day: date, p: Params) -> Ratings | None:
     n, k = len(rows), len(teams)
     age = np.array([(day - g.date).days for g in rows], dtype=float)
     w = 0.5 ** (age / p.half_life)
-    hi = np.array([teams[g.home] for g in rows])
-    ai = np.array([teams[g.away] for g in rows])
+    hi = 1 + np.array([teams[g.home] for g in rows])
+    ai = 1 + np.array([teams[g.away] for g in rows])
     reg = np.array([g.reg for g in rows], dtype=float)
     m, t = reg[:, 0] - reg[:, 1], reg[:, 0] + reg[:, 1]
     home = np.array([0.0 if g.neutral else 1.0 for g in rows])
-    idx = np.arange(n)
 
-    # Écart : colonnes [avantage du terrain, forces...]
-    X = np.zeros((n, k + 1))
-    X[:, 0] = home
-    X[idx, 1 + hi] += 1.0
-    X[idx, 1 + ai] -= 1.0
-    pen = np.full(k + 1, p.ridge_m)
-    pen[0] = 1e-6
-    A = X.T @ (X * w[:, None]) + np.diag(pen)
-    beta = np.linalg.solve(A, X.T @ (w * m))
+    # Équations normales construites directement (chaque match ne touche que 3 colonnes) : même résultat qu'avec la
+    # grande matrice des matchs, mais bien plus rapide avec les ~360 équipes de la NCAA.
+    def solve(col0, sign, y, ridge):
+        """Colonnes [col0, équipes…] ; équipe à domicile +1, équipe à l'extérieur « sign »."""
+        A = np.zeros((k + 1, k + 1))
+        b = np.zeros(k + 1)
+        A[0, 0] = float((w * col0 * col0).sum())
+        for idx, s in ((hi, 1.0), (ai, sign)):
+            np.add.at(A[0], idx, w * col0 * s)
+            np.add.at(A[:, 0], idx, w * col0 * s)
+            np.add.at(A, (idx, idx), w)
+            np.add.at(b, idx, w * y * s)
+        np.add.at(A, (hi, ai), w * sign)
+        np.add.at(A, (ai, hi), w * sign)
+        b[0] = float((w * col0 * y).sum())
+        pen = np.full(k + 1, ridge)
+        pen[0] = 1e-6
+        return np.linalg.solve(A + np.diag(pen), b)
 
-    # Total : colonnes [moyenne, rythmes...]
-    Y = np.zeros((n, k + 1))
-    Y[:, 0] = 1.0
-    Y[idx, 1 + hi] += 1.0
-    Y[idx, 1 + ai] += 1.0
-    pen = np.full(k + 1, p.ridge_t)
-    pen[0] = 1e-6
-    B = Y.T @ (Y * w[:, None]) + np.diag(pen)
-    gamma = np.linalg.solve(B, Y.T @ (w * t))
+    beta = solve(home, -1.0, m, p.ridge_m)                 # écart : avantage du terrain + force(dom.) - force(ext.)
+    gamma = solve(np.ones(n), 1.0, t, p.ridge_t)           # total : moyenne + rythme(dom.) + rythme(ext.)
     return Ratings(teams, float(beta[0]), beta[1:], float(gamma[0]), gamma[1:], n)
 
 
