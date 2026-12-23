@@ -35,6 +35,8 @@ try {
   await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, deviceScaleFactor: +scale, mobile: +w < 700 });
   if (+w < 700) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  // Animations coupées (comme si le téléphone le demandait) : jauges pleines, points allumés, palettes immobiles
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await send('Page.navigate', { url });
   // La page d'aide prépare le navigateur puis redirige : on attend que la vraie page soit chargée et posée.
   const goal = (new URL(url).searchParams.get('go') || '').split('#')[0];

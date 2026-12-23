@@ -15,7 +15,7 @@ Usage (depuis le dossier du dépôt, après une construction normale qui a laiss
   3. python -m probalis.site.shots --base http://127.0.0.1:8766 --public shots-public
   4. reconstruire le site pour publier les nouvelles images (elles sont copiées dans /assets/shots/).
   Refaire seulement certaines captures : --only matches match (les autres gardent leur date).
-Capture « matches » : la liste, cadrée sur un grand championnat du jour (favori), cloche d'un match allumée.
+Capture « matches » : le haut de l'accueil (notre forme, prochain match, tickets du jour).
 Capture « live » : la carte « Le match » (ESPN) d'un vrai match fini des 3 derniers jours, grand championnat d'abord.
 """
 from __future__ import annotations
@@ -117,7 +117,13 @@ def _big_match(public: Path) -> dict:
 
 
 def _list_shot(public: Path) -> tuple[str, dict]:
-    """La liste cadrée sur le premier grand championnat du jour qui a au moins 2 matchs avec cotes et cloche."""
+    """Le haut de l'accueil (depuis le 23/12/2026) : notre forme, le prochain match et les tickets du jour."""
+    return "index.html", {}
+
+
+def _list_shot_league(public: Path) -> tuple[str, dict]:
+    """(Avant le 23/12/2026) La liste cadrée sur le premier grand championnat du jour qui a au moins 2 matchs avec cotes
+    et cloche."""
     html = (public / "fr" / "index.html").read_text(encoding="utf-8")
     data = json.loads((public / "lk" / "data" / "matches.json").read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc)
@@ -143,7 +149,8 @@ def _live_match(public: Path) -> dict | None:
     for e in (hist.get("days") or {}).values():
         for mid, mt in (e.get("matches") or {}).items():
             ko = datetime.fromisoformat(mt["kickoff"])
-            if mt.get("espn") and mt.get("score") and mid in (e.get("an") or {}) and now - timedelta(days=3) < ko < now:
+            page = public / "fr" / "match" / f"{mt.get('slug')}.html"  # la page d'un match fini disparaît le lendemain
+            if mt.get("espn") and mt.get("score") and mid in (e.get("an") or {}) and now - timedelta(days=3) < ko < now and page.exists():
                 cands.append((mt["league"] in PRIME, ko, mt))
     if not cands:
         return None
@@ -213,8 +220,10 @@ def main() -> None:
     live = _live_match(public)
     if live:  # la carte « Le match » d'un vrai match fini, en haut de l'écran
         shots["live"] = (f"match/{live['slug']}.html%23lv-title-{live['slug']}", {})
-    elif not args.only or "live" in args.only:
-        raise SystemExit("Aucun match fini relié à ESPN pour la capture « live ».")
+    elif args.only and "live" in args.only:
+        raise SystemExit("Aucun match fini relié à ESPN (avec sa page encore en ligne) pour la capture « live ».")
+    else:  # on garde l'image « live » d'avant plutôt que de photographier une autre page
+        print("Capture « live » gardée telle quelle : aucun match fini avec sa page encore en ligne (à refaire le soir d'un match).")
     helper = public / "__shot.html"
     helper.write_text(HELPER, encoding="utf-8")
     OUT.mkdir(parents=True, exist_ok=True)

@@ -1,22 +1,59 @@
 {% extends "base.html" %}
 {% from "_card.html" import crest, league_logo, odds3, bell, match_card, ad %}
 {% block content %}
-<div class="intro">
-  <div class="kicker" id="day-label">{{ t.this_week }}</div>
+<div class="intro home-intro">
   <h1 class="h1">{{ t.matches_title }}</h1>
-  <p class="lead">{{ t.matches_lead }}</p>
+</div>
+<div class="home-top">
+{# Notre forme · 7 jours (23/12/2026) : un point par pari « Prudent » réglé, jamais un total figé depuis le début #}
+{% if forme %}<section class="forme" aria-labelledby="fm-title">
+  <div class="fm-top"><h2 class="lab" id="fm-title">{{ t.forme_title }}</h2><a class="fm-more" href="{{ root }}historique.html">{{ t.forme_more }}{{ icon('chev-right', 14, 2.6) }}</a></div>
+  <div class="fm-mid">
+    <p class="fm-score"><b>{{ forme.won }}</b><span>{{ t.forme_won }}<br>{{ t.forme_of.format(n=forme.n) }}</span></p>
+    <p class="fm-verdict"><b>{{ forme.rate }}</b><br>{{ forme.verdict }}</p>
+  </div>
+  <div class="fm-dots" role="img" aria-label="{{ forme.aria }}">{% for d in forme.days %}<span class="fm-d" title="{{ d.label }} : {{ d.won }}/{{ d.n }}">{% for x in d.dots %}<i{% if x.lost %} class="x"{% endif %} style="--i: {{ x.i }}"></i>{% endfor %}</span>{% endfor %}</div>
+  <p class="fm-cap">{{ forme.cap }}</p>
+</section>{% endif %}
+{# Prochain match : rempli par app.js (le plus proche coup d'envoi de la liste), compte à rebours en palettes #}
+<a class="nextm js-only" id="nextm" href="#" hidden>
+  <span class="nx-l"><small><i aria-hidden="true"></i>{{ t.next_match }}<span class="nx-lg"></span></small><span class="nx-teams"></span></span>
+  <span class="flaps" aria-hidden="true"></span>
+  <span class="sr-only nx-sr" aria-live="off"></span>
+</a>
 </div>
 {# Foot ou basket (22/12/2026) : deux pages, même présentation #}
 <nav class="sport-sw" aria-label="{{ t.sport_label }}">
   <a href="{{ root }}index.html"{% if sport != 'basket' %} aria-current="page"{% endif %}>{{ icon('ball', 18, 2) }}<span>{{ t.sport_foot }}</span>{% if n_foot %}<small>{{ n_foot }}</small>{% endif %}</a>
-  <a href="{{ root }}basket.html"{% if sport == 'basket' %} aria-current="page"{% endif %}>{{ icon('basketball', 18, 2) }}<span>{{ t.sport_basket }}</span>{% if n_basket %}<small>{{ n_basket }}</small>{% endif %}</a>
+  <a href="{{ root }}basket.html"{% if sport == 'basket' %} aria-current="page"{% endif %}><svg class="ic bb" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13" fill="#F28C28"/><path d="M3 16h26M16 3v26M7 6.5c4 3 5.5 6 5.5 9.5S11 22.5 7 25.5M25 6.5c-4 3-5.5 6-5.5 9.5s1.5 6.5 5.5 9.5" fill="none" stroke="#1A1206" stroke-width="1.8"/></svg><span>{{ t.sport_basket }}</span>{% if n_basket %}<small>{{ n_basket }}</small>{% endif %}</a>
 </nav>
+{# Tickets du jour : n° 1 de chaque niveau (foot, offert à tout compte), les plus sûrs du basket. Chiffres sous cadenas. #}
+{% if tickets %}<section class="tix-sec" aria-labelledby="tx-title">
+  <div class="sec-h"><h2 id="tx-title">{{ t.tix_title_bk if sport == 'basket' else t.tix_title }}</h2>{% if tickets|length > 1 %}<span class="tx-pager js-only" aria-hidden="true">{% for x in tickets %}<i{% if loop.first %} class="on"{% endif %}></i>{% endfor %}</span>{% endif %}</div>
+  <p class="tx-lead">{{ t.tix_lead_bk if sport == 'basket' else t.tix_lead }}{% if sport != 'basket' %} <a class="tx-anon js-only" href="{{ root }}compte.html">{{ icon('lock', 12, 2.4) }}{{ t.signin_cta }}</a>{% endif %}</p>
+  <div class="tix-rail" id="tix">
+  {% for x in tickets %}
+    <a class="tix{% if loop.first %} t1{% endif %}{% if x.res %} res-{{ x.res }}{% endif %}" href="{{ root }}match/{{ x.slug }}.html" aria-label="{{ t.tix_pager.format(i=loop.index, n=tickets|length) }} : {{ x.home }} – {{ x.away }}">
+      <span class="tx-l">
+        <span class="tx-meta">{% if x.tag %}<b>{{ x.tag }}</b> · {% endif %}<time data-ko="{{ x.kickoff }}">{{ x.kickoff[11:16] }}</time><span class="tx-lg">{{ x.league }}</span></span>
+        <span class="tx-teams"><span>{{ crest(x.home_crest) }}<span class="nm">{{ x.home }}</span></span><span>{{ crest(x.away_crest) }}<span class="nm">{{ x.away }}</span></span></span>
+        {% call lk(m=x.slug, free=x.free, on=not x.res, own=true) %}{% if lk.pub %}<b class="tx-pick lkd" aria-hidden="true">{{ t.lk_label }}</b>{% else %}<b class="tx-pick">{{ x.label }}</b>{% endif %}{% endcall %}
+      </span>
+      <span class="tx-stub">
+        {% call lk(m=x.slug, free=x.free, on=not x.res) %}<span class="ring"><svg viewBox="0 0 80 80" width="70" height="70" aria-hidden="true"><circle class="trk" cx="40" cy="40" r="34" fill="none" stroke-width="7"/><circle class="val" cx="40" cy="40" r="34" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="{{ x.dash }}" transform="rotate(-90 40 40)"/></svg><b><span class="rv">{{ x.pct|replace("%", "")|trim }}<small>%</small></span></b></span>{% endcall %}
+        {% if x.res %}<small class="tx-res">{{ t['res_' ~ x.res] }}</small>{% else %}<small>{{ t.fair_odds }}<br>{% call lk(m=x.slug, free=x.free, own=true) %}{% if lk.pub %}<b class="lkd" aria-hidden="true">0,00</b>{% else %}<b>{{ x.fair }}</b>{% endif %}{% endcall %}</small>{% endif %}
+      </span>
+    </a>
+  {% endfor %}
+  </div>
+</section>{% endif %}
 <div class="home-wrap">
 <div class="home-main">
 {% if not groups %}
 <p class="empty">{{ t.no_matches }}</p>
 </div></div>
 {% else %}
+<div class="sec-h list-h"><h2>{{ t.all_matches }}</h2><span class="kicker" id="day-label">{{ t.this_week }}</span></div>
 <div class="days scroll-x js-only" id="days" role="group" aria-label="{{ t.choose_day }}">
   <button class="day week" type="button" data-day="all" aria-pressed="false" aria-label="{{ t.all_week }}" title="{{ t.all_week }}">{{ icon('calendar') }}</button>
 </div>
@@ -32,21 +69,6 @@
   </div>
   <button class="round filter" type="button" id="open-sheet" aria-haspopup="dialog" aria-controls="sheet" aria-label="{{ t.leagues_filter }}" title="{{ t.leagues_filter }}">{{ icon('sliders') }}<span class="dot" hidden></span></button>
 </div>
-
-{% for f in featured %}
-<article class="featured" data-ko="{{ f.kickoff }}" data-league="{{ f.league }}" data-stature="{{ f.stature or 0 }}" data-prime="{{ 1 if f.section in ('popular', 'europe') else 0 }}"{% if f.espn %} data-espn="{{ f.espn }}"{% endif %}{% if f.id != lead %} hidden{% endif %}>
-  <a class="f-a" href="match/{{ f.slug }}.html">
-    <span class="f-top"><span class="tag">{{ t.featured }}</span><span class="f-lg">{{ f.league_name }}</span></span>
-    <span class="f-teams">
-      <span class="side"><span class="disc">{{ crest(f.home_crest, big=true) }}</span><span class="nm">{{ f.home.name }}</span></span>
-      <span class="f-when"><span class="f-dt"><time data-ko="{{ f.kickoff }}">{{ f.kickoff[11:16] }}</time><small data-dshort="{{ f.kickoff }}">{{ f.day_short }}</small></span>{% if f.espn %}<b class="f-sc" hidden></b>{% endif %}</span>
-      <span class="side"><span class="disc">{{ crest(f.away_crest, big=true) }}</span><span class="nm">{{ f.away.name }}</span></span>
-    </span>
-    <span class="f-foot">{{ odds3(f, t) }}<span class="f-go">{{ f.see_txt }}{{ icon('arrow-right', 16, 2.4) }}</span></span>
-  </a>
-  {{ bell(f, t, 'f-bell') }}
-</article>
-{% endfor %}
 
 <section class="myteams js-only" id="myteams" aria-labelledby="mt-title" hidden>
   <div class="mt-head"><h2 id="mt-title">{{ icon('star', 17, 2.4) }}{{ t.my_teams }}</h2><a class="sb-more" href="{{ root }}compte.html">{{ t.my_teams_manage }}{{ icon('chev-right', 14, 2.6) }}</a></div>
@@ -81,18 +103,6 @@
     <div class="sb-head"><h2 id="tkm-title">{{ icon('ticket', 18, 2.2) }}{{ t.side_tk_title }}</h2><a class="sb-more" href="{{ root }}ticket.html">{{ t.side_open }}{{ icon('chev-right', 14, 2.6) }}</a></div>
     <div class="tkm-body" aria-live="polite"></div>
   </section>
-  {% if tops %}<section class="sbox" aria-labelledby="tops-title">
-    <div class="sb-head"><h2 id="tops-title">{{ icon('trend', 18, 2.2) }}{{ t.side_tops_title }}</h2><a class="sb-more" href="{{ root }}paris.html">{{ t.see_all }}{{ icon('chev-right', 14, 2.6) }}</a></div>
-    <p class="sb-lead">{{ t.side_tops_lead }}</p>
-    <p class="sb-lead sb-anon js-only">{{ icon('lock', 13, 2.4) }}<a href="{{ root }}compte.html">{{ t.side_tops_anon }}</a></p>
-    <ul class="sb-tops">
-    {% for k, e in tops %}<li>{% if e.match.slug %}<a class="sbt" href="{{ root }}match/{{ e.match.slug }}.html">{% else %}<span class="sbt">{% endif %}
-      <i class="tdot {{ k }}" aria-hidden="true"></i>
-      <span class="sbt-l"><small>{{ t['tier_' ~ k] }}</small>{% call lk(m=e.match.slug, free=true, on=not e.res, own=true) %}{% if lk.pub %}<b class="lkd" aria-hidden="true">{{ t.lk_label }}</b>{% else %}<b>{{ e.label }}</b>{% endif %}{% endcall %}<small class="sbt-m">{{ e.match.home }} – {{ e.match.away }} · <time data-ko="{{ e.match.kickoff }}">{{ e.match.kickoff[11:16] }}</time></small></span>
-      {% call lk(m=e.match.slug, free=true, on=not e.res, own=true) %}{% if lk.pub %}<b class="sbt-p lkd" aria-hidden="true">00 %</b>{% else %}<b class="sbt-p">{{ e.pct }}</b>{% endif %}{% endcall %}
-    {% if e.match.slug %}</a>{% else %}</span>{% endif %}</li>
-    {% endfor %}</ul>
-  </section>{% endif %}
   {% if yday %}<a class="sbox yd-mini" href="{{ root }}historique.html">
     <span class="yd-ic">{{ icon('history', 18, 2.2) }}</span>
     <span class="yd-t"><small>{{ t.side_yday }} · {{ yday.label }}</small><b>{{ yday.txt }}</b></span>

@@ -1,4 +1,5 @@
-/* Probalis · site vitrine. Même monde que l'appli : blanc dominant, bleu nuit, vert, Sora pour les chiffres. */
+/* Probalis · site vitrine. Même monde que l'appli (DESIGN.md, 23/12/2026) : « Blanc net » et « Anthracite »,
+   gros chiffres en Anton, cotes en JetBrains Mono. */
 
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 400 800; font-display: swap;
   src: url("fonts/jakarta-latin-ext.woff2") format("woff2");
@@ -6,28 +7,30 @@
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 400 800; font-display: swap;
   src: url("fonts/jakarta-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Sora"; font-style: normal; font-weight: 500 800; font-display: swap;
-  src: url("fonts/sora-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Sora"; font-style: normal; font-weight: 500 800; font-display: swap;
-  src: url("fonts/sora-latin.woff2") format("woff2");
+@font-face { font-family: "Anton"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("fonts/anton-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500 800; font-display: swap;
+  src: url("fonts/jbmono-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 /* ---------- Jetons ---------- */
 :root {
   color-scheme: light;
   --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-num: "Sora", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-num: var(--font);
+  --font-big: "Anton", "Arial Narrow", Impact, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
 
   --page: #FFFFFF;
-  --alt: #F3F5F8;
+  --alt: #F4F6F8;
   --surface: #FFFFFF;
-  --surface-2: #F3F5F8;
-  --line: #E3E7EE;
-  --divider: #EDF0F5;
+  --surface-2: #F4F6F8;
+  --line: #E4E8ED;
+  --divider: #EDF0F3;
   --ink: #0B1F3A;
-  --ink-2: #5B6B82;
-  --track: #E6EBF2;
+  --ink-2: #5E6E84;
+  --track: #E4E8ED;
   --hd-bg: rgba(255, 255, 255, .88);
 
   --green: #22C55E;
@@ -40,7 +43,7 @@
 
   --band: #0B1F3A;
   --band-ink: #FFFFFF;
-  --band-2: #A7B4C8;
+  --band-2: #9FB0C6;
   --band-3: #D5DEEA;
   --band-green: #4ADE80;
   --band-line: rgba(255, 255, 255, .12);
@@ -54,22 +57,22 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #071426; --alt: #0A1B33; --surface: #0F2442; --surface-2: #0B1D37; --line: #1F3A63; --divider: #17304F;
-  --ink: #F1F5F9; --ink-2: #A3B1C6; --track: #1B3358; --hd-bg: rgba(7, 20, 38, .86);
+  --page: #0F1113; --alt: #14171A; --surface: #181B1F; --surface-2: #14171A; --line: #2C3138; --divider: #262A30;
+  --ink: #F3F4F6; --ink-2: #A0A9B4; --track: #2C3138; --hd-bg: rgba(15, 17, 19, .86);
   --green-ink: #4ADE80; --green-soft: rgba(34, 197, 94, .14); --bad-ink: #FCA5A5;
-  --band: #0D2140; --band-line: rgba(255, 255, 255, .1);
-  --phone: #050F1F;
+  --band: #1C1F24; --band-2: #A0A9B4; --band-3: #D1D5DB; --band-line: rgba(255, 255, 255, .1);
+  --phone: #000000;
   --shadow-phone: 0 40px 70px -30px rgba(0, 0, 0, .8), 0 14px 26px -14px rgba(0, 0, 0, .6);
   --shadow-chip: 0 14px 30px -12px rgba(0, 0, 0, .7), 0 2px 6px rgba(0, 0, 0, .3);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --page: #071426; --alt: #0A1B33; --surface: #0F2442; --surface-2: #0B1D37; --line: #1F3A63; --divider: #17304F;
-    --ink: #F1F5F9; --ink-2: #A3B1C6; --track: #1B3358; --hd-bg: rgba(7, 20, 38, .86);
+    --page: #0F1113; --alt: #14171A; --surface: #181B1F; --surface-2: #14171A; --line: #2C3138; --divider: #262A30;
+    --ink: #F3F4F6; --ink-2: #A0A9B4; --track: #2C3138; --hd-bg: rgba(15, 17, 19, .86);
     --green-ink: #4ADE80; --green-soft: rgba(34, 197, 94, .14); --bad-ink: #FCA5A5;
-    --band: #0D2140; --band-line: rgba(255, 255, 255, .1);
-    --phone: #050F1F;
+    --band: #1C1F24; --band-2: #A0A9B4; --band-3: #D1D5DB; --band-line: rgba(255, 255, 255, .1);
+    --phone: #000000;
     --shadow-phone: 0 40px 70px -30px rgba(0, 0, 0, .8), 0 14px 26px -14px rgba(0, 0, 0, .6);
     --shadow-chip: 0 14px 30px -12px rgba(0, 0, 0, .7), 0 2px 6px rgba(0, 0, 0, .3);
   }
@@ -217,7 +220,7 @@ h3 { font-weight: 800; font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.0
 .lite .ph-l, .lite .ph-r { display: none; }
 
 /* ---------- Preuve : annoncé vs réel ---------- */
-.proof-in { display: grid; gap: 48px; }
+.proof-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
 .proof-copy p { margin-top: 20px; max-width: 34rem; color: var(--band-3); font-size: 1.0625rem; }
 .proof-note { display: flex; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--band-glass);
   box-shadow: inset 0 0 0 1px var(--band-line); color: var(--band-3); font-size: .9688rem !important; }
@@ -433,7 +436,7 @@ h3 { font-weight: 800; font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.0
 .cur button { min-width: 56px; height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent;
   font-weight: 800; color: var(--ink-2); }
 .cur button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
-.plans { display: grid; gap: 20px; margin-top: 40px; }
+.plans { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 40px; }
 .plan { display: flex; flex-direction: column; padding: clamp(24px, 3vw, 36px); border-radius: 26px; }
 .plan-free { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
 .plan-prem { background: var(--band); color: var(--band-ink); box-shadow: inset 0 0 0 1.5px rgba(74, 222, 128, .3); }
@@ -450,10 +453,16 @@ h3 { font-weight: 800; font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.0
   border-top: 1px solid rgba(255, 255, 255, .08); }
 .plan .passes li:first-child { border-top: 0; }
 .plan .passes .ps-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-weight: 700; color: var(--band-3); }
-.plan .passes .ps-name small { font-size: .75rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--band-green); }
+.plan .passes .ps-name { white-space: nowrap; }  /* « 3 mois », « 1 an » jamais coupés en deux lignes */
+.plan .passes .ps-name small { white-space: normal; font-size: .75rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--band-green); }
 .plan .passes em { grid-column: 2; font-style: normal; padding: 2px 8px; border-radius: 999px; background: rgba(74, 222, 128, .14); color: var(--band-green);
   font: 800 .8125rem/1.4 var(--font-num); white-space: nowrap; }
 .plan .passes b { grid-column: 3; font: 800 1.0625rem/1.2 var(--font-num); color: #fff; white-space: nowrap; text-align: right; min-width: 6.5em; }
+@media (max-width: 420px) {  /* petit téléphone : la remise passe sous le nom, le prix garde sa place */
+  .plan .passes li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; padding: 12px 14px; }
+  .plan .passes em { grid-column: 1; grid-row: 2; justify-self: start; }
+  .plan .passes b { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+}
 .plan .passes li.top { border-radius: 0 0 18px 18px; background: rgba(74, 222, 128, .1); box-shadow: inset 0 0 0 1.5px rgba(74, 222, 128, .45); }
 .passes-note { margin: 10px 0 0; font-size: .8125rem; color: var(--band-2); }
 .plan ul { display: grid; gap: 12px; margin: 26px 0 28px; }
@@ -468,7 +477,7 @@ h3 { font-weight: 800; font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.0
 
 /* ---------- Installation ---------- */
 .inst { background: var(--alt); }
-.inst-in { display: grid; gap: 36px; }
+.inst-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; }  /* une colonne qui ne s'élargit jamais au-delà de l'écran */
 .inst-copy p { margin-top: 20px; max-width: 30rem; color: var(--ink-2); }
 .inst-card { padding: clamp(22px, 3vw, 34px); border-radius: 26px; background: var(--surface); box-shadow: 0 30px 60px -40px rgba(11, 31, 58, .4), inset 0 0 0 1px var(--line); }
 .ip h3 { display: flex; align-items: center; gap: 10px; }
@@ -486,6 +495,7 @@ h3 { font-weight: 800; font-size: 1.2rem; line-height: 1.3; letter-spacing: -0.0
 .qr-copy .btn { margin-top: 16px; }
 .desk-install { display: none; }
 .can-install .desk-install { display: inline-flex; }
+.desk-install { white-space: normal; text-align: left; }
 .ip-copied { font-weight: 700; color: var(--green-ink) !important; min-height: 1em; }
 .ip-done h3 .ic { width: 36px; height: 36px; padding: 7px; border-radius: 50%; background: var(--green); color: var(--on-green); }
 .ip-done .btn { margin-top: 16px; }
@@ -539,3 +549,7 @@ html:not(.js) .ip-prompt, html:not(.js) .ip-inapp, html:not(.js) .ip-done { disp
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Gros chiffres en Anton (jamais de gras simulé), cotes en JetBrains Mono (23/12/2026) */
+:is(.cal-real b, .oo-big, .plan-price b, .rc-p b) { font-family: var(--font-big); font-weight: 400; letter-spacing: .01em; font-synthesis: none; }
+:is(#odds-in, .odds-ex button, .tbl td, .cal-ann b) { font-family: var(--font-mono); letter-spacing: 0; }

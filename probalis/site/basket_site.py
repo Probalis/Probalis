@@ -10,6 +10,7 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 
 from . import i18n
+from .picks import day_key
 from .lock import Locker
 from ..basket.history import over as rec_over
 from ..basket.leagues import BY_CODE, LEAGUES
@@ -315,6 +316,37 @@ def history_view(bhist: dict | None, now: datetime, lang: str, pages: set[str]) 
     return {"rows": rows, "stats": [stat(recent, t["bk_hist_days"].format(d=HIST_DAYS)), stat(done, t["bk_hist_all"])]}
 
 
+def _tix_label(pk: dict, lang: str, home: str, away: str) -> str:
+    """Pari d'un ticket de l'accueil, lisible sans la question : « La Laguna gagne », « Moins de 161,5 points »."""
+    t = i18n.UI[lang]
+    k, ans = pk["k"], selection_label(pk["k"], pk["s"], pk.get("l"), lang, home, away)
+    if k == "bk_ml" and pk["s"] in ("1", "2"):
+        return t["bk_wins"].format(team=ans)
+    if k in ("bk_tt1", "bk_tt2"):
+        return f"{home if k == 'bk_tt1' else away}{i18n.JS_COLON[lang]}{ans[:1].lower()}{ans[1:]}"
+    return ans
+
+
+def tickets(views: list[dict], lang: str, today: str) -> list[dict]:
+    """Tickets de l'accueil du basket : le pari le plus sûr des 3 matchs du jour où il est le plus sûr."""
+    from . import build as B  # noqa: PLC0415
+    best = []
+    for v in views:
+        if day_key(v["kickoff"]) != today or not v.get("picks"):
+            continue
+        pk = max(v["picks"], key=lambda x: x["p"])
+        best.append((pk["p"], pk, v))
+    best.sort(key=lambda x: -x[0])
+    out = []
+    for p, pk, v in best[:3]:
+        out.append({"tag": None, "league": v["league_name"], "slug": v["slug"], "kickoff": v["kickoff"],
+                    "home": v["home"]["name"], "away": v["away"]["name"], "home_crest": v["home_crest"],
+                    "away_crest": v["away_crest"], "label": _tix_label(pk, lang, v["home"]["name"], v["away"]["name"]),
+                    "pct": i18n.pct(min(p, 0.99), lang), "dash": B._tix_dash(p), "fair": i18n.odds(1 / p, lang),
+                    "res": None, "free": False})
+    return out
+
+
 # --- Écriture des pages --------------------------------------------------------------------------------------
 
 def write_pages(env, lk: Locker, common: dict, lang: str, out, bdata: dict | None, bhist: dict | None,
@@ -334,7 +366,8 @@ def write_pages(env, lk: Locker, common: dict, lang: str, out, bdata: dict | Non
     (out / "basket.html").write_text(env.get_template("matches.html").render(
         **{**common, "t": tb}, page="matches", sport="basket", store="b", root="", path="basket.html",
         groups=groups, chips=chips, sheet=[{"key": "basket", "title": t["sport_basket"], "leagues": lviews}],
-        featured=[], lead=None, n_matches=len(views), tops=[], yday=None, n_basket=len(views)), encoding="utf-8")
+        featured=[], lead=None, n_matches=len(views), yday=None, n_basket=len(views),
+        tickets=tickets(views, lang, day_key(now))), encoding="utf-8")
     written = set()
     tpl = env.get_template("match_basket.html")
     for v in views:

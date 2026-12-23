@@ -92,7 +92,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     décrit tout le projet : ce qu'il fait, comment il fonctionne, ce qui a été décidé et ce qui reste à faire, pour
     que n'importe qui (une personne ou une autre intelligence artificielle) puisse reprendre le travail sans rien perdre.</p>
   <div class="meta">
-    <div><b>Version</b>1.30 · 23 décembre 2026</div>
+    <div><b>Version</b>1.37 · 23 décembre 2026</div>
     <div><b>Application</b>probalis.pages.dev</div>
     <div><b>Dossier de travail</b>D:\Projets\Probalis</div>
   </div>
@@ -318,15 +318,21 @@ tr:nth-child(even) td { background: #FAFBFC; }
     (<code>probalis-logo-clair.svg</code>, <code>probalis-logo-sombre.svg</code>, <code>probalis-icone.svg</code>,
     <code>probalis-icone-maskable.svg</code>). Ne jamais le déformer ni changer ses couleurs. Probalis Office (l'appli de
     l'administrateur) a la même forme avec un P doré.</p>
+  <p><strong>Design « sobre, net et fun » (depuis le 23/12/2026)</strong> : référence complète dans <code>DESIGN.md</code>
+    (maquette <code>docs/design-pistes/piste-cb3.html</code>). Deux ambiances au choix de l'utilisateur.</p>
   <table>
-    <tr><th>Rôle</th><th>Couleur</th><th>Usage</th></tr>
-    <tr><td>Bleu nuit</td><td><code>#0B1F3A</code></td><td>Texte, en-têtes, fond du mode sombre</td></tr>
-    <tr><td>Vert Probalis</td><td><code>#22C55E</code> (texte : <code>#15803D</code>)</td><td>Actions, chances élevées, « OUI », paris gagnés</td></tr>
-    <tr><td>Blanc et gris</td><td><code>#FFFFFF</code>, <code>#F3F5F8</code>, <code>#E3E7EE</code></td><td>Fonds et séparations du mode clair (dominant)</td></tr>
-    <tr><td>Rouge</td><td><code>#FEE2E2</code> / <code>#991B1B</code></td><td>Seulement erreurs et paris perdus</td></tr>
+    <tr><th>Rôle</th><th>Clair « Blanc net »</th><th>Sombre « Anthracite »</th></tr>
+    <tr><td>Fond de page</td><td><code>#FFFFFF</code></td><td><code>#0F1113</code></td></tr>
+    <tr><td>Blocs (sans cadre)</td><td><code>#F4F6F8</code></td><td><code>#181B1F</code></td></tr>
+    <tr><td>Texte</td><td><code>#0B1F3A</code> (bleu nuit)</td><td><code>#F3F4F6</code></td></tr>
+    <tr><td>Bloc fort (tickets, en-tête de match, barre du bas)</td><td><code>#0B1F3A</code></td><td><code>#1C1F24</code> (tickets clairs <code>#F3F4F6</code>)</td></tr>
+    <tr><td>Vert Probalis</td><td colspan="2"><code>#22C55E</code> (texte <code>#15803D</code> en clair, <code>#4ADE80</code> en sombre) : chance, direct, choix du jour, paris gagnés</td></tr>
+    <tr><td>Rouge</td><td colspan="2">Seulement erreurs et paris perdus (rond rouge vide dans « Notre forme »)</td></tr>
   </table>
-  <p><strong>Polices :</strong> Plus Jakarta Sans (texte) et Sora (chiffres et titres), hébergées sur le site
-    (<code>probalis/site/static/fonts/</code>). <strong>Modes :</strong> clair par défaut, sombre bleu nuit, au choix de l'utilisateur.</p>
+  <p><strong>Polices</strong>, hébergées sur le site (<code>probalis/site/static/fonts/</code>) : Plus Jakarta Sans (texte et
+    titres), <strong>Anton</strong> (gros chiffres seulement : forme, pourcentages des tickets, scores), <strong>JetBrains
+    Mono</strong> (heures, cotes, compte à rebours). Anton et JetBrains Mono limitées à l'alphabet latin (légères).
+    <strong>Logo dans l'en-tête</strong> : le même « P » à jauge, sans le carré (tige bleu nuit en clair, blanche en sombre).</p>
   <p><strong>Logos des équipes et des championnats :</strong> vrais logos (TheSportsDB), téléchargés une fois, réduits et servis par
     notre site sous <code>/logos/</code> (rapide même sur connexion lente). Les logos blancs sont détectés et posés sur une
     pastille bleu nuit. Un logo faux se corrige dans <code>probalis/site/logo_overrides.json</code>.</p>
@@ -354,11 +360,11 @@ tr:nth-child(even) td { background: #FAFBFC; }
   <ul>
     <li><strong>Matchs</strong> (dès 768 px) : <strong>recherche d'équipe</strong> devant les championnats (toute la semaine, tous les
       championnats, sans tenir compte des accents ; touche « / » pour y aller, Échap pour effacer ; choisir un jour ou un championnat met fin à la
-      recherche ; si rien n'est trouvé : « Aucun match à venir pour « … » cette semaine »). Affiche du jour en bandeau (équipes à gauche, 1-N-2 à
-      droite). Chaque championnat est une carte, une ligne par match : heure, équipes (avec « +2,5 buts » et « les 2 marquent » dessous, ou dans
+      recherche ; si rien n'est trouvé : « Aucun match à venir pour « … » cette semaine »). « Notre forme » et le prochain match côte à côte,
+      tickets du jour en dessous (depuis le 23/12/2026). Chaque championnat est une carte, une ligne par match : heure, équipes (avec « +2,5 buts » et « les 2 marquent » dessous, ou dans
       leur propre colonne quand la carte fait plus de 780 px), cases 1 / X / 2, flèche. Dès 1 280 px, <strong>colonne de droite</strong> qui reste
-      visible en descendant : « Mon ticket » (paris du ticket en cours, chance de passer, cote estimée), « Le n° 1 de chaque niveau » (le pari le plus
-      sûr du jour de chaque niveau, sous cadenas comme l'onglet Paris) et le bilan d'hier.</li>
+      visible en descendant : « Mon ticket » (paris du ticket en cours, chance de passer, cote estimée) et le bilan d'hier (le n° 1 de chaque
+      niveau est passé dans les tickets du jour le 23/12/2026).</li>
     <li><strong>Fiche d'un match</strong> : en-tête plus bas ; dès 1 100 px, blason et nom côte à côte de part et d'autre de l'heure, « Résumé » en deux
       colonnes (les paris du match, « Qui peut gagner ? » et « Le mot de Probalis » sur toute la largeur, puis « Pourquoi » et la forme à gauche, buts attendus, scores,
       marchés clés à droite). Les autres onglets rangent leurs cartes en 2 colonnes (3 dès 1 500 px) ; dans l'onglet « Cotes », « Compare ta cote »
@@ -370,10 +376,24 @@ tr:nth-child(even) td { background: #FAFBFC; }
   </ul>
 
   <h3>3.1 Matchs</h3>
-  <p>La liste des matchs d'aujourd'hui à J+8, rangés par compétition, et un match « à la une ». <strong>Refaite le 12/12/2026</strong> sur le
-    modèle de Scouter (textes plus petits et plus légers, plus d'air) :</p>
+  <p>La liste des matchs d'aujourd'hui à J+8, rangés par compétition. <strong>Refaite le 12/12/2026</strong> sur le
+    modèle de Scouter (textes plus petits et plus légers, plus d'air), puis <strong>le 23/12/2026</strong> avec le nouveau design
+    (<code>DESIGN.md</code>). De haut en bas sur le téléphone :</p>
   <ul>
-    <li><strong>Aucun pourcentage</strong> dans la liste ni sur le match à la une : des gens pariaient sur la victoire la plus probable sans ouvrir
+    <li><strong>En-tête</strong> : logo, date du jour, langue, thème.</li>
+    <li><strong>Notre forme · 7 jours</strong> (<code>build._forme</code>) : les paris « Prudent » du foot réglés pendant les 7 jours avant
+      aujourd'hui, un point par pari (plein vert gagné, rond rouge vide perdu, groupés par jour, qui s'allument un par un), « 16 gagnés sur 21 »
+      et une phrase honnête qui compare la réussite à la chance annoncée (au-dessus, comme, un peu sous, sous). Lien « Bilan » vers l'Historique.
+      Rien s'il y a moins de 3 paris réglés. Jamais de total figé « depuis le début » en haut (demande du porteur du projet).</li>
+    <li><strong>Prochain match</strong> (app.js, <code>initNext</code>) : le coup d'envoi le plus proche de la liste, logos, compétition, compte à
+      rebours en palettes qui tournent chaque seconde (heures:minutes:secondes ; jour et heure au-delà de 24 h). Le toucher ouvre la fiche.</li>
+    <li><strong>Interrupteur Foot / Basket</strong> avec le nombre de matchs.</li>
+    <li><strong>Tickets du jour</strong> (billets d'embarquement à faire glisser, le premier un peu penché) : foot, « Les paris du jour » = le
+      n° 1 de chaque niveau (offert à tout compte connecté, comme dans l'onglet Paris) ; basket, « Les plus sûrs du jour » = le pari le plus sûr
+      des 3 matchs du jour où il est le plus sûr (sous cadenas comme la fiche). Le pari, la jauge et la cote juste sont des blocs protégés
+      (<code>lk</code>) : sans droit, un cadenas. Pari déjà réglé : « Gagné » ou « Perdu », visible de tous.</li>
+    <li><strong>Tous les matchs</strong> : jours en onglets soulignés de vert, championnats, puis la liste ci-dessous.</li>
+    <li><strong>Aucun pourcentage</strong> dans la liste (gardé avec le nouveau design, même si la maquette en montrait) : des gens pariaient sur la victoire la plus probable sans ouvrir
       le match, donc sans voir les paris proposés. Les pourcentages restent dans la fiche.</li>
     <li>Un panneau par compétition : pays, nom (le toucher montre toute la semaine de cette compétition), étoile (favori), flèche pour plier. Quand
       plus de 24 matchs sont affichés, les compétitions après la 6<sup>e</sup> arrivent pliées, avec leur nombre de matchs.</li>
@@ -382,7 +402,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
       change d'un match à l'autre (1, 2 ou 3), demande du porteur du projet. Sur ordinateur, les cotes et le lien passent à droite des équipes.</li>
     <li>Les cotes sont les <strong>vraies moyennes des bookmakers</strong> (<code>build._market_1x2</code>), jamais une cote calculée par nous : sans
       vraies cotes, il n'y a que « Voir les paris ». Une phrase en bas de la liste le rappelle.</li>
-    <li>Une <strong>cloche</strong> à droite de chaque match relié à ESPN (aussi sur le match à la une et en haut de la fiche) : voir 3.5.</li>
+    <li>Une <strong>cloche</strong> à droite de chaque match relié à ESPN (aussi en haut de la fiche) : voir 3.5.</li>
   </ul>
   <p><strong>Match en cours</strong> (depuis le 26/11/2026) : la ligne montre la minute (pastille verte qui pulse,
     « MT » à la mi-temps) et le score, mis à jour chaque minute ; match fini : « Fin » et le score final. Chaque match ouvre sa <strong>fiche</strong> :</p>
@@ -1682,6 +1702,66 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       l'EuroLeague a l'EuroCup (code « U »). The Odds API (liste des sports, gratuite) : NBA, NCAA, NCAA féminine, NBL,
       EuroLeague, WNBA ; ni EuroCup ni ligues nationales d'Europe. Introuvables avec nos sources : Espagne, France, Italie,
       Turquie, Grèce, Allemagne, BAL (Afrique).</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Stratégie réseaux sociaux</strong> demandée (« réfléchir sur une stratégie vidéo…
+      regarder des vidéos des pronostiqueurs sur TikTok… quelle sera la méthode à suivre »). Proposition écrite dans
+      <code>docs/strategie-reseaux.md</code> et au chapitre 10 ; choix du porteur du projet attendus (visage ou non,
+      générateur automatique ou CapCut, réseaux de départ).</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Nouveau design et codes promo</strong> : le porteur du projet veut un générateur
+      automatique de vidéos du jour, mais d'abord une appli plus attirante (« un peu trop statique, un peu trop vieux…
+      peut-être même aussi les couleurs ») et une explication des codes promo vus sur HALL30. Trois maquettes du même
+      écran avec de vraies données dans <code>docs/design-pistes/</code> ; explication et conseil dans
+      <code>docs/codes-promo.md</code> ; voir chapitre 10. Choix attendus.</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Piste C choisie, couleurs à changer</strong> : « la piste qui me plaît le plus,
+      c'est la piste C… un petit béguin pour la piste B aussi… le seul problème, ce sont les couleurs » (trop proches de
+      HALL30 et des applis de pronostics). Proposition C + B : sombre « Nuit et craie », clair « Papier » (chapitre 10).
+      Accord attendu avant de refaire l'appli.</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Design C + B, version 2</strong> : « plus beau, plus fun » ; le grand titre « prend
+      un peu trop d'espace pour rien » et le bilan « depuis le 20 novembre » restera le même pendant un mois. Remplacés
+      par « La forme de Probalis » (7 derniers jours, un point par pari) et un compte à rebours du prochain coup
+      d'envoi ; tickets à faire glisser, logos, tableau du jour avec notre pari (chapitre 10).</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Design C + B, version 3</strong> : « encore des retouches » sur tout (couleurs, haut,
+      tickets, tableau), ton « plus sobre, net et fun ». Couleurs neuves « Blanc net » (clair) et « Anthracite »
+      (sombre) ; moins de cadres ; forme en une ligne de points ; tableau en une seule liste (chapitre 10).</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Refonte de l'appli (design v3)</strong> : « tu peux lancer la refonte… si tu vois que tu
+      peux encore améliorer certains trucs, tu améliores ». Fait : couleurs « Blanc net » / « Anthracite », polices Anton
+      (gros chiffres) et JetBrains Mono (heures, cotes), logo sans carré dans l'en-tête, barre du bas flottante avec
+      étiquettes, accueil refait (« Notre forme · 7 jours », prochain match avec compte à rebours, interrupteur Foot /
+      Basket, tickets du jour, « Tous les matchs »), vitrine aux mêmes couleurs. <strong>Choix gardés malgré la
+      maquette</strong> : pas de pourcentage dans la liste (décision du 12/12/2026, et les chances sont protégées) ;
+      Plus Jakarta Sans gardée pour le texte (déjà chargée, plus légère qu'Inter). <strong>Améliorations en plus</strong> :
+      verdict honnête de la forme (« un peu sous nos 79 % annoncés » dès 2 points d'écart), équipes du prochain match
+      l'une sous l'autre, cartes de l'onglet Paris réorganisées (la raison sur toute la largeur), tickets clairs en
+      Anthracite, forme et prochain match empilés sur tablette. <code>DESIGN.md</code> décrit le tout.</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Vérification complète avant l'envoi</strong> : « vérifie… les cercles des pourcentages…
+      que tout est bien responsive… aucun débordement ». Contrôle automatique de chaque page (accueil foot et basket, Paris,
+      Historique, Ticket, Compte, Premium, Récompenses, Parrainage, pages légales, fiches de match foot et basket, pages
+      anglaises, vitrine, 404) en 8 largeurs de 320 à 1 920 px, sans compte et en Premium, en clair et en sombre : centre
+      de l'encre des chiffres contre centre du cercle, page qui glisse de côté, texte coupé ou qui dépasse, textes qui se
+      chevauchent, contraste, zones à toucher, texte caché sous la barre du bas. <strong>Corrigé</strong> : à 320 et
+      360 px la rangée des tickets dépassait de 6 px (la page glissait de côté) ; dans le cercle des tickets, le « 79 % »
+      touchait le bord (le « % » d'Anton est très large) : « % » plus petit à côté du nombre, centré à moins d'un pixel ;
+      championnat des tickets sur sa propre ligne (il était coupé en « SUPER L… », même sur ordinateur) ; gris des petites
+      légendes foncé (#627084, contraste 4,6:1 au lieu de 3,9:1) ; nombre de matchs de l'interrupteur Foot / Basket plus
+      lisible ; « Super League » coupé de 3 px à 320 px ; heure « 04:30 » trop large pour sa colonne à 320 px ;
+      étiquettes de la barre du bas un peu plus grandes sur petit téléphone ; liens courts (« Se connecter », « Bilan »,
+      « Voir l'historique », « Ouvrir », calendrier des jours) plus faciles à toucher ; cartes de paris : le match
+      n'est plus coupé à « Olympiacos – AEK Ath… » (toute la largeur, deux lignes au besoin), cote juste remontée à
+      côté du pari ; noms longs du prochain match sur deux lignes ; pastilles grises (« En attente », « N » de la forme,
+      « Ancien moteur ») plus lisibles ; boutons « WhatsApp » et « Partager » du parrainage côte à côte même à 320 px ;
+      page d'erreur 404 aux nouvelles couleurs (son lien était presque invisible) ; titre des pages qui ne touche plus
+      « EN » sur tablette quand la pastille « Premium » est affichée ; gros chiffre des analyses offertes décollé de son
+      étiquette ; l'Historique s'ouvre sur le premier onglet qui a des matchs (« Hier » vide un lendemain sans match
+      → « 7 jours ») ; cercle du ticket : le « 17 % » pouvait sortir du cercle pendant le chargement (le cercle n'avait
+      pas de vraie boîte), corrigé pour tous les cercles ; « Ajouter un pari » / « Tout effacer » jamais coupés en deux
+      lignes (côte à côte ou l'un sous l'autre) ; lignes des coupons et du ticket : match, score et heure en entier
+      (plus de « Standard Liège – Anderlecht (… »), le score « (2-0) » jamais coupé. <strong>Vitrine</strong> : la page
+      glissait de côté sur petit téléphone (bloc « Installe Probalis » et preuve en anglais) ; liste des pass Premium :
+      « 3 mois », « 6 mois », « 1 an » étaient coupés en deux lignes à 320 px, la remise passe sous le nom ; le carnet
+      n'écrit plus « + 0 autres paris et 0 coupons » (rien quand il n'y a rien, singulier pour 1) ; captures refaites
+      avec les vrais matchs, sauf « Le match en direct » : aucune page de match fini n'est encore en ligne aujourd'hui,
+      l'image d'avant est gardée (l'outil de captures ne photographie plus une autre page à la place ; à refaire le soir
+      d'un grand match).
+      Tous les cercles mesurés (plus de 14 000, toutes pages et tailles) sont centrés à moins d'un pixel.</td></tr>
   </table>
 </section>
 
@@ -1854,6 +1934,78 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       une source gratuite et fiable est trouvée ; vérifier le poids des cotes EuroLeague (80 %) sur quelques semaines de
       vrais matchs.</li>
   </ol>
+  <h3>Réseaux sociaux : stratégie proposée (23/12/2026)</h3>
+  <p>Demandée le 23/12/2026 (« réfléchir sur une stratégie vidéo… comment mettre l'application en valeur »). Détails,
+    vidéos regardées et sources : <code>docs/strategie-reseaux.md</code>. <strong>Proposition, rien de décidé ni de publié.</strong></p>
+  <ul>
+    <li><strong>Constat</strong> (17 vidéos de 15 comptes TikTok) : TikTok cache #pronostic, #pronostics, #parissportifs, #1xbet ;
+      ses règles (24/09/2026) privent du fil « Pour toi » toute vidéo qui montre ou pousse aux paris, mais autorisent
+      l'éducatif. Les comptes qui marchent parlent d'« analyse » ; fiches animées (Le Coach Égoïste, 35 500 abonnés),
+      listes du jour très enregistrées, face caméra, IA étiquetée. Concurrent direct : HALL30 (Afrique francophone).</li>
+    <li><strong>Notre différence</strong> : le bilan public vérifiable (« Prudent » depuis le 20/11 : 104 paris, 81,7 % gagnés
+      pour 79,0 % annoncés). Phrase proposée : « La vraie chance de chaque match. Et notre bilan, même les jours ratés. »</li>
+    <li><strong>Rendez-vous</strong> : les 3 matchs du jour (chaque jour vers 11 h - 12 h), le bilan d'hier, « Vrai ou faux ? »
+      éducatif (2 par semaine), le gros match du week-end, la nuit NBA, réponses aux commentaires ; mêmes contenus en
+      carrousel photo.</li>
+    <li><strong>Réseaux</strong> : TikTok d'abord, puis Instagram et Facebook Reels, chaîne WhatsApp, YouTube Shorts.</li>
+    <li><strong>Fabrication proposée</strong> : un générateur automatique (vidéo verticale, carrousel, légende) tiré des vraies
+      analyses du jour, à publier en 5 minutes ; musique ajoutée dans TikTok. Sinon CapCut à la main.</li>
+    <li><strong>Règles</strong> : vocabulaire « analyse, chances, stats » ; jamais de nom de bookmaker, de code promo, de lien
+      vers un bookmaker, de « pari sûr » ; ne pas montrer la partie « Cotes des bookmakers » ; « 18+ · Des chances, pas
+      des certitudes » ; contenu commercial déclaré ; pas d'imitation de vrais joueurs par IA.</li>
+  </ul>
+  <h3>Nouveau design : trois pistes (23/12/2026)</h3>
+  <p>Demandé le 23/12/2026 après l'essai de HALL30 (fond vert foncé, gros chiffres, cartes flottantes, bandeau qui
+    défile). Trois maquettes de l'écran « Les matchs du jour », avec de vrais matchs et le vrai bilan :
+    <code>docs/design-pistes/</code> (fichiers HTML et images). <strong>Rien n'est décidé ni changé dans l'appli.</strong></p>
+  <ul>
+    <li><strong>A · Le pagne du supporter</strong> : blanc dominant, bleu nuit, vert du logo, avec une bande de wax
+      (indigo, safran, corail) en tête et une lisière jaune qui fait défiler le bilan ; jauge du logo pour la chance.
+      Garde les couleurs choisies au départ, avec une identité que personne d'autre n'a.</li>
+    <li><strong>B · Le tableau des coups d'envoi</strong> : anthracite, chiffres de tableau d'aéroport, bilan en
+      compteur à palettes, pari du jour en carte d'embarquement ; une seule couleur vive, le vert.</li>
+    <li><strong>C · Le standard des applis de sport</strong> : nuit bleu-vert, vert menthe, gros titres condensés,
+      cartes inclinées ; proche de HALL30, effet immédiat mais ressemble aux concurrents.</li>
+    <li>Toutes gardent le logo, le rouge réservé aux erreurs et paris perdus, un poids léger pour les connexions
+      lentes, et coupent le mouvement si le téléphone le demande.</li>
+    <li><strong>Choix du 23/12/2026</strong> : la piste C plaît le plus (la B aussi), mais ses couleurs ressemblent à
+      HALL30. Proposition « C + B » : mise en page de C ; ticket du jour en carte d'embarquement, chiffres en palettes
+      et une seule couleur vive (de B). <strong>Sombre « Nuit et craie »</strong> : fond bleu nuit du logo, texte et
+      ticket couleur craie (#F4F1EA). <strong>Clair « Papier »</strong> : fond blanc cassé (#F3EFE6), encre bleu nuit,
+      ticket bleu nuit. Le vert du logo est réservé à la chance et au direct. Polices : Anton, Inter, JetBrains Mono.
+      Fichiers <code>piste-cb-*.html</code> et <code>.png</code>.</li>
+    <li><strong>Version 2 (23/12/2026)</strong>, demandée « plus belle, plus fun » : plus de grand slogan ni de bilan
+      figé. En haut, <strong>« La forme de Probalis »</strong> : les paris Prudent des 7 derniers jours réglés, un point
+      par pari (vert gagné, rond rouge perdu), le total réel contre l'annoncé, le dernier jour réglé ; puis le
+      <strong>prochain coup d'envoi</strong> avec compte à rebours en palettes. Ensuite : choix du sport et du jour,
+      « Les plus sûrs du jour » en tickets à faire glisser (logos, jauge du logo), « Le tableau du jour » avec notre
+      pari le plus sûr par match, barre du bas avec icônes. Fichier <code>piste-cb2.html</code> (sombre et clair).</li>
+    <li><strong>Version 3 (23/12/2026)</strong>, « plus sobre, net et fun », tout retouché. <strong>Couleurs neuves</strong> :
+      « Blanc net » en clair (blanc #FFFFFF, blocs #F4F6F8, encre bleu nuit #0B1F3A) et « Anthracite » en sombre
+      (#0F1113, blocs #181B1F, blanc #F3F4F6), vert du logo pour la chance. Presque plus de cadres ; titres en lettres
+      normales, gros chiffres condensés seulement pour les nombres. « Notre forme · 7 jours » : 18 gagnés sur 24,
+      « 75 % réussis, un peu sous nos 79 % annoncés », une ligne de 24 points. Prochain match en petite boîte avec
+      compte à rebours ; interrupteur Foot / Basket ; jours soulignés ; tickets simplifiés ; une seule liste « Tous
+      les matchs » avec notre pari. Fichier <code>piste-cb3.html</code>. <strong>Choisie le 23/12/2026.</strong></li>
+    <li><strong>Fait le 23/12/2026</strong> : <code>DESIGN.md</code>, <code>style.css</code>, accueil, vitrine (voir le
+      journal, « Refonte de l'appli »). <strong>Reste</strong> : le générateur de vidéos du jour dans le même style.</li>
+  </ul>
+  <h3>Codes promo des sites de paris (23/12/2026)</h3>
+  <p>Détails et sources : <code>docs/codes-promo.md</code>. <strong>Conseil : pas maintenant.</strong></p>
+  <ul>
+    <li><strong>Pour le joueur</strong> : le code donne un bonus de bienvenue (exemple Melbet : 200 % du premier dépôt),
+      mais ce bonus n'est pas retirable : il faut le rejouer plusieurs fois (environ 8 fois), en combinés, en 30
+      jours. La plupart le perdent avant.</li>
+    <li><strong>Pour le propriétaire du code</strong> : inscription gratuite au programme d'affiliation du site (pas de
+      contrat spécial) ; payé soit par une part des pertes de ses joueurs, à vie (Melbet : 25 à 40 %), soit par une
+      somme fixe par nouveau joueur qui dépose.</li>
+    <li><strong>Ce qui gêne</strong> : TikTok interdit codes promo et liens de paris ; on gagnerait quand nos membres
+      perdent, contraire à notre atout « preuve » ; PRODUCT.md dit qu'on ne nomme pas les bookmakers ; licences
+      floues au Cameroun.</li>
+    <li><strong>Si un jour</strong> : page à part pour membres majeurs, jamais dans les vidéos, conditions en clair,
+      « lien affilié » écrit, somme fixe plutôt que part des pertes, analyses jamais influencées. L'inscription aux
+      programmes se fait par le porteur du projet.</li>
+  </ul>
   <h3>Prochaines fonctionnalités proposées (par ordre d'utilité)</h3>
   <ol>
     <li><strong>Carnet « Mes paris »</strong> : le membre note les coupons qu'il a vraiment joués avec la cote de son bookmaker ; Probalis les règle tout seul
@@ -1986,7 +2138,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 22 décembre 2026 (version 1.28), notification du matin à la place des e-mails du jour (plus aucun e-mail quotidien), état des lieux (tout tourne, clé du minuteur valable jusqu'au 23/11/2027), carnet « Mes paris » réglé aussi par le serveur (fonction alerts, toutes les 30 minutes), paris du match en premier dans la fiche, explications repliées, chargement sans cadenas, nouvelle liste des matchs, cloche et championnats favoris, abonnement aux notifications qui se répare tout seul, carnet « Mes paris » (onglet « Mon carnet », « Je l'ai joué », coupons réglés avec les vrais scores, bilan ; table Supabase créée), contrôle des matchs avec ESPN (matchs complétés, heures corrigées, logos, carte dans Probalis Office), branches des coupes et des notifications réunies dans <code>main</code>, notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 23 décembre 2026 (version 1.37), vérification complète de l'affichage (320 à 1 920 px, clair et sombre) et corrections, refonte de l'appli au design « sobre, net et fun » (Blanc net / Anthracite, Notre forme, prochain match, tickets du jour), basket EuroCup et NCAA, stratégie des réseaux et codes promo étudiés ; avant : 22 décembre 2026 (version 1.28), notification du matin à la place des e-mails du jour (plus aucun e-mail quotidien), état des lieux (tout tourne, clé du minuteur valable jusqu'au 23/11/2027), carnet « Mes paris » réglé aussi par le serveur (fonction alerts, toutes les 30 minutes), paris du match en premier dans la fiche, explications repliées, chargement sans cadenas, nouvelle liste des matchs, cloche et championnats favoris, abonnement aux notifications qui se répare tout seul, carnet « Mes paris » (onglet « Mon carnet », « Je l'ai joué », coupons réglés avec les vrais scores, bilan ; table Supabase créée), contrôle des matchs avec ESPN (matchs complétés, heures corrigées, logos, carte dans Probalis Office), branches des coupes et des notifications réunies dans <code>main</code>, notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
 </section>
 
 </body>

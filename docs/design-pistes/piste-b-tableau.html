@@ -1,0 +1,108 @@
+<!doctype html>
+<!--
+THESIS: les matchs du jour comme un tableau des départs ; le pari comme une carte d'embarquement. Refuse la liste
+  de cartes arrondies toutes pareilles.
+OWN-WORLD: panneaux anthracite contrastés, chiffres à chasse fixe, une seule couleur d'alerte (le vert Probalis)
+  pour ce qui change ou passe en direct ; ticket segmenté avec numéro de série ; Barlow Condensed + JetBrains Mono.
+STORY: l'heure ordonne tout ; on lit le tableau, on repère le direct, on ouvre le ticket du jour.
+FIRST VIEWPORT: en-tête « Coups d'envoi », ligne de bilan comme un compteur, ticket à la une, puis le tableau.
+FORM: challenger « carte d'embarquement et tableau des départs », fusionné avec le produit. Données réelles du 23/12/2026.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piste B · Le tableau des coups d'envoi</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0D1013; --panel: #161B20; --panel-2: #1D242B; --line: #2A333C; --ink: #F2F4F6; --ink-2: #93A0AD;
+    --go: #22C55E; --go-ink: #052E16; --cond: "Barlow Condensed", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #05070A; color: var(--ink); font-family: system-ui, sans-serif; }
+  .phone { width: 390px; min-height: 844px; margin: 0; background: var(--bg); position: relative; overflow: hidden; }
+  header { padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+  .logo { display: flex; gap: 8px; align-items: center; font: 800 22px/1 var(--cond); letter-spacing: .5px; text-transform: uppercase; }
+  .logo b { color: var(--go); }
+  .clock { font: 700 13px var(--mono); color: var(--ink-2); }
+  .title { padding: 18px 16px 10px; }
+  .title small { font: 700 12px var(--mono); color: var(--go); letter-spacing: 1px; }
+  .title h1 { font: 800 40px/0.95 var(--cond); text-transform: uppercase; letter-spacing: .5px; margin-top: 6px; }
+  .counter { margin: 6px 16px 14px; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .counter div { padding: 10px; background: var(--panel); border-right: 1px solid var(--line); }
+  .counter div:last-child { border-right: 0; }
+  .counter b { display: flex; gap: 2px; font: 800 22px/1 var(--mono); }
+  .flap { display: inline-block; background: #0A0D10; border-radius: 3px; padding: 3px 2px; min-width: 15px; text-align: center; position: relative; }
+  .flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,.08); }
+  .counter span { display: block; font: 600 10.5px/1.25 system-ui; color: var(--ink-2); margin-top: 7px; }
+  .counter .g b { color: var(--go); }
+
+  .switch { margin: 0 16px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .switch div { padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: 700 16px var(--cond); text-transform: uppercase; letter-spacing: .6px;
+    display: flex; justify-content: space-between; color: var(--ink-2); }
+  .switch .on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .switch em { font: 700 13px var(--mono); font-style: normal; }
+
+  /* Ticket du jour : carte d'embarquement */
+  .pass { margin: 0 16px 16px; background: var(--ink); color: var(--bg); border-radius: 14px; display: grid; grid-template-columns: 1fr 92px; position: relative; overflow: hidden; }
+  .pass::before, .pass::after { content: ""; position: absolute; right: 82px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg); }
+  .pass::before { top: -10px; } .pass::after { bottom: -10px; }
+  .seg { padding: 14px; border-right: 2px dashed #C9CFD6; }
+  .seg .row1 { display: flex; justify-content: space-between; font: 700 11px var(--mono); color: #56616C; letter-spacing: .5px; }
+  .seg h2 { font: 800 25px/1 var(--cond); text-transform: uppercase; margin: 10px 0 2px; }
+  .seg .vs { font: 600 13px system-ui; color: #56616C; }
+  .seg .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 12px; }
+  .seg label { display: block; font: 700 10px var(--mono); color: #56616C; letter-spacing: .6px; }
+  .seg .grid b { font: 800 17px/1.1 var(--cond); text-transform: uppercase; }
+  .stub { padding: 14px 10px; display: grid; align-content: space-between; justify-items: center; }
+  .stub .pct { font: 800 34px/1 var(--mono); color: var(--go-ink); background: var(--go); border-radius: 8px; padding: 6px 4px; width: 100%; text-align: center; }
+  .stub small { font: 700 10px var(--mono); color: #56616C; text-align: center; }
+  .code { width: 64px; height: 28px; background: repeating-linear-gradient(90deg, #0D1013 0 2px, transparent 2px 4px, #0D1013 4px 5px, transparent 5px 8px); }
+
+  .board-h { display: grid; grid-template-columns: 54px 1fr 60px 64px; gap: 8px; padding: 8px 16px; font: 700 10.5px var(--mono); color: var(--ink-2); letter-spacing: .8px;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--panel); }
+  .line { display: grid; grid-template-columns: 54px 1fr 60px 64px; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+  .line .h { font: 800 17px var(--mono); }
+  .line .m { font: 700 16.5px/1.15 var(--cond); text-transform: uppercase; letter-spacing: .3px; }
+  .line .m small { display: block; font: 500 12px system-ui; color: var(--ink-2); text-transform: none; letter-spacing: 0; margin-top: 2px; }
+  .line .c { font: 700 11px var(--mono); color: var(--ink-2); }
+  .st { font: 800 11px var(--mono); text-align: center; padding: 6px 4px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink-2); }
+  .st.live { background: var(--go); color: var(--go-ink); border-color: var(--go); animation: blink 2.4s steps(1) infinite; }
+  @keyframes blink { 50% { background: transparent; color: var(--go); } }
+  nav { position: absolute; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5,1fr); padding: 10px 6px 14px; }
+  nav div { text-align: center; font: 700 12px var(--cond); text-transform: uppercase; letter-spacing: .6px; color: var(--ink-2); padding: 6px 0; }
+  nav .on { color: var(--go); box-shadow: inset 0 2px 0 var(--go); }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 120 120"><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="12" stroke-linecap="round"/><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="83.6 200"/><rect x="30.5" y="20" width="14" height="80" rx="7" fill="#fff"/></svg><span>Proba<b>lis</b></span></div>
+    <div class="clock">MER 23 DÉC · 00:40</div>
+  </header>
+  <div class="title"><small>● COUPS D'ENVOI</small><h1>Les matchs<br>du jour</h1></div>
+  <div class="counter">
+    <div><b><span class="flap">1</span><span class="flap">0</span><span class="flap">4</span></b><span>paris Prudent depuis le 20 nov.</span></div>
+    <div class="g"><b><span class="flap">8</span><span class="flap">1</span><span class="flap">,</span><span class="flap">7</span></b><span>% gagnés, réglés avec le score</span></div>
+    <div><b><span class="flap">7</span><span class="flap">9</span><span class="flap">,</span><span class="flap">0</span></b><span>% annoncés avant les matchs</span></div>
+  </div>
+  <div class="switch"><div>Foot <em>497</em></div><div class="on">Basket <em>102</em></div></div>
+
+  <div class="pass">
+    <div class="seg">
+      <div class="row1"><span>TICKET DU JOUR</span><span>N° 0001</span></div>
+      <h2>La Laguna Tenerife</h2><div class="vs">contre Skyliners Frankfurt · EuroCup</div>
+      <div class="grid"><div><label>PARI LE PLUS SÛR</label><b>La Laguna gagne</b></div><div><label>DÉPART</label><b>21:00</b></div></div>
+    </div>
+    <div class="stub"><small>CHANCE</small><div class="pct">85%</div><div class="code"></div><small>COTE JUSTE 1,17</small></div>
+  </div>
+
+  <div class="board-h"><span>HEURE</span><span>MATCH</span><span>COMPÉT.</span><span>STATUT</span></div>
+  <div class="line"><span class="h">00:00</span><span class="m">California<small>Northeastern Huskies</small></span><span class="c">NCAA</span><span class="st live">EN DIRECT</span></div>
+  <div class="line"><span class="h">01:00</span><span class="m">Washington<small>Toronto Raptors</small></span><span class="c">NBA</span><span class="st">À VENIR</span></div>
+  <div class="line"><span class="h">02:00</span><span class="m">Oklahoma City<small>Detroit Pistons</small></span><span class="c">NBA</span><span class="st">À VENIR</span></div>
+  <div class="line"><span class="h">18:00</span><span class="m">Tofas Bursa<small>Napoli Basketball</small></span><span class="c">EUROCUP</span><span class="st">À VENIR</span></div>
+  <nav><div class="on">Matchs</div><div>Paris</div><div>Ticket</div><div>Historique</div><div>Compte</div></nav>
+</div>
+</body>
+</html>

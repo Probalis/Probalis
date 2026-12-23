@@ -87,8 +87,19 @@ def icon(name: str, size: int = 20, stroke: float = 2, cls: str = "") -> Markup:
                   f'aria-hidden="true" focusable="false">{PATHS[name]}</svg>')
 
 
-def logo_mark(size: int = 36, accent: str = "#22C55E") -> Markup:
-    """Le symbole Probalis : carré bleu nuit, jauge verte (dorée pour Probalis Office)."""
+def logo_mark(size: int = 36, accent: str = "#22C55E", bare: bool = False) -> Markup:
+    """Le symbole Probalis : carré bleu nuit, jauge verte (dorée pour Probalis Office).
+
+    bare : le même « P » à jauge, sans le carré (en-tête de l'appli depuis le 23/12/2026) ; ses couleurs suivent le
+    thème (tige bleu nuit sur fond clair, blanche sur fond sombre).
+    """
+    if bare:
+        return Markup(f'<svg class="mark bare" width="{size}" height="{size}" viewBox="18 14 84 92" aria-hidden="true" focusable="false">'
+                      '<path class="lm-trk" d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke-width="12" '
+                      'stroke-linecap="round"/>'
+                      f'<path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="{accent}" stroke-width="12" '
+                      'stroke-linecap="round" stroke-dasharray="83.6 200"/>'
+                      '<rect class="lm-stem" x="30.5" y="20" width="14" height="80" rx="7"/></svg>')
     return Markup(f'<svg class="mark" width="{size}" height="{size}" viewBox="0 0 120 120" aria-hidden="true" focusable="false">'
                   '<rect class="mark-bg" width="120" height="120" rx="30"/>'
                   '<path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" '

@@ -1,0 +1,130 @@
+<!doctype html>
+<!--
+THESIS: Probalis porte le pagne du supporter. Refuse l'écran « néon sur noir » de toutes les applis de pronostics.
+OWN-WORLD: fond blanc net, bandes de wax (indigo, safran, émeraude, corail) en tête et en lisière des cartes ;
+  la lisière imprimée du pagne porte le bilan ; jauge du logo pour chaque chance ; Bricolage Grotesque très gras.
+STORY: on voit tout de suite le jour, le bilan vérifiable, le match à la une et sa chance ; on touche un match.
+FIRST VIEWPORT: bande wax 150 px avec étiquette bleu nuit « Les matchs du jour » ; lisière défilante du bilan ;
+  carte à la une avec jauge 85 % ; puis la liste.
+FORM: direction tirée n° 7 (pagne du supporter), clé efba29af. Maquette, données réelles du 23/12/2026.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piste A · Le pagne du supporter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0B1F3A; --ink: #0B1F3A; --ink-2: #4A5A73; --line: #E6E9EF;
+    --green: #22C55E; --green-deep: #0E7A3C; --saffron: #F4B000; --coral: #F05A3C; --indigo: #2A3A9C;
+    --paper: #FFFFFF; --ground: #F6F7FA;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #DDE2EA; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+  .phone { width: 390px; min-height: 844px; margin: 0; background: var(--ground); position: relative; overflow: hidden; }
+
+  /* Bande de wax : motif dessiné en SVG (léger, pas d'image) */
+  .wax { height: 150px; position: relative;
+    background-color: var(--indigo);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Crect width='72' height='72' fill='%232A3A9C'/%3E%3Ccircle cx='36' cy='36' r='22' fill='%23F4B000'/%3E%3Ccircle cx='36' cy='36' r='15' fill='%2322C55E'/%3E%3Ccircle cx='36' cy='36' r='8' fill='%230B1F3A'/%3E%3Ccircle cx='36' cy='36' r='3' fill='%23F4B000'/%3E%3Cpath d='M0 0 A18 18 0 0 1 18 18 L0 18Z' fill='%23F05A3C'/%3E%3Cpath d='M72 0 A18 18 0 0 0 54 18 L72 18Z' fill='%23F05A3C'/%3E%3Cpath d='M0 72 A18 18 0 0 0 18 54 L0 54Z' fill='%23F05A3C'/%3E%3Cpath d='M72 72 A18 18 0 0 1 54 54 L72 54Z' fill='%23F05A3C'/%3E%3Ccircle cx='0' cy='36' r='5' fill='%23FFFFFF'/%3E%3Ccircle cx='72' cy='36' r='5' fill='%23FFFFFF'/%3E%3Ccircle cx='36' cy='0' r='5' fill='%23FFFFFF'/%3E%3Ccircle cx='36' cy='72' r='5' fill='%23FFFFFF'/%3E%3C/svg%3E");
+    background-size: 72px 72px; animation: drift 40s linear infinite; }
+  @keyframes drift { to { background-position: 72px 0; } }
+  .top { position: absolute; inset: 14px 16px auto; display: flex; justify-content: space-between; align-items: center; }
+  .logo { display: flex; align-items: center; gap: 8px; background: var(--night); color: #fff; border-radius: 12px; padding: 6px 12px 6px 8px;
+    font: 800 19px/1 var(--display); letter-spacing: -.4px; }
+  .logo b { color: var(--green); font-weight: 800; }
+  .round { width: 38px; height: 38px; border-radius: 50%; background: var(--night); color: #fff; display: grid; place-items: center; font: 700 12px var(--display); }
+  .label { position: absolute; left: 16px; bottom: -22px; background: var(--night); color: #fff; padding: 12px 16px 14px; border-radius: 4px 18px 18px 18px;
+    box-shadow: 0 10px 24px rgba(11,31,58,.25); }
+  .label small { display: block; font: 700 12px/1 var(--display); color: var(--saffron); letter-spacing: .6px; text-transform: uppercase; margin-bottom: 6px; }
+  .label h1 { font: 800 28px/1 var(--display); letter-spacing: -.8px; }
+
+  /* Lisière : la bande imprimée du pagne porte le bilan */
+  .selvedge { margin-top: 40px; background: var(--saffron); color: var(--night); overflow: hidden; white-space: nowrap;
+    border-top: 2px solid var(--night); border-bottom: 2px solid var(--night); }
+  .selvedge span { display: inline-block; padding: 8px 0; font: 800 12.5px/1 var(--display); letter-spacing: .5px; text-transform: uppercase;
+    animation: run 22s linear infinite; }
+  @keyframes run { to { transform: translateX(-50%); } }
+
+  .wrap { padding: 16px; display: grid; gap: 14px; }
+  .switch { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border: 2px solid var(--night); border-radius: 16px; padding: 4px; }
+  .switch div { text-align: center; padding: 10px; border-radius: 12px; font: 700 15px var(--display); display: flex; justify-content: center; gap: 8px; align-items: center; }
+  .switch .on { background: var(--night); color: #fff; }
+  .switch em { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--green); color: #052E16; }
+  .switch div:not(.on) em { background: var(--ground); color: var(--ink-2); }
+
+  .hero { background: #fff; border-radius: 20px; overflow: hidden; border: 2px solid var(--night); display: grid; grid-template-columns: 14px 1fr; }
+  .edge { background-image: inherit; background: var(--indigo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='28'%3E%3Crect width='14' height='28' fill='%232A3A9C'/%3E%3Ccircle cx='7' cy='7' r='5' fill='%23F4B000'/%3E%3Ccircle cx='7' cy='21' r='5' fill='%23F05A3C'/%3E%3Ccircle cx='7' cy='7' r='2' fill='%230B1F3A'/%3E%3Ccircle cx='7' cy='21' r='2' fill='%23FFFFFF'/%3E%3C/svg%3E"); }
+  .hero-in { padding: 16px; display: grid; grid-template-columns: 1fr 112px; gap: 10px; align-items: center; }
+  .tag { display: inline-block; font: 800 11px/1 var(--display); letter-spacing: .6px; text-transform: uppercase; color: var(--green-deep);
+    background: #DCFCE7; padding: 5px 8px; border-radius: 6px; }
+  .hero h2 { font: 800 19px/1.12 var(--display); letter-spacing: -.5px; margin: 10px 0 4px; }
+  .meta { font-size: 13px; color: var(--ink-2); }
+  .pick { margin-top: 12px; font: 700 15px/1.25 var(--display); }
+  .pick small { display: block; font: 600 12px system-ui; color: var(--ink-2); margin-top: 2px; }
+  .gauge { width: 112px; height: 112px; position: relative; }
+  .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .gauge .v { position: absolute; inset: 0; display: grid; place-items: center; font: 800 30px/1 var(--display); letter-spacing: -1px; }
+  .gauge .v small { display: block; font: 700 10px/1 var(--display); text-align: center; color: var(--ink-2); letter-spacing: .4px; margin-top: 4px; }
+  .arc { stroke-dasharray: 0 999; animation: fill 1.2s cubic-bezier(.2,.8,.2,1) .3s forwards; }
+  @keyframes fill { to { stroke-dasharray: 224 999; } }
+
+  h3 { font: 800 17px var(--display); letter-spacing: -.3px; display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  h3 i { width: 22px; height: 22px; border-radius: 6px; background: var(--saffron); display: inline-block; border: 2px solid var(--night); }
+  .row { background: #fff; border-radius: 16px; border: 1px solid var(--line); padding: 12px 14px; display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; }
+  .t { font: 800 16px/1 var(--display); }
+  .t small { display: block; font: 600 11px system-ui; color: var(--ink-2); margin-top: 4px; }
+  .teams { font: 600 14.5px/1.35 system-ui; }
+  .odds { display: flex; gap: 6px; }
+  .odds b { font: 800 14px/1 var(--display); padding: 8px 9px; border-radius: 10px; background: var(--ground); border: 1px solid var(--line); min-width: 50px; text-align: center; }
+  .odds .mdl { font: 700 11px/1.2 var(--display); color: var(--indigo); background: #EEF0FB; border-color: #D7DBF5; min-width: 0; }
+
+  nav { position: absolute; left: 12px; right: 12px; bottom: 12px; background: var(--night); border-radius: 22px; display: grid; grid-template-columns: repeat(5,1fr);
+    padding: 8px; box-shadow: 0 12px 30px rgba(11,31,58,.3); }
+  nav div { text-align: center; color: #A7B4C8; font: 700 11px var(--display); padding: 8px 0; border-radius: 14px; }
+  nav .on { background: var(--green); color: #052E16; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .arc { stroke-dasharray: 224 999; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="wax">
+    <div class="top">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 120 120"><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="12" stroke-linecap="round"/><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="83.6 200"/><rect x="30.5" y="20" width="14" height="80" rx="7" fill="#fff"/></svg><span>Proba<b>lis</b></span></div>
+      <div class="round">FR</div>
+    </div>
+    <div class="label"><small>Mercredi 23 décembre</small><h1>Les matchs du jour</h1></div>
+  </div>
+
+  <div class="selvedge"><span>Véritable bilan · Prudent : 104 paris depuis le 20 nov. · 81,7 % gagnés pour 79,0 % annoncés · réglés avec le score final · Véritable bilan · Prudent : 104 paris depuis le 20 nov. · 81,7 % gagnés pour 79,0 % annoncés · réglés avec le score final · </span></div>
+
+  <div class="wrap">
+    <div class="switch"><div>Foot <em>497</em></div><div class="on">Basket <em>102</em></div></div>
+
+    <div class="hero"><div class="edge"></div>
+      <div class="hero-in">
+        <div>
+          <span class="tag">Le plus sûr · EuroCup</span>
+          <h2>La Laguna Tenerife – Skyliners Frankfurt</h2>
+          <div class="meta">Ce soir, 21:00</div>
+          <div class="pick">La Laguna gagne<small>≈ 8 fois sur 10 · cote juste 1,17</small></div>
+        </div>
+        <div class="gauge"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#EEF1F5" stroke-width="12"/><circle class="arc" cx="50" cy="50" r="42" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round"/></svg>
+          <div class="v"><div>85 %<small>DE CHANCE</small></div></div></div>
+      </div>
+    </div>
+
+    <h3><i></i>NBA · cette nuit</h3>
+    <div class="row"><div class="t">01:00<small>Mer.</small></div><div class="teams">Washington Wizards<br>Toronto Raptors</div><div class="odds"><b>2,02</b><b>1,83</b></div></div>
+    <div class="row"><div class="t">02:00<small>Mer.</small></div><div class="teams">Oklahoma City Thunder<br>Detroit Pistons</div><div class="odds"><b>1,88</b><b>1,96</b></div></div>
+    <h3><i></i>NCAA · universités</h3>
+    <div class="row"><div class="t">00:00<small>Mer.</small></div><div class="teams">California Golden Bears<br>Northeastern Huskies</div><div class="odds"><b>1,06</b><b>12,00</b></div></div>
+    <div style="height:90px"></div>
+  </div>
+  <nav><div class="on">Matchs</div><div>Paris</div><div>Ticket</div><div>Historique</div><div>Compte</div></nav>
+</div>
+</body>
+</html>

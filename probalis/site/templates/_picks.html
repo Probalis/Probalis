@@ -36,7 +36,7 @@
   {% call lk(on=not cp.res) %}<ol class="dc-legs">
   {% for e in cp.legs %}
     <li data-ko="{{ e.match.kickoff }}">
-      <span class="dc-l"><b>{{ e.label }}</b><small>{{ e.match.home }} – {{ e.match.away }}{% if e.match.score %} ({{ e.match.score[0] }}-{{ e.match.score[1] }}){% endif %} · <span data-dshort="{{ e.match.kickoff }}">{{ e.match.day_short }}</span> <time data-ko="{{ e.match.kickoff }}">{{ e.match.kickoff[11:16] }}</time></small></span>
+      <span class="dc-l"><b>{{ e.label }}</b><small>{{ e.match.home }} – {{ e.match.away }}{% if e.match.score %} <span class="dc-sc">({{ e.match.score[0] }}-{{ e.match.score[1] }})</span>{% endif %} · <span data-dshort="{{ e.match.kickoff }}">{{ e.match.day_short }}</span> <time data-ko="{{ e.match.kickoff }}">{{ e.match.kickoff[11:16] }}</time></small></span>
       <span class="dc-p">{{ e.pct }}</span>
       {% if e.res %}<span class="dc-r {{ e.res }}" title="{{ t['res_' ~ e.res] }}">{{ icon({'won': 'check', 'lost': 'x', 'void': 'equal'}[e.res], 13, 3) }}</span>{% endif %}
     </li>

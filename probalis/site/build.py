@@ -725,6 +725,62 @@ def _tops_today(days: list[dict], today: str) -> list[tuple[str, dict]]:
     return [(k, d["tiers"][k][0]) for k in picks.TIERS if d.get("tiers", {}).get(k)]
 
 
+TIX_C = 2 * math.pi * 34   # tour complet de la jauge des tickets de l'accueil (rayon 34)
+
+
+def _tix_dash(p: float) -> str:
+    return f"{TIX_C * min(p, 0.99):.1f} 999"
+
+
+def _tickets_foot(tops: list[tuple[str, dict]], lang: str) -> list[dict]:
+    """Tickets de l'accueil (23/12/2026) : le n° 1 de chaque niveau du jour (offert à tout compte connecté)."""
+    t = i18n.UI[lang]
+    out = []
+    for k, e in tops:
+        m = e["match"]
+        if not m.get("slug"):
+            continue
+        out.append({"tag": t["tier_" + k], "league": m["league_name"], "slug": m["slug"], "kickoff": m["kickoff"],
+                    "home": m["home"], "away": m["away"], "home_crest": m["home_crest"], "away_crest": m["away_crest"],
+                    "label": e["label"], "pct": e["pct"], "dash": _tix_dash(e["p"]), "fair": e["fair"],
+                    "res": e["res"], "free": True})
+    return out
+
+
+def _forme(hist: dict, today: str, lang: str) -> dict | None:
+    """« Notre forme · 7 jours » (accueil, 23/12/2026) : un point par pari « Prudent » réglé des 7 jours avant
+    aujourd'hui, la réussite et ce qu'on avait annoncé. Rien s'il y a moins de 3 paris réglés."""
+    t = i18n.UI[lang]
+    td = date.fromisoformat(today)
+    days, i = [], 0
+    for k in range(7, 0, -1):
+        d = td - timedelta(days=k)
+        e = (hist.get("days") or {}).get(d.isoformat()) or {}
+        lst = [c for c in (e.get("tiers") or {}).get("safe", []) if c.get("res") in ("won", "lost")]
+        if not lst:
+            continue
+        dots = []
+        for c in lst:
+            dots.append({"lost": c["res"] == "lost", "i": i})
+            i += 1
+        days.append({"d": d, "label": i18n.day_med(d, lang), "dots": dots,
+                     "won": sum(1 for c in lst if c["res"] == "won"), "n": len(lst), "p": sum(c["p"] for c in lst)})
+    n = sum(x["n"] for x in days)
+    if n < 3:
+        return None
+    won = sum(x["won"] for x in days)
+    rate, ann = won / n, sum(x["p"] for x in days) / n
+    diff = rate - ann
+    key = ("forme_above" if diff >= 0.02 else "forme_near" if diff > -0.02
+           else "forme_below" if diff > -0.10 else "forme_far_below")
+    r = i18n.pct(rate, lang)
+    a, b = days[0], days[-1]
+    cap = (t["forme_cap1"].format(a=a["label"]) if a is b
+           else t["forme_cap"].format(a=a["label"], b=b["label"])).replace("..", ".")
+    return {"won": won, "n": n, "rate": t["forme_rate"].format(r=r), "verdict": t[key].format(a=i18n.pct(ann, lang)),
+            "cap": cap, "aria": t["forme_aria"].format(won=won, n=n, r=r), "days": days}
+
+
 def _why_map(matches: list[dict], lang: str) -> dict:
     """Raison principale de chaque match (premier « pourquoi » du moteur)."""
     out = {}
@@ -1563,14 +1619,16 @@ def build(data: dict) -> Path:
         featured, lead = _featured(views)
         pdays = _paris_days(hist, today, lang, slugs, why=_why_map(data["matches"], lang))
         yday = _yesterday(hist, today, lang)
+        forme = _forme(hist, today, lang)
         lk.start(f"{lang}/index")
         (out / "index.html").write_text(env.get_template("matches.html").render(
             **common, page="matches", root="", path="index.html", groups=groups, chips=chips, sheet=sheet,
-            featured=featured, lead=lead, n_matches=len(views), tops=_tops_today(pdays, today), yday=yday,
-            sport="foot", n_foot=len(views), n_basket=n_basket),
+            featured=featured, lead=lead, n_matches=len(views), tickets=_tickets_foot(_tops_today(pdays, today), lang),
+            yday=yday, forme=forme, sport="foot", n_foot=len(views), n_basket=n_basket),
             encoding="utf-8")
         try:
-            bpages = basket_site.write_pages(env, lk, {**common, "n_foot": len(views)}, lang, out, bdata, bhist, now)
+            bpages = basket_site.write_pages(env, lk, {**common, "n_foot": len(views), "forme": forme}, lang, out,
+                                             bdata, bhist, now)
         except Exception as e:  # noqa: BLE001
             bpages = set()
             print(f"Basket : pages non écrites ({type(e).__name__}: {e}).")
@@ -1641,7 +1699,7 @@ def build(data: dict) -> Path:
                                   encoding="utf-8")
     (PUBLIC / "manifest.webmanifest").write_text(json.dumps({
         "name": "Probalis", "short_name": "Probalis", "description": "La science du pari · The science of betting",
-        "id": "/", "start_url": "/app/", "scope": "/", "display": "standalone", "background_color": "#F3F5F8", "theme_color": "#F3F5F8",
+        "id": "/", "start_url": "/app/", "scope": "/", "display": "standalone", "background_color": "#FFFFFF", "theme_color": "#FFFFFF",
         "icons": [{"src": "/icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
                   {"src": "/icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                   {"src": "/icons/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],

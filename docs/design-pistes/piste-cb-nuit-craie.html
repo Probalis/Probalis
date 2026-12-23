@@ -1,0 +1,135 @@
+<!doctype html>
+<!--
+THESIS: la piste C (gros titres condensés, cartes inclinées, bandeau qui défile) recolorée en « tableau du coach,
+  la nuit ». Refuse le vert d'eau et la menthe lumineuse vus chez HALL30 et les applis de pronostics.
+OWN-WORLD: fond bleu nuit du logo éclairé comme un stade, craie blanc cassé pour le texte et la carte à la une
+  (ticket de la piste B), vert du logo réservé à la chance et au direct ; chiffres du bilan en palettes (piste B) ;
+  trait de craie sous le titre, rond central du terrain en filigrane.
+STORY: titre qui claque, bilan vérifiable qui défile, ticket du jour, liste de la nuit.
+FIRST VIEWPORT: titre condensé, bandeau à palettes, choix Foot/Basket, ticket incliné 85 %, début de liste.
+FORM: fusion des pistes C et B demandée le 23/12/2026. Données réelles du calcul du 23/12/2026.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piste C + B · Nuit et craie</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #07101D; --night-2: #10213B; --line: rgba(244,241,234,.13); --glass: rgba(244,241,234,.055);
+    --chalk: #F4F1EA; --chalk-2: #A4AFC0; --ink: #0B1F3A; --ink-2: #5A6578;
+    --green: #22C55E; --green-ink: #052E16; --muted: var(--chalk-2); --odd: rgba(0,0,0,.2);
+    --big: "Anton", Impact, sans-serif; --body: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #02060C; color: var(--chalk); font-family: var(--body); }
+  .phone { width: 390px; min-height: 844px; margin: 0; position: relative; overflow: hidden;
+    background:
+      radial-gradient(80% 40% at 88% -6%, rgba(170,195,235,.26), transparent 62%),
+      radial-gradient(60% 30% at 0% 0%, rgba(170,195,235,.10), transparent 70%),
+      linear-gradient(180deg, var(--night-2), var(--night) 52%); }
+  .pitch { position: absolute; top: 70px; right: -120px; width: 300px; height: 300px; border-radius: 50%;
+    border: 2px solid rgba(244,241,234,.06); pointer-events: none; }
+
+  header { position: relative; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { display: flex; gap: 8px; align-items: center; font: 800 20px var(--body); letter-spacing: -.5px; }
+  .logo b { color: var(--green); }
+  .chip { font: 700 12px var(--body); background: var(--glass); border: 1px solid var(--line); padding: 8px 12px; border-radius: 99px; }
+
+  .hero { position: relative; padding: 4px 16px 0; }
+  .hero small { display: flex; align-items: center; gap: 8px; font: 700 12px var(--body); color: var(--chalk-2); letter-spacing: 1.2px; text-transform: uppercase; }
+  .hero small i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
+  .hero h1 { font: 400 45px/0.95 var(--big); text-transform: uppercase; margin-top: 10px; }
+  .hero h1 span { position: relative; display: inline-block; }
+  .stroke { position: absolute; left: -4px; right: -6px; bottom: -12px; height: 14px; }
+  .stroke path { stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw 1s cubic-bezier(.3,.8,.3,1) .4s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  .ticker { margin: 22px 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; white-space: nowrap; background: rgba(0,0,0,.28); }
+  .ticker > span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 0; font: 600 12.5px var(--body); color: var(--chalk-2); animation: run 24s linear infinite; }
+  .ticker em { font-style: normal; margin-right: 18px; }
+  .flap { display: inline-flex; gap: 2px; }
+  .flap b { font: 800 15px/1 var(--mono); color: var(--chalk); background: #02070E; border-radius: 3px; padding: 4px 3px; min-width: 15px; text-align: center; position: relative; }
+  .flap b::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,.09); }
+  .flap.g b { color: var(--green); }
+  @keyframes run { to { transform: translateX(-50%); } }
+
+  .switch { margin: 0 16px; display: grid; grid-template-columns: 1fr 1fr; background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 4px; }
+  .switch div { padding: 11px; text-align: center; border-radius: 12px; font: 700 14px var(--body); color: var(--chalk-2); }
+  .switch .on { background: var(--chalk); color: var(--ink); }
+
+  .feature { margin: 24px 16px 6px; position: relative; height: 160px; }
+  .back { position: absolute; inset: 20px 0 6px 74px; transform: rotate(4.5deg); border-radius: 18px; border: 1.5px dashed rgba(244,241,234,.28); background: rgba(244,241,234,.04); }
+  .pass { position: absolute; inset: 0 20px 0 0; transform: rotate(-2.5deg); background: var(--chalk); color: var(--ink); border-radius: 18px;
+    display: grid; grid-template-columns: 1fr 98px; box-shadow: 0 22px 44px rgba(0,0,0,.5); }
+  .pass::before, .pass::after { content: ""; position: absolute; right: 88px; width: 20px; height: 20px; border-radius: 50%; background: #0A1628; }
+  .pass::before { top: -10px; } .pass::after { bottom: -10px; }
+  .seg { padding: 15px 14px 14px 16px; border-right: 2px dashed #CFC9BC; }
+  .row1 { display: flex; justify-content: space-between; font: 800 10.5px var(--mono); color: var(--ink-2); letter-spacing: .6px; }
+  .seg h2 { font: 400 27px/1 var(--big); text-transform: uppercase; margin: 12px 0 3px; letter-spacing: .3px; }
+  .vs { font: 600 13px var(--body); color: var(--ink-2); }
+  .bet { margin-top: 14px; display: flex; gap: 8px; align-items: baseline; }
+  .bet label { font: 800 10px var(--mono); color: var(--ink-2); letter-spacing: .6px; }
+  .bet b { font: 800 15px var(--body); }
+  .stub { padding: 14px 10px; display: grid; align-content: center; justify-items: center; gap: 6px; }
+  .stub small { font: 800 10px var(--mono); color: var(--ink-2); letter-spacing: .6px; text-align: center; }
+  .pct { font: 400 40px/1 var(--big); color: var(--green-ink); background: var(--green); border-radius: 10px; padding: 8px 6px 6px; width: 100%; text-align: center; }
+
+  h3 { margin: 18px 16px 8px; font: 800 12.5px var(--body); letter-spacing: 1.2px; text-transform: uppercase; color: var(--chalk-2); }
+  .row { margin: 0 16px 8px; padding: 12px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line);
+    display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; }
+  .t { font: 800 15px var(--mono); }
+  .t small { display: block; font: 700 10px var(--mono); color: var(--chalk-2); margin-top: 4px; letter-spacing: .5px; }
+  .t.live, .t.live small { color: var(--green); }
+  .m small { display: block; font: 700 10.5px var(--body); color: var(--muted); letter-spacing: .8px; text-transform: uppercase; margin-bottom: 4px; }
+  .m p { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 600 14px/1.25 var(--body); }
+  .m p + p { margin-top: 5px; }
+  .m p b { font: 700 13px var(--mono); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--odd); min-width: 54px; text-align: center; }
+
+  nav { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(5,1fr); padding: 8px; border-radius: 22px;
+    background: rgba(5,12,22,.92); border: 1px solid var(--line); backdrop-filter: blur(10px); }
+  nav div { text-align: center; font: 700 11px var(--body); color: var(--chalk-2); padding: 8px 0; border-radius: 14px; }
+  nav .on { background: var(--chalk); color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } .stroke path { stroke-dashoffset: 0; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="pitch" aria-hidden="true"></div>
+  <header>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 120 120" aria-hidden="true"><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="12" stroke-linecap="round"/><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="83.6 200"/><rect x="30.5" y="20" width="14" height="80" rx="7" fill="#fff"/></svg><span>Proba<b>lis</b></span></div>
+    <div class="chip">Mer. 23 déc.</div>
+  </header>
+  <div class="hero">
+    <small><i></i>Les matchs du jour</small>
+    <h1>Les chances,<br><span>pas les promesses.<svg class="stroke" viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 60 3, 120 12, 180 6 S 270 4, 297 8" fill="none" stroke="#22C55E" stroke-width="4" stroke-linecap="round"/></svg></span></h1>
+  </div>
+  <div class="ticker"><span>
+    <span class="flap g"><b>8</b><b>1</b><b>,</b><b>7</b></span><em>% gagnés · Prudent · depuis le 20 nov.</em>
+    <span class="flap"><b>7</b><b>9</b><b>,</b><b>0</b></span><em>% annoncés avant les matchs</em>
+    <span class="flap"><b>1</b><b>0</b><b>4</b></span><em>paris réglés avec le score final</em>
+    <span class="flap g"><b>8</b><b>1</b><b>,</b><b>7</b></span><em>% gagnés · Prudent · depuis le 20 nov.</em>
+    <span class="flap"><b>7</b><b>9</b><b>,</b><b>0</b></span><em>% annoncés avant les matchs</em>
+    <span class="flap"><b>1</b><b>0</b><b>4</b></span><em>paris réglés avec le score final</em>
+  </span></div>
+  <div class="switch"><div>Foot · 497</div><div class="on">Basket · 102</div></div>
+  <div class="feature">
+    <div class="back" aria-hidden="true"></div>
+    <div class="pass">
+      <div class="seg">
+        <div class="row1"><span>LE PLUS SÛR · EUROCUP</span><span>21:00</span></div>
+        <h2>La Laguna Tenerife</h2>
+        <div class="vs">contre Skyliners Frankfurt</div>
+        <div class="bet"><label>PARI</label><b>La Laguna gagne</b></div>
+      </div>
+      <div class="stub"><small>CHANCE</small><div class="pct">85%</div><small>COTE JUSTE<br>1,17</small></div>
+    </div>
+  </div>
+  <h3>Cette nuit</h3>
+  <div class="row"><div class="t live">00:00<small>● DIRECT</small></div><div class="m"><small>NCAA</small><p><span>California Golden Bears</span><b>1,06</b></p><p><span>Northeastern Huskies</span><b>12,00</b></p></div></div>
+  <div class="row"><div class="t">01:00<small>MER.</small></div><div class="m"><small>NBA</small><p><span>Washington Wizards</span><b>2,02</b></p><p><span>Toronto Raptors</span><b>1,83</b></p></div></div>
+  <nav><div class="on">Matchs</div><div>Paris</div><div>Ticket</div><div>Historique</div><div>Compte</div></nav>
+</div>
+</body>
+</html>

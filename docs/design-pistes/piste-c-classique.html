@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+THESIS: le standard des applis de sport modernes, joué franchement, au niveau des meilleures.
+OWN-WORLD: nuit bleu-vert en dégradé, vert menthe lumineux, gros chiffres condensés (Anton), cartes en verre
+  sombre légèrement inclinées, bandeau défilant de chiffres ; Inter pour le texte.
+STORY: un écran qui claque : gros chiffre du bilan, match à la une, liste.
+FIRST VIEWPORT: grand titre condensé, bandeau des chiffres, carte à la une inclinée avec 85 %, liste.
+FORM: sortie « standard de la catégorie », proposée à côté des deux autres pistes. Données réelles du 23/12/2026.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piste C · Le standard des applis de sport</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg1: #061A24; --bg2: #0A2E2A; --glass: rgba(255,255,255,.06); --glass-line: rgba(255,255,255,.12); --ink: #F3FAF7; --ink-2: #9FB7B0;
+    --mint: #2EE58A; --mint-ink: #04261A; --gold: #FFC83D; --big: "Anton", Impact, sans-serif; --body: "Inter", system-ui, sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #02090D; color: var(--ink); font-family: var(--body); }
+  .phone { width: 390px; min-height: 844px; margin: 0; position: relative; overflow: hidden;
+    background: radial-gradient(120% 60% at 80% 0%, #0F4A3A 0%, transparent 60%), linear-gradient(180deg, var(--bg1), var(--bg2) 70%, var(--bg1)); }
+  header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { display: flex; gap: 8px; align-items: center; font: 800 20px var(--body); letter-spacing: -.5px; }
+  .logo b { color: var(--mint); }
+  .chip { font: 700 12px var(--body); background: var(--glass); border: 1px solid var(--glass-line); padding: 8px 12px; border-radius: 99px; }
+  .hero { padding: 6px 16px 0; }
+  .hero small { font: 700 12px var(--body); color: var(--mint); letter-spacing: 1.2px; text-transform: uppercase; }
+  .hero h1 { font: 400 46px/0.95 var(--big); text-transform: uppercase; margin-top: 8px; }
+  .hero h1 span { background: linear-gradient(90deg, var(--mint), #5BE7FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .ticker { margin: 16px 0; border-top: 1px solid var(--glass-line); border-bottom: 1px solid var(--glass-line); overflow: hidden; white-space: nowrap; background: rgba(0,0,0,.25); }
+  .ticker span { display: inline-block; padding: 10px 0; font: 700 13px var(--body); animation: run 20s linear infinite; }
+  .ticker b { color: var(--mint); font-family: var(--big); font-weight: 400; font-size: 17px; margin-right: 6px; letter-spacing: .5px; }
+  @keyframes run { to { transform: translateX(-50%); } }
+  .switch { margin: 0 16px; display: grid; grid-template-columns: 1fr 1fr; background: var(--glass); border: 1px solid var(--glass-line); border-radius: 16px; padding: 4px; }
+  .switch div { padding: 11px; text-align: center; border-radius: 12px; font: 700 14px var(--body); color: var(--ink-2); }
+  .switch .on { background: var(--mint); color: var(--mint-ink); box-shadow: 0 6px 20px rgba(46,229,138,.35); }
+  .feature { margin: 22px 16px 8px; position: relative; height: 196px; }
+  .card { position: absolute; border-radius: 20px; background: rgba(10,30,34,.85); border: 1px solid var(--glass-line); backdrop-filter: blur(6px); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+  .card.main { inset: 0 34px 0 0; transform: rotate(-2.5deg); padding: 16px; }
+  .card.back { inset: 18px 0 14px 70px; transform: rotate(4deg); background: rgba(255,200,61,.12); border-color: rgba(255,200,61,.35); }
+  .card .tag { font: 800 11px var(--body); color: var(--gold); letter-spacing: 1px; text-transform: uppercase; }
+  .card h2 { font: 800 18px/1.2 var(--body); margin: 8px 0 2px; letter-spacing: -.3px; }
+  .card .meta { font: 500 12.5px var(--body); color: var(--ink-2); }
+  .card .big { display: flex; align-items: flex-end; gap: 10px; margin-top: 14px; }
+  .card .big b { font: 400 54px/0.9 var(--big); color: var(--mint); text-shadow: 0 0 24px rgba(46,229,138,.45); }
+  .card .big span { font: 700 13px/1.3 var(--body); padding-bottom: 4px; }
+  .card .big span small { display: block; color: var(--ink-2); font-weight: 600; }
+  h3 { margin: 14px 16px 8px; font: 800 13px var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
+  .row { margin: 0 16px 8px; padding: 12px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-line); display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center; }
+  .row .t { font: 400 18px var(--big); letter-spacing: .5px; }
+  .row .tm { font: 600 14px/1.35 var(--body); }
+  .row .o { display: flex; gap: 6px; }
+  .row .o b { font: 800 13.5px var(--body); padding: 8px 9px; border-radius: 10px; background: rgba(46,229,138,.12); color: var(--mint); min-width: 48px; text-align: center; }
+  nav { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(5,1fr); padding: 8px; border-radius: 22px;
+    background: rgba(4,18,22,.9); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); }
+  nav div { text-align: center; font: 700 11px var(--body); color: var(--ink-2); padding: 8px 0; border-radius: 14px; }
+  nav .on { background: rgba(46,229,138,.16); color: var(--mint); }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 120 120"><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="12" stroke-linecap="round"/><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="83.6 200"/><rect x="30.5" y="20" width="14" height="80" rx="7" fill="#fff"/></svg><span>Proba<b>lis</b></span></div>
+    <div class="chip">Mer. 23 déc.</div>
+  </header>
+  <div class="hero"><small>Les matchs du jour</small><h1>Les chances,<br><span>pas les promesses.</span></h1></div>
+  <div class="ticker"><span><b>81,7 %</b>gagnés · Prudent · depuis le 20 nov. &nbsp;&nbsp; <b>79,0 %</b>annoncés avant les matchs &nbsp;&nbsp; <b>104</b>paris réglés avec le score &nbsp;&nbsp; <b>102</b>matchs de basket aujourd'hui &nbsp;&nbsp; <b>81,7 %</b>gagnés · Prudent · depuis le 20 nov. &nbsp;&nbsp; <b>79,0 %</b>annoncés avant les matchs &nbsp;&nbsp; <b>104</b>paris réglés avec le score &nbsp;&nbsp; <b>102</b>matchs de basket aujourd'hui &nbsp;&nbsp;</span></div>
+  <div class="switch"><div>Foot · 497</div><div class="on">Basket · 102</div></div>
+  <div class="feature">
+    <div class="card back"></div>
+    <div class="card main">
+      <div class="tag">★ Le plus sûr · EuroCup</div>
+      <h2>La Laguna Tenerife – Skyliners Frankfurt</h2>
+      <div class="meta">Ce soir, 21:00</div>
+      <div class="big"><b>85%</b><span>La Laguna gagne<small>cote juste 1,17</small></span></div>
+    </div>
+  </div>
+  <h3>NBA · cette nuit</h3>
+  <div class="row"><div class="t">01:00</div><div class="tm">Washington Wizards<br>Toronto Raptors</div><div class="o"><b>2,02</b><b>1,83</b></div></div>
+  <div class="row"><div class="t">02:00</div><div class="tm">Oklahoma City Thunder<br>Detroit Pistons</div><div class="o"><b>1,88</b><b>1,96</b></div></div>
+  <nav><div class="on">Matchs</div><div>Paris</div><div>Ticket</div><div>Historique</div><div>Compte</div></nav>
+</div>
+</body>
+</html>

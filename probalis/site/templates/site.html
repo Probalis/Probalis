@@ -20,12 +20,12 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#071426" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0F1113" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/probalis-icone.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
-<link rel="preload" href="/assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v={{ version }}">
 {# Avant l'affichage : appli déjà installée → on l'ouvre ; thème ; connexion lente ; installation proposée par le navigateur #}
@@ -137,7 +137,12 @@
         </ol>
         <div class="rc-cut" aria-hidden="true"></div>
         <footer class="rc-foot">
-          <p>{{ s.carnet_more.format(n=carnet.more, c=carnet.coupons) }}</p>
+          {%- set mp = s.carnet_more_parts %}{% set bits = [] %}
+          {%- if carnet.more %}{% set _ = bits.append(carnet.more ~ " " ~ (mp[0] if carnet.more == 1 else mp[1])) %}{% endif %}
+          {%- if carnet.coupons %}{% set _ = bits.append(carnet.coupons ~ " " ~ (mp[2] if carnet.coupons == 1 else mp[3])) %}{% endif %}
+          {%- if bits %}
+          <p>+ {{ bits|join(mp[4]) }}{{ mp[5] }}</p>{# rien quand il n'y a ni autre pari ni coupon (« + 0 autres paris » faisait vide) #}
+          {%- endif %}
           <a class="btn btn-sm" href="{{ app }}paris.html">{{ s.carnet_cta }}</a>
         </footer>
         {% else %}

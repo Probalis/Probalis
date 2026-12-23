@@ -35,8 +35,8 @@ const offlinePage = (lang) => {
   return new Response(
     `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="robots" content="noindex"><title>Probalis · ${o.t}</title><style>` +
-    ':root{--bg:#F3F5F8;--card:#fff;--ink:#0B1F3A;--muted:#5B6B82;--line:#E3E8EF;--green:#16A34A}' +
-    '@media (prefers-color-scheme:dark){:root{--bg:#071426;--card:#0E2140;--ink:#EAF0F8;--muted:#A3B1C6;--line:#1C3358;--green:#22C55E}}' +
+    ':root{--bg:#FFFFFF;--card:#F4F6F8;--ink:#0B1F3A;--muted:#5E6E84;--line:#E4E8ED;--green:#15803D}' +
+    '@media (prefers-color-scheme:dark){:root{--bg:#0F1113;--card:#181B1F;--ink:#F3F4F6;--muted:#A0A9B4;--line:#262A30;--green:#4ADE80}}' +
     '*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--ink);' +
     'font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
     '.c{max-width:420px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 24px;text-align:center}' +

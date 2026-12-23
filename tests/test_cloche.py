@@ -253,7 +253,8 @@ def test_match_list_shows_odds_not_percentages():
     listing = card[card.index("{% macro match_card"):]
     for tpl in (home, listing[:listing.index("{% endmacro %}")]):
         assert "bar_1x2" not in tpl and "| pct" not in tpl and "p1x2" not in tpl
-    assert "data-bell=" in card and "odds3(" in home
+    # Depuis le 23/12/2026 l'accueil n'a plus de carte « à la une » : les cotes sont dans chaque ligne de la liste
+    assert "data-bell=" in card and "odds3(" in listing[:listing.index("{% endmacro %}")] and "match_card(" in home
     assert 'data-pref="push_leagues"' in (SITE / "templates" / "account.html").read_text(encoding="utf-8")
 
 

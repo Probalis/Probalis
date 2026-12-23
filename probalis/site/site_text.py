@@ -35,7 +35,7 @@ SITE = {
         "shot_alt_bets": "L'onglet Paris de Probalis : les paris les plus sûrs du jour, avec leur chance et leur cote juste",
         "shot_alt_match": "L'analyse d'un match dans Probalis : les paris du match, OUI ou NON, avec leur chance et leur cote estimée",
         "shot_alt_ticket": "Le constructeur de coupons de Probalis : chance du ticket et maillon faible",
-        "shot_alt_matches": "L'onglet Matchs de Probalis : les matchs du jour par championnat, leurs cotes et la cloche de chaque match",
+        "shot_alt_matches": "L'onglet Matchs de Probalis : notre forme des 7 derniers jours, le prochain match et les paris du jour",
         "shot_alt_history": "L'historique public de Probalis : les listes enregistrées avant les matchs",
         "shot_alt_live": "Le match en direct dans Probalis : temps forts, statistiques et compositions",
 
@@ -57,6 +57,7 @@ SITE = {
         "carnet_saved": "Enregistré le",
         "carnet_locked": "Visible avec un compte gratuit",
         "carnet_more": "+ {n} autres paris et {c} coupons dans l'appli",
+        "carnet_more_parts": ("autre pari", "autres paris", "coupon", "coupons", " et ", " dans l'appli"),
         "carnet_cta": "Voir les paris du jour",
         "carnet_history": "Voir tout l'historique",
         "carnet_empty": "Pas de liste aujourd'hui : trop peu de matchs fiables. Les paris reviennent dès qu'il y a de quoi faire.",
@@ -69,11 +70,11 @@ SITE = {
         "tour_note_plain": "Vraies captures de l'appli : de vrais matchs et leurs vraies analyses.",
         "tour": [
             {"tab": "Onglet Matchs", "shot": "matches",
-             "h3": "Tes matchs, et une cloche pour chacun",
-             "p": "Les matchs d'aujourd'hui et des 8 jours qui viennent, rangés par championnat, avec la moyenne des cotes des "
-                  "bookmakers quand elle existe. Touche un match pour voir ses paris. Quand il approche, touche sa cloche : ton "
-                  "téléphone te prévient des buts, des penaltys, des buts annulés, des cartons rouges, et dès qu'un pari du "
-                  "match est validé. Mets un championnat en favori, et c'est pour tous ses matchs."},
+             "h3": "Ta journée en un coup d'œil",
+             "p": "En haut, notre forme des 7 derniers jours : un point par pari, gagné ou perdu, rien de caché. Puis le prochain "
+                  "match et son compte à rebours, les paris du jour en tickets, et tous les matchs d'aujourd'hui et des 8 jours "
+                  "qui viennent, rangés par championnat, avec la moyenne des cotes des bookmakers. Touche la cloche d'un match : "
+                  "ton téléphone te prévient des buts, des cartons rouges, et dès qu'un pari du match est validé."},
             {"tab": "Onglet Matchs · Analyse", "shot": "match",
              "h3": "Chaque match, décortiqué",
              "p": "En premier, au plus 3 paris par match, de types différents et à une cote d'au moins 1,30 (« Plus de 2,5 buts ? OUI, "
@@ -302,7 +303,7 @@ SITE = {
         "shot_alt_bets": "The Probalis Bets tab: today's safest bets, with their chance and fair odds",
         "shot_alt_match": "A match analysis in Probalis: the match picks, YES or NO, with their chance and estimated odds",
         "shot_alt_ticket": "The Probalis slip builder: the slip's chance and its weakest link",
-        "shot_alt_matches": "The Probalis Matches tab: today's matches by competition, their odds and a bell for each match",
+        "shot_alt_matches": "The Probalis Matches tab: our form over the last 7 days, the next match and today's bets",
         "shot_alt_history": "The Probalis public history: lists saved before kick-off",
         "shot_alt_live": "The match live in Probalis: key events, stats and line-ups",
 
@@ -324,6 +325,7 @@ SITE = {
         "carnet_saved": "Saved on",
         "carnet_locked": "Visible with a free account",
         "carnet_more": "+ {n} more bets and {c} accumulators in the app",
+        "carnet_more_parts": ("more bet", "more bets", "accumulator", "accumulators", " and ", " in the app"),
         "carnet_cta": "See today's bets",
         "carnet_history": "See the full history",
         "carnet_empty": "No list today: too few reliable matches. Bets come back as soon as there's something worth it.",
@@ -336,11 +338,11 @@ SITE = {
         "tour_note_plain": "Real screenshots of the app: real matches and their real analyses.",
         "tour": [
             {"tab": "Matches tab", "shot": "matches",
-             "h3": "Your matches, with a bell for each one",
-             "p": "Today's matches and the next 8 days, sorted by competition, with the bookmakers' average odds when they exist. "
-                  "Tap a match to see its picks. As it gets closer, tap its bell: your phone tells you about goals, penalties, "
-                  "disallowed goals, red cards, and as soon as one of the match picks is won. Add a competition to your "
-                  "favourites and you get it for all its matches."},
+             "h3": "Your day at a glance",
+             "p": "At the top, our form over the last 7 days: one dot per bet, won or lost, nothing hidden. Then the next match "
+                  "and its countdown, today's bets as tickets, and all of today's matches and the next 8 days, sorted by "
+                  "competition, with the bookmakers' average odds. Tap a match's bell: your phone tells you about goals, red "
+                  "cards, and as soon as one of its picks is won."},
             {"tab": "Matches tab · Analysis", "shot": "match",
              "h3": "Every match, broken down",
              "p": "First, up to 3 picks per match, of different kinds and at odds of at least 1.30 (“Over 2.5 goals? YES, 64%”), "

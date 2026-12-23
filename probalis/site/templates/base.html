@@ -21,8 +21,8 @@
 <meta name="twitter:card" content="summary_large_image">
 {% endblock %}
 {% block app_meta %}
-<meta name="theme-color" content="#F3F5F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#071426" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1113" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/probalis-icone.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -31,7 +31,7 @@
 {% if not no_lang %}<link rel="alternate" hreflang="{{ other_lang }}" href="/{{ other_lang }}/{{ path }}">{% endif %}
 <link rel="preconnect" href="https://r2.thesportsdb.com" crossorigin>
 <link rel="preload" href="/assets/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/sora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/anton-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v={{ version }}">
 {% block head %}{% endblock %}
 {# Avant l'affichage : thème, compte (Premium = pas de pub), connexion lente #}
@@ -41,8 +41,9 @@
 <div class="app" data-v="{{ version }}">
 {% block header %}
 <header class="top">
-  <a class="brand" href="{{ root }}index.html" aria-label="Probalis">{{ logo_mark(36) }}<span class="wordmark" aria-hidden="true">Proba<span>lis</span></span></a>
+  <a class="brand" href="{{ root }}index.html" aria-label="Probalis">{{ logo_mark(26, bare=true) }}<span class="wordmark" aria-hidden="true">Proba<span>lis</span></span></a>
   <div class="actions">
+    <span class="top-date js-only" data-today aria-hidden="true"></span>
     {% if not no_lang %}<a class="round lang" href="/{{ other_lang }}/{{ path }}" hreflang="{{ other_lang }}" data-lang="{{ other_lang }}" aria-label="{{ t.lang_version }}" title="{{ t.lang_version }}">{{ other_lang|upper }}</a>{% endif %}
     <button class="round theme" type="button" aria-label="{{ t.theme }}" title="{{ t.theme }}">{{ icon('moon') }}{{ icon('sun') }}</button>
     <a class="acct-chip" href="{{ root }}compte.html">{{ icon('user', 18, 2.2) }}<span class="ac-out">{{ t.signin_cta }}</span><span class="ac-in">{{ t.tab_account_short }}</span><span class="ac-prem">{{ icon('crown', 12, 2.6) }}Premium</span></a>

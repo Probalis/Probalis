@@ -657,6 +657,7 @@
     $$('[data-dshort]', scope).forEach(function (el) { el.textContent = shortDay(new Date(el.dataset.dshort)); });
     $$('[data-dmed]', scope).forEach(function (el) { el.textContent = cap(F.med.format(new Date(el.dataset.dmed))); });
     $$('[data-dt]', scope).forEach(function (el) { el.textContent = F.dt.format(new Date(el.dataset.dt)); });
+    $$('[data-today]', scope).forEach(function (el) { el.textContent = cap(F.med.format(new Date())); });
     // Matchs déjà joués (plus de 2 h après le coup d'envoi) : retirés des listes
     var now = Date.now();
     $$('[data-expire]', scope).forEach(function (el) {
@@ -760,11 +761,12 @@
       b.dataset.day = d;
       b.setAttribute('aria-label', cap(F.long.format(dt)));
       var s = doc.createElement('small');
-      s.textContent = d === today ? T.today : cap(F.wd.format(dt));
+      s.textContent = d === today ? T.today_long : cap(F.wd.format(dt));
       var n = doc.createElement('b');
       n.textContent = dt.getDate();
       b.appendChild(s);
       b.appendChild(n);
+      if (d === today) b.classList.add('today');
       daysEl.insertBefore(b, weekBtn);
       return b;
     });
@@ -1027,6 +1029,117 @@
     var on = daysEl.querySelector('.day.on');
     if (on && on.offsetLeft > daysEl.clientWidth - 60) daysEl.scrollLeft = on.offsetLeft - 20;
     Acct.on(render, function () { return list.isConnected; });
+  };
+
+  // ---------- Accueil : prochain match (compte à rebours en palettes) ----------
+  var initNext = function (scope) {
+    var box = scope.querySelector('#nextm');
+    var list = scope.querySelector('#list');
+    if (!box || !list) return;
+    var flaps = box.querySelector('.flaps');
+    var cur = null, timer = null, lastMin = -1;
+    var pick = function () {
+      var now = Date.now(), best = null, bt = 0;
+      $$('.mcard[data-ko]', list).forEach(function (c) {
+        var t = new Date(c.dataset.ko).getTime();
+        if (t > now && (!best || t < bt)) { best = c; bt = t; }
+      });
+      return best;
+    };
+    var fill = function (c) {
+      cur = c;
+      box.href = c.querySelector('a').getAttribute('href');
+      var lg = c.closest('.lg');
+      var lgName = lg && lg.querySelector('.see-all span');
+      box.querySelector('.nx-lg').textContent = lgName ? ' · ' + lgName.textContent.trim() : '';
+      var tm = box.querySelector('.nx-teams');
+      tm.textContent = '';
+      $$('.team', c).forEach(function (t) {  // une ligne par équipe : logo puis nom
+        var row = doc.createElement('span'), cr = t.querySelector('.crest'), nm = doc.createElement('span');
+        row.className = 'nx-t';
+        nm.className = 'nm';
+        nm.textContent = t.querySelector('.nm').textContent.trim();
+        if (cr) row.appendChild(cr.cloneNode(true));
+        row.appendChild(nm);
+        tm.appendChild(row);
+      });
+      initImages(tm);
+      flaps.textContent = '';
+      flaps.dataset.n = '';
+      lastMin = -1;
+      box.hidden = false;
+    };
+    var digits = function (str) {
+      var bs = $$('b', flaps);
+      if (flaps.dataset.n !== String(str.length)) {
+        flaps.textContent = '';
+        flaps.dataset.n = str.length;
+        str.split('').forEach(function (ch) {
+          var e = doc.createElement(ch === ':' ? 'em' : 'b');
+          e.textContent = ch;
+          flaps.appendChild(e);
+        });
+        return;
+      }
+      var j = 0;
+      str.replace(/:/g, '').split('').forEach(function (ch) {
+        var b = bs[j++];
+        if (b && b.textContent !== ch) {
+          b.textContent = ch;
+          b.classList.toggle('flip', false);
+          b.getBoundingClientRect();  // relance l'animation de la palette
+          b.classList.toggle('flip', true);
+        }
+      });
+    };
+    var tick = function () {
+      if (!doc.body.contains(box)) { clearInterval(timer); return; }
+      if (!cur || new Date(cur.dataset.ko).getTime() <= Date.now()) {
+        var c = pick();
+        if (!c) { box.hidden = true; clearInterval(timer); return; }
+        fill(c);
+      }
+      var ko = new Date(cur.dataset.ko);
+      var s = Math.max(0, Math.floor((ko.getTime() - Date.now()) / 1000));
+      var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+      if (h >= 24) {
+        if (flaps.dataset.n !== 'day') {
+          flaps.textContent = '';
+          flaps.dataset.n = 'day';
+          var w = doc.createElement('span');
+          w.className = 'nx-day';
+          w.textContent = shortDay(ko) + ' · ' + F.time.format(ko);
+          flaps.appendChild(w);
+        }
+      } else {
+        digits((h ? pad(h) + ':' : '') + pad(m) + ':' + pad(sec));
+      }
+      var mins = Math.floor(s / 60);
+      if (mins !== lastMin) {
+        lastMin = mins;
+        var txt = h >= 24 ? shortDay(ko) + ' ' + F.time.format(ko) : (h ? h + ' h ' : '') + m + ' min';
+        box.setAttribute('aria-label', fmt(T.next_in, { t: txt }) + ' : ' +
+          $$('.nx-teams .nm', box).map(function (n) { return n.textContent; }).join(' – '));
+      }
+    };
+    tick();
+    if (cur) timer = setInterval(tick, 1000);
+  };
+
+  // ---------- Accueil : tickets du jour (points du carrousel) ----------
+  var initTix = function (scope) {
+    var rail = scope.querySelector('#tix');
+    var pager = scope.querySelector('.tx-pager');
+    if (!rail || !pager) return;
+    var dots = $$('i', pager);
+    var cards = $$('.tix', rail);
+    var on = function () {
+      var x = rail.scrollLeft, best = 0, bd = Infinity;
+      cards.forEach(function (c, i) { var d = Math.abs(c.offsetLeft - cards[0].offsetLeft - x); if (d < bd) { bd = d; best = i; } });
+      if (x + rail.clientWidth >= rail.scrollWidth - 4) best = cards.length - 1;
+      dots.forEach(function (d, i) { d.classList.toggle('on', i === best); });
+    };
+    rail.addEventListener('scroll', function () { win.requestAnimationFrame(on); }, { passive: true });
   };
 
   // ---------- Page d'un match : « Suivre » sous chaque équipe (équipes suivies, enregistrées dans le compte) ----------
@@ -2745,7 +2858,7 @@
         var a = l.key === 'co' ? x.m[2] : x.m[4], b = l.key === 'co' ? x.m[3] : x.m[5];
         if (a != null && b != null) extra = ' · ' + fmt(T['bk_' + l.key], { n: a + b });
       }
-      var sc = x.m ? x.m[0] + ' – ' + x.m[1] : '';
+      var sc = x.m ? x.m[0] + '\u00a0–\u00a0' + x.m[1] : '';
       var when = x.shown === 'wait' ? whenTxt(l.ko) : x.shown === 'unknown' ? T.bk_leg_unknown : x.shown === 'live' ? whenTxt(l.ko) : sc + extra;
       var ic = x.shown === 'won' ? IC_WON : x.shown === 'lost' ? IC_X : x.shown === 'void' ? IC_VOID : IC_CLOCK;
       var cls = x.shown === 'won' || x.shown === 'lost' || x.shown === 'void' ? x.shown : 'wait';
@@ -3259,8 +3372,10 @@
       $$('button', seg).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.ha === key); });
       panels.forEach(function (p) { p.hidden = p.dataset.ha !== key; });
     };
+    // On ouvre le premier onglet qui a des matchs (« Hier » vide un lendemain sans match → « Avant-hier » ou « 7 jours »)
+    var full = panels.filter(function (p) { return !p.querySelector(':scope > p.empty'); })[0];
     var first = seg.querySelector('button');
-    show(first ? first.dataset.ha : 'w');
+    show(full ? full.dataset.ha : (first ? first.dataset.ha : 'w'));
     seg.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-ha]');
       if (b) show(b.dataset.ha);
@@ -3855,6 +3970,8 @@
     initImages(scope);
     initPrices(scope);
     initHome(scope);
+    initNext(scope);
+    initTix(scope);
     initFollow(scope);
     initBells(scope);
     initTabs(scope);

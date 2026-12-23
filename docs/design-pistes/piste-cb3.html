@@ -1,0 +1,255 @@
+<!doctype html>
+<!--
+THESIS: C + B, version 3 « sobre, nette et fun » : moins de cadres, plus d'air, les gros chiffres condensés de C
+  seulement pour les nombres, et trois moments amusants (les points de forme qui s'allument un par un, la jauge
+  qui se remplit, les palettes du compte à rebours). Refuse l'empilement de cartes et de bordures.
+OWN-WORLD: deux ambiances neuves. « Blanc net » (clair) : blanc pur, encre bleu nuit, vert du logo.
+  « Anthracite » (sombre, l'ambiance de la piste B) : gris presque noir neutre, blanc, vert du logo.
+STORY: la forme de la semaine en une ligne de points, le prochain match, les tickets les plus sûrs, la liste.
+FIRST VIEWPORT: forme, prochain match, sport et jour, tickets du jour.
+FORM: 3e fusion C + B demandée le 23/12/2026. Données réelles : paris Prudent du 13 au 20/12/2026, matchs, logos et
+  paris du calcul du 23/12/2026. Ajouter ?anthracite à l'adresse pour le mode sombre.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piste C + B · version 3</title>
+<script>if (location.search.includes("anthracite")) document.documentElement.classList.add("anthracite");</script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFFFF; --soft: #F4F6F8; --line: #E6E9EE; --ink: #0B1F3A; --ink-2: #66758A;
+    --green: #22C55E; --green-t: #15803D; --on-green: #052E16; --lost: #DC2626;
+    --ticket: #0B1F3A; --ticket-ink: #FFFFFF; --ticket-2: #9FB0C6; --ticket-line: rgba(255,255,255,.2); --ring: rgba(255,255,255,.14);
+    --flap: #0B1F3A; --flap-ink: #FFFFFF; --sel: #0B1F3A; --sel-ink: #FFFFFF;
+    --nav: #0B1F3A; --nav-ink: #9FB0C6; --nav-on: #FFFFFF; --shadow: rgba(11,31,58,.22); --logo-trk: #E5E7EB; --logo-stem: #1F2937;
+    --big: "Anton", Impact, sans-serif; --body: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  .anthracite {
+    --bg: #0F1113; --soft: #181B1F; --line: #262A30; --ink: #F3F4F6; --ink-2: #9AA3AE;
+    --green-t: #22C55E; --lost: #F87171;
+    --ticket: #F3F4F6; --ticket-ink: #0F1113; --ticket-2: #68707B; --ticket-line: #D3D6DB; --ring: rgba(15,17,19,.1);
+    --flap: #000000; --flap-ink: #F3F4F6; --sel: #F3F4F6; --sel-ink: #0F1113;
+    --nav: #1C1F24; --nav-ink: #8D96A1; --nav-on: #F3F4F6; --shadow: rgba(0,0,0,.55); --logo-trk: rgba(255,255,255,.18); --logo-stem: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #D9DDE3; color: var(--ink); font-family: var(--body); }
+  .anthracite body { background: #000; }
+  .phone { width: 390px; min-height: 1010px; position: relative; overflow: hidden; background: var(--bg); }
+  img.lg { width: 20px; height: 20px; object-fit: contain; flex: none; }
+  .anthracite img.lg { background: #F3F4F6; border-radius: 50%; padding: 2px; }
+
+  header { padding: 16px 18px 6px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { display: flex; gap: 8px; align-items: center; font: 800 20px var(--body); letter-spacing: -.5px; }
+  .logo b { color: var(--green-t); }
+  .logo .trk { stroke: var(--logo-trk); } .logo .stem { fill: var(--logo-stem); }
+  .hr { display: flex; align-items: center; gap: 14px; font: 600 13px var(--body); color: var(--ink-2); }
+  .bell { position: relative; width: 22px; height: 22px; }
+  .bell svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bell i { position: absolute; top: 0; right: 1px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--bg); }
+
+  .lab { font: 700 11px var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
+  .link { font: 700 13px var(--body); color: var(--green-t); }
+
+  /* Notre forme : une ligne de points, un par pari */
+  .forme { padding: 18px 18px 0; }
+  .f-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .f-mid { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 8px; }
+  .score { display: flex; align-items: flex-end; gap: 8px; }
+  .score b { font: 400 54px/0.9 var(--big); letter-spacing: .5px; }
+  .score span { font: 700 15px/1.2 var(--body); padding-bottom: 4px; }
+  .verdict { text-align: right; font: 600 12.5px/1.35 var(--body); color: var(--ink-2); padding-bottom: 4px; }
+  .verdict b { color: var(--ink); font-weight: 800; }
+  .dots { display: flex; align-items: center; margin-top: 14px; }
+  .dots .d { display: flex; gap: 3px; }
+  .dots .d + .d { margin-left: 9px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--green); transform: scale(0); animation: pop .3s cubic-bezier(.3,1.7,.5,1) forwards; }
+  .dots i.x { background: transparent; box-shadow: inset 0 0 0 2px var(--lost); }
+  @keyframes pop { to { transform: scale(1); } }
+  .f-cap { margin-top: 8px; font: 500 12px var(--body); color: var(--ink-2); }
+
+  /* Prochain match */
+  .next { margin: 18px 18px 0; padding: 10px 12px 10px 14px; border-radius: 16px; background: var(--soft); display: flex; justify-content: space-between; align-items: center; }
+  .next small { display: flex; align-items: center; gap: 6px; font: 700 10.5px var(--body); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
+  .next small i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .next p { display: flex; align-items: center; gap: 6px; font: 700 14px var(--body); margin-top: 5px; }
+  .flaps { display: flex; gap: 2px; align-items: center; }
+  .flaps b { font: 800 17px/1 var(--mono); color: var(--flap-ink); background: var(--flap); border-radius: 4px; padding: 6px 3px; min-width: 17px; text-align: center; position: relative; }
+  .flaps b::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,.14); }
+  .flaps em { font: 800 15px var(--mono); font-style: normal; color: var(--ink-2); padding: 0 1px; }
+
+  /* Sport et jour */
+  .seg { margin: 22px 18px 0; display: grid; grid-template-columns: 1fr 1fr; background: var(--soft); border-radius: 14px; padding: 4px; }
+  .seg div { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 10px; border-radius: 11px; font: 700 14px var(--body); color: var(--ink-2); }
+  .seg svg { width: 18px; height: 18px; }
+  .seg .on { background: var(--sel); color: var(--sel-ink); }
+  .seg em { font-style: normal; font-weight: 600; opacity: .65; }
+  .days { margin: 14px 18px 0; display: flex; gap: 22px; font: 700 13.5px var(--body); color: var(--ink-2); }
+  .days span { padding-bottom: 7px; position: relative; white-space: nowrap; }
+  .days .on { color: var(--ink); }
+  .days .on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: var(--green); }
+
+  /* Les plus sûrs du jour */
+  .h2 { margin: 26px 18px 0; display: flex; justify-content: space-between; align-items: center; }
+  .h2 h2 { font: 800 18px var(--body); letter-spacing: -.3px; }
+  .pager { display: flex; gap: 5px; }
+  .pager i { width: 6px; height: 6px; border-radius: 99px; background: var(--line); }
+  .pager i.on { width: 18px; background: var(--green); }
+  .rail { display: flex; gap: 12px; padding: 14px 18px 16px; overflow: hidden; }
+  .pass { flex: none; width: 292px; position: relative; background: var(--ticket); color: var(--ticket-ink); border-radius: 18px;
+    display: grid; grid-template-columns: 1fr 92px; box-shadow: 0 14px 28px var(--shadow); }
+  .pass.t1 { transform: rotate(-1.5deg); }
+  .pass::before, .pass::after { content: ""; position: absolute; right: 82px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); }
+  .pass::before { top: -9px; } .pass::after { bottom: -9px; }
+  .stub-l { padding: 14px 12px 14px 15px; border-right: 2px dashed var(--ticket-line); }
+  .meta { font: 700 11px var(--body); letter-spacing: .6px; color: var(--ticket-2); text-transform: uppercase; }
+  .teams { margin-top: 10px; display: grid; gap: 7px; }
+  .teams div { display: flex; align-items: center; gap: 8px; font: 600 13.5px/1.2 var(--body); }
+  .pick { margin-top: 12px; font: 800 16px var(--body); letter-spacing: -.2px; }
+  .stub { display: grid; justify-items: center; align-content: center; gap: 5px; padding: 10px 6px; }
+  .ring { width: 70px; height: 70px; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .arc { stroke-dasharray: 0 999; animation: fill 1.1s cubic-bezier(.2,.8,.2,1) .4s forwards; }
+  .t1 .arc { --to: 181; } .t2 .arc { --to: 170; }
+  @keyframes fill { to { stroke-dasharray: var(--to) 999; } }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 23px/1 var(--big); }
+  .stub small { font: 600 10.5px/1.3 var(--body); color: var(--ticket-2); text-align: center; }
+
+  /* Tous les matchs */
+  .list { margin: 12px 18px 0; border-radius: 18px; background: var(--soft); padding: 2px 14px; }
+  .row { display: grid; grid-template-columns: 54px minmax(0, 1fr) 70px; gap: 10px; align-items: center; padding: 12px 0; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .tt b { display: block; font: 800 14px var(--mono); }
+  .tt small { display: block; font: 700 9.5px var(--body); letter-spacing: .3px; white-space: nowrap; color: var(--ink-2); margin-top: 4px; }
+  .tt.live b, .tt.live small { color: var(--green-t); }
+  .mt div { display: flex; align-items: center; gap: 7px; font: 600 13px/1.25 var(--body); white-space: nowrap; min-width: 0; }
+  .mt div span { overflow: hidden; text-overflow: ellipsis; }
+  .mt div + div { margin-top: 6px; }
+  .pk { text-align: right; }
+  .pk b { display: block; font: 400 22px/1 var(--big); color: var(--green-t); letter-spacing: .3px; }
+  .pk span { display: block; font: 600 11px/1.25 var(--body); color: var(--ink-2); margin-top: 3px; }
+
+  nav { position: absolute; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(5,1fr); padding: 6px; border-radius: 22px;
+    background: var(--nav); box-shadow: 0 12px 30px var(--shadow); }
+  nav div { display: grid; justify-items: center; gap: 3px; font: 700 10.5px var(--body); color: var(--nav-ink); padding: 7px 0 6px; position: relative; }
+  nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  nav .on { color: var(--nav-on); }
+  nav .on::after { content: ""; position: absolute; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+    .dots i { transform: none; } .t1 .arc { stroke-dasharray: 181 999; } .t2 .arc { stroke-dasharray: 170 999; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 120 120" aria-hidden="true"><path class="trk" d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke-width="12" stroke-linecap="round"/><path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="83.6 200"/><rect class="stem" x="30.5" y="20" width="14" height="80" rx="7"/></svg><span>Proba<b>lis</b></span></div>
+    <div class="hr">Mer. 23 déc.<span class="bell" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i></i></span></div>
+  </header>
+
+  <section class="forme" aria-label="Notre forme sur 7 jours">
+    <div class="f-top"><span class="lab">Notre forme · 7 jours</span><span class="link">Bilan ›</span></div>
+    <div class="f-mid">
+      <div class="score"><b>18</b><span>gagnés<br>sur 24</span></div>
+      <div class="verdict"><b>75 % réussis</b><br>un peu sous nos 79 % annoncés</div>
+    </div>
+    <div class="dots" aria-hidden="true">
+      <span class="d"><i class="x"></i></span>
+      <span class="d"><i></i><i></i></span>
+      <span class="d"><i></i></span>
+      <span class="d"><i></i><i class="x"></i><i></i><i class="x"></i><i></i></span>
+      <span class="d"><i></i><i class="x"></i><i></i><i></i><i></i></span>
+      <span class="d"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="d"><i></i><i></i><i class="x"></i><i></i><i class="x"></i></span>
+    </div>
+    <div class="f-cap">Un point par pari « Prudent », du dim. 13 au dim. 20 déc.</div>
+  </section>
+
+  <div class="next">
+    <div><small><i></i>Prochain match · NBA</small>
+      <p><img class="lg" src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/wsh.png" alt="">Washington – Toronto<img class="lg" src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/tor.png" alt=""></p></div>
+    <div class="flaps" aria-label="dans 20 minutes"><b id="m1">2</b><b id="m2">0</b><em>:</em><b id="s1">0</b><b id="s2">0</b></div>
+  </div>
+
+  <div class="seg">
+    <div><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 9.5l5 3.6-1.9 5.9h-6.2L11 13.1z" fill="currentColor"/></svg>Foot <em>497</em></div>
+    <div class="on"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#F28C28"/><path d="M3 16h26M16 3v26M7 6.5c4 3 5.5 6 5.5 9.5S11 22.5 7 25.5M25 6.5c-4 3-5.5 6-5.5 9.5s1.5 6.5 5.5 9.5" fill="none" stroke="#1A1206" stroke-width="1.8"/></svg>Basket <em>102</em></div>
+  </div>
+  <div class="days"><span>Mar. 22</span><span class="on">Aujourd'hui</span><span>Jeu. 24</span><span>Ven. 25</span><span>Sam. 26</span></div>
+
+  <div class="h2"><h2>Les plus sûrs du jour</h2><div class="pager"><i class="on"></i><i></i><i></i></div></div>
+  <div class="rail">
+    <div class="pass t1">
+      <div class="stub-l">
+        <div class="meta">EuroCup · 21:00</div>
+        <div class="teams">
+          <div><img class="lg" src="https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCgOCpC/59bf7582-6c0b-4e14-bce6-1380aad90f34.png" alt="">La Laguna Tenerife</div>
+          <div><img class="lg" src="https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCgOCpC/6afb32b8-e6dc-4f79-b14a-2d99fdb34cde.png" alt="">Skyliners Frankfurt</div>
+        </div>
+        <div class="pick">La Laguna gagne</div>
+      </div>
+      <div class="stub">
+        <div class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--ring)" stroke-width="7"/><circle class="arc" cx="40" cy="40" r="34" fill="none" stroke="#22C55E" stroke-width="7" stroke-linecap="round"/></svg><b>85%</b></div>
+        <small>cote juste<br>1,17</small>
+      </div>
+    </div>
+    <div class="pass t2">
+      <div class="stub-l">
+        <div class="meta">EuroCup · 18:00</div>
+        <div class="teams">
+          <div><img class="lg" src="https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCgOCpC/0ab8fe2a-5972-48c5-bdff-f5159ca0abe7.png" alt="">Riga Zelli</div>
+          <div><img class="lg" src="https://media-cdn.cortextech.io/1dU3kpCqReRp93/1BSdBWIjCiezvp/6d6e8da8-550f-4d1f-8a06-4611227e0c31.png" alt="">Hapoel Midtown Jerusalem</div>
+        </div>
+        <div class="pick">Hapoel gagne</div>
+      </div>
+      <div class="stub">
+        <div class="ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="var(--ring)" stroke-width="7"/><circle class="arc" cx="40" cy="40" r="34" fill="none" stroke="#22C55E" stroke-width="7" stroke-linecap="round"/></svg><b>80%</b></div>
+        <small>cote juste<br>1,25</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="h2" style="margin-top:14px"><h2>Tous les matchs</h2><span class="link">Filtrer</span></div>
+  <div class="list">
+    <div class="row"><div class="tt live"><b>00:00</b><small>● DIRECT</small></div>
+      <div class="mt"><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/ncaa/500/25.png" alt=""><span>California Golden Bears</span></div><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/ncaa/500/111.png" alt=""><span>Northeastern Huskies</span></div></div>
+      <div class="pk"><b>74%</b><span>Moins de 161,5 pts</span></div></div>
+    <div class="row"><div class="tt"><b>01:00</b><small>NBA</small></div>
+      <div class="mt"><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/wsh.png" alt=""><span>Washington Wizards</span></div><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/tor.png" alt=""><span>Toronto Raptors</span></div></div>
+      <div class="pk"><b>72%</b><span>Moins de 231,5 pts</span></div></div>
+    <div class="row"><div class="tt"><b>02:00</b><small>NBA</small></div>
+      <div class="mt"><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/okc.png" alt=""><span>Oklahoma City Thunder</span></div><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/nba/500/scoreboard/det.png" alt=""><span>Detroit Pistons</span></div></div>
+      <div class="pk"><b>72%</b><span>Plus de 207,5 pts</span></div></div>
+    <div class="row"><div class="tt"><b>04:00</b><small>NCAA</small></div>
+      <div class="mt"><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/ncaa/500/331.png" alt=""><span>Eastern Washington Eagles</span></div><div><img class="lg" src="https://a.espncdn.com/i/teamlogos/ncaa/500/265.png" alt=""><span>Washington State Cougars</span></div></div>
+      <div class="pk"><b>73%</b><span>Moins de 159,5 pts</span></div></div>
+  </div>
+
+  <nav>
+    <div class="on"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Matchs</div>
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Paris</div>
+    <div><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/></svg>Ticket</div>
+    <div><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Historique</div>
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Compte</div>
+  </nav>
+</div>
+<script>
+  // Les points de forme s'allument un par un
+  document.querySelectorAll(".dots i").forEach((d, i) => d.style.animationDelay = (0.15 + i * 0.045) + "s");
+  // Compte à rebours de démonstration : il est 00:40, coup d'envoi à 01:00
+  (function () {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let left = 20 * 60;
+    const ids = ["m1", "m2", "s1", "s2"].map(id => document.getElementById(id));
+    setInterval(() => {
+      left = Math.max(0, left - 1);
+      const m = String(Math.floor(left / 60)).padStart(2, "0"), s = String(left % 60).padStart(2, "0");
+      [m[0], m[1], s[0], s[1]].forEach((c, i) => { if (ids[i].textContent !== c) ids[i].textContent = c; });
+    }, 1000);
+  })();
+</script>
+</body>
+</html>

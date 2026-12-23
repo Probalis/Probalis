@@ -1586,3 +1586,43 @@ _BELL_JS = {
 for _l in LANGS:
     UI[_l].update(_BELL[_l])
     _JS[_l].update(_BELL_JS[_l])
+
+
+# ---------- Nouveau design de l'accueil (23/12/2026) : forme, prochain match, tickets du jour ----------
+_HOME3 = {
+    "fr": {
+        "forme_title": "Notre forme · 7 jours", "forme_more": "Bilan", "forme_won": "gagnés", "forme_of": "sur {n}",
+        "forme_rate": "{r} réussis",
+        "forme_above": "au-dessus de nos {a} annoncés", "forme_near": "comme nos {a} annoncés",
+        "forme_below": "un peu sous nos {a} annoncés", "forme_far_below": "sous nos {a} annoncés",
+        "forme_cap": "Un point par pari « Prudent » du foot, du {a} au {b}.",
+        "forme_cap1": "Un point par pari « Prudent » du foot, le {a}.",
+        "forme_aria": "{won} paris gagnés sur {n}, {r} réussis",
+        "next_match": "Prochain match", "all_matches": "Tous les matchs",
+        "tix_title": "Les paris du jour", "tix_title_bk": "Les plus sûrs du jour",
+        "tix_lead": "Le n° 1 de chaque niveau, offert dès que tu as un compte.",
+        "tix_lead_bk": "Le pari le plus sûr des trois meilleurs matchs du jour.",
+        "bk_wins": "{team} gagne", "tix_pager": "Ticket {i} sur {n}",
+    },
+    "en": {
+        "forme_title": "Our form · 7 days", "forme_more": "Record", "forme_won": "won", "forme_of": "out of {n}",
+        "forme_rate": "{r} won",
+        "forme_above": "above our {a} forecast", "forme_near": "in line with our {a} forecast",
+        "forme_below": "a little under our {a} forecast", "forme_far_below": "under our {a} forecast",
+        "forme_cap": "One dot per “Safe” football bet, from {a} to {b}.",
+        "forme_cap1": "One dot per “Safe” football bet, on {a}.",
+        "forme_aria": "{won} bets won out of {n}, {r} won",
+        "next_match": "Next match", "all_matches": "All matches",
+        "tix_title": "Today's bets", "tix_title_bk": "Today's safest",
+        "tix_lead": "Number 1 of each level, free as soon as you have an account.",
+        "tix_lead_bk": "The safest bet of today's three best matches.",
+        "bk_wins": "{team} to win", "tix_pager": "Ticket {i} of {n}",
+    },
+}
+_HOME3_JS = {
+    "fr": {"next_in": "Prochain match dans {t}", "next_live": "En cours", "today_long": "Aujourd'hui"},
+    "en": {"next_in": "Next match in {t}", "next_live": "Live", "today_long": "Today"},
+}
+for _l in LANGS:
+    UI[_l].update(_HOME3[_l])
+    _JS[_l].update(_HOME3_JS[_l])
