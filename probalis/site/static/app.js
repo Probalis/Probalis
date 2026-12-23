@@ -3962,7 +3962,24 @@
     Coupon.on(draw, function () { return doc.body.contains(box); });
   };
 
+  // Sport choisi (23/12/2026) : les onglets Matchs, Paris et Historique ouvrent la page du dernier sport vu
+  // (attributs data-basket de la barre d'onglets, écrits depuis build.SPORTS). Les autres pages gardent ce choix.
+  var initSport = function () {
+    var m = /\bsport-([a-z]+)/.exec(doc.body.className);
+    var cur = m ? m[1] : null;
+    try {
+      if (cur) localStorage.setItem('pb-sport', cur);
+      else cur = localStorage.getItem('pb-sport');
+    } catch (e) {}
+    doc.querySelectorAll('.tabbar a[data-tab]').forEach(function (a) {
+      if (!a.dataset.foot) a.dataset.foot = a.getAttribute('href');
+      var alt = cur && cur !== 'foot' ? a.getAttribute('data-' + cur) : null;
+      a.setAttribute('href', alt ? a.dataset.foot.replace(/[^\/]*$/, alt) : a.dataset.foot);
+    });
+  };
+
   var init = function (scope) {
+    initSport();
     initHistAn(scope);
     initHistPer(scope);
     initTkMini(scope);
@@ -4082,7 +4099,8 @@
     };
     var setTab = function (path) {
       var name = path.split('/').pop() || 'index.html';
-      var tab = { 'index.html': 'matches', 'paris.html': 'bets', 'ticket.html': 'ticket', 'historique.html': 'historique', 'compte.html': 'compte' }[name];
+      var tab = { 'index.html': 'matches', 'basket.html': 'matches', 'paris.html': 'bets', 'paris-basket.html': 'bets', 'ticket.html': 'ticket',
+        'historique.html': 'historique', 'historique-basket.html': 'historique', 'compte.html': 'compte' }[name];
       if (!tab && /\/match\//.test(path)) tab = 'matches';
       if (!tab) return;
       $$('.tabbar a').forEach(function (a) {

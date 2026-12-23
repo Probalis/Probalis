@@ -138,7 +138,7 @@ def build_coupon(pool: list[dict], target: float, k: int, conf: dict | None = No
 
     def cost(legs):
         tot = sum(math.log(c["fair"]) for c in legs) - k * math.log(1 + BOOK_MARGIN)
-        fams = [FAMILY[c["key"]] for c in legs]
+        fams = [FAMILY.get(c["key"], c["key"]) for c in legs]  # .get : les paris du basket ont leurs propres clés
         dup = len(fams) - len(set(fams))
         return 6 * abs(tot - goal) + sum(leg_cost(c) for c in legs) + 0.04 * dup
 
@@ -178,6 +178,12 @@ def day_coupons(matches: list[dict], after: datetime | None = None) -> list[dict
         conf[m["id"]] = m.get("confidence")
         kos[m["id"]] = m["kickoff"]
         pool += [c for c in candidates(m) if 0.4 <= c["p"] <= 0.9]
+    return coupons_from(pool, conf, kos)
+
+
+def coupons_from(pool: list[dict], conf: dict, kos: dict) -> list[dict]:
+    """Coupons à cote ≈ 2, 3 et 5 tirés d'une réserve de paris (aussi celle du basket, basket/days.py).
+    conf : confiance par match, kos : coup d'envoi par match (ordre des sélections)."""
     out = []
     for target in COUPON_TARGETS:
         chosen = None

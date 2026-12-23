@@ -37,7 +37,7 @@
 {# Avant l'affichage : thème, compte (Premium = pas de pub), connexion lente #}
 <script>(function(d){d.classList.add('js');try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th;localStorage.setItem('lang','{{ lang }}');var a=JSON.parse(localStorage.getItem('pb-acct')||'null');if(a&&a.user){d.classList.add('signed');if(a.profile&&a.profile.premium_until&&new Date(a.profile.premium_until)>new Date())d.classList.add('premium')}}catch(e){}var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))d.classList.add('lite')})(document.documentElement)</script>
 </head>
-<body class="page-{{ page }}">
+<body class="page-{{ page }}{% if sport %} sport-{{ sport }}{% endif %}">
 <div class="app" data-v="{{ version }}">
 {% block header %}
 <header class="top">
@@ -65,7 +65,7 @@
 <nav class="tabbar" aria-label="{{ t.nav_label }}">
   <a class="tb-brand" href="{{ root }}index.html" aria-label="Probalis">{{ logo_mark(34) }}<span class="wordmark" aria-hidden="true">Proba<span>lis</span></span></a>
 {% for key, href, ic, label in [('matches', 'index.html', 'ball', t.tab_matches), ('bets', 'paris.html', 'trend', t.tab_bets), ('ticket', 'ticket.html', 'ticket', t.tab_ticket), ('historique', 'historique.html', 'history', t.tab_history), ('compte', 'compte.html', 'user', t.tab_account)] %}
-  <a href="{{ root }}{{ href }}" data-tab="{{ key }}" title="{{ label }}"{% if page == key %} aria-current="page"{% endif %}>{{ icon(ic, 24) }}<span class="tl">{{ label }}</span></a>
+  <a href="{{ root }}{{ href }}" data-tab="{{ key }}"{% for s in sports or [] %}{% if s.key != 'foot' and s.pages[key] %} data-{{ s.key }}="{{ s.pages[key] }}"{% endif %}{% endfor %} title="{{ label }}"{% if page == key %} aria-current="page"{% endif %}>{{ icon(ic, 24) }}<span class="tl">{{ label }}</span></a>
 {% endfor %}
   <a class="tb-prem" href="{{ root }}premium.html"><span class="tbp-ic">{{ icon('crown', 18, 2.2) }}</span><span class="tbp-off"><b>{{ t.tb_prem_title }}</b><small>{{ t.tb_prem_text }}</small></span><span class="tbp-on"><b>{{ t.tb_prem_on }}</b><small>{{ t.tb_prem_on_text }}</small></span></a>
   <a class="tb-site" href="{{ '/' if lang == 'fr' else '/welcome/' }}" title="{{ t.site_link }}">{{ icon('info', 20, 2.2) }}<span>{{ t.site_link }}</span></a>

@@ -1,4 +1,5 @@
-"""Basket dans l'appli : textes des paris, historique (paris figés, réglés), fiche d'un match et chiffres protégés."""
+"""Basket dans l'appli : textes des paris, historique (paris figés, réglés), fiche d'un match et chiffres protégés.
+Depuis le 23/12/2026, le basket a les mêmes pages que le foot : Paris (niveaux, coupons) et Historique (bilan, analyses)."""
 from datetime import datetime, timezone
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -38,7 +39,7 @@ def _env(lk):
 def _common(lang="fr"):
     return {"lang": lang, "t": i18n.UI[lang], "other_lang": "en", "version": "1", "generated": NOW,
             "generated_iso": NOW.isoformat(), "js": i18n.js_strings(lang), "cfg": {}, "site": {},
-            "site_url": "https://probalis.pages.dev", "credit": "", "free_markets": []}
+            "site_url": "https://probalis.pages.dev", "credit": "", "free_markets": [], "sports": build.SPORTS}
 
 
 def test_labels():
@@ -48,7 +49,7 @@ def test_labels():
     assert bs.selection_label("bk_1x2", "X", None, "fr", "A", "B") == "Égalité (prolongation)"
     assert bs.market_title("bk_tt2", 107.5, "fr", "A", "Portland") == "Points de Portland : 107,5"
     for lang in i18n.LANGS:  # textes ajoutés sans remplacer ceux du foot
-        assert i18n.UI[lang]["sport_basket"] and i18n.UI[lang]["bk_hist_title"]
+        assert i18n.UI[lang]["sport_basket"] and i18n.UI[lang]["bk_hist_lead"] and i18n.UI[lang]["bk_bets_lead"]
 
 
 def test_picks_are_sorted_and_near_72_percent():
@@ -84,8 +85,10 @@ def test_history_freezes_settles_and_hides_upcoming():
     assert "nba-1" in bh.public_copy(h, done)["matches"]
     old = {"version": 1, "matches": {"nba-1": dict(rec, score=None, at="2026-12-22T19:00:00+00:00")}}
     assert bh.merge(old, h)["matches"]["nba-1"]["score"] == [118, 104]  # la version réglée l'emporte
-    v = bs.history_view(h, done, "fr", {m["slug"]})
-    assert v["rows"][0]["score"] == "118–104" and v["rows"][0]["href"].endswith(".html")
+    an = bs.analyses_view(h, done, "fr", {m["slug"]})  # bloc « Analyses » de l'Historique du basket
+    mt = an["tabs"][0]["leagues"][0]["matches"][0]
+    assert mt["status"] == "done" and mt["slug"] == m["slug"] and mt["rows"][0]["best"]
+    assert mt["n"] == len([p for p in rec["picks"] if p.get("r")]) and an["tabs"][0]["sum"]["n"] == mt["n"]
 
 
 def test_match_page_numbers_are_locked():
@@ -97,7 +100,7 @@ def test_match_page_numbers_are_locked():
                                                        path=f"match/{v['slug']}.html")
     assert 'id="free-card"' in html and "Boston Celtics" in html and "Saison : 20 V – 8 D" in html
     assert v["top"]["pct"] not in html  # la chance du pari le plus sûr n'est pas dans la page publique
-    assert "DraftKings" in html and "1,26" in html  # vraies cotes des bookmakers : publiques
+    assert "1,26" in html and "DraftKings" not in html  # vraies cotes : publiques, sans nommer le bookmaker
     blocks = lk.by_match()[v["slug"]][f"fr/match/{v['slug']}"]
     assert any(v["top"]["pct"] in b for b in blocks.values())
     assert [g["key"] for g in v["groups"]] == ["bmain", "bhandicap", "bpoints", "bteam", "bhalf"]

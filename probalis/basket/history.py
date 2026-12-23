@@ -5,6 +5,7 @@ Gardé à trois endroits, comme celui du foot (probalis/site/history.py) :
 - /data/basket-history.json sur le site : seulement les matchs terminés (les paris à venir sont réservés au Premium) ;
 - /data/basket-history.bin : copie complète chiffrée avec la même clé que l'historique du foot (PROBALIS_HISTORY_KEY).
 Les paris d'un match sont figés au coup d'envoi : ceux de la dernière analyse avant le match.
+Depuis le 23/12/2026, il garde aussi les paris du jour par niveau et les coupons (« days », voir basket/days.py).
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from ..football.data import CACHE, USER_AGENT
 from ..site import history as fh
+from . import days as bdays
 from .data import Game
 from .markets import settle as settle_pick
 
@@ -29,7 +31,7 @@ KEEP_DAYS = 60
 
 
 def empty() -> dict:
-    return {"version": VERSION, "matches": {}}
+    return {"version": VERSION, "matches": {}, "days": {}}
 
 
 def _ko(rec: dict) -> datetime:
@@ -75,6 +77,7 @@ def merge(*versions: dict | None) -> dict:
             rank = (bool(rec.get("score") or rec.get("void")), rec.get("at") or "")
             if cur is None or rank > (bool(cur.get("score") or cur.get("void")), cur.get("at") or ""):
                 out["matches"][mid] = rec
+    out["days"] = bdays.merge(*versions)
     return out
 
 
@@ -149,7 +152,8 @@ def compact(hist: dict, now: datetime) -> None:
 
 
 def public_copy(hist: dict, now: datetime) -> dict:
-    return {"version": VERSION, "matches": {k: v for k, v in hist["matches"].items() if over(v, now)}}
+    return {"version": VERSION, "matches": {k: v for k, v in hist["matches"].items() if over(v, now)},
+            "days": bdays.public_days(hist)}
 
 
 def save(hist: dict, public: Path, now: datetime) -> None:

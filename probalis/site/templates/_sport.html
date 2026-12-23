@@ -1,0 +1,11 @@
+{# Choix du sport (foot, basket…) : même interrupteur sur les pages Matchs, Paris et Historique (23/12/2026).
+   Les sports et leurs pages viennent de build.SPORTS. À importer « with context ». #}
+{% macro sport_icon(key) %}{% if key == 'basket' %}<svg class="ic bb" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13" fill="#F28C28"/><path d="M3 16h26M16 3v26M7 6.5c4 3 5.5 6 5.5 9.5S11 22.5 7 25.5M25 6.5c-4 3-5.5 6-5.5 9.5s1.5 6.5 5.5 9.5" fill="none" stroke="#1A1206" stroke-width="1.8"/></svg>{% else %}{{ icon('ball', 18, 2) }}{% endif %}{% endmacro %}
+
+{% macro sport_nav(page, counts=none) %}
+<nav class="sport-sw" aria-label="{{ t.sport_label }}">
+{% for s in sports %}
+  <a href="{{ root }}{{ s.pages[page] }}"{% if (sport or 'foot') == s.key %} aria-current="page"{% endif %}>{{ sport_icon(s.key) }}<span>{{ t['sport_' ~ s.key] }}</span>{% if counts and counts[s.key] %}<small>{{ counts[s.key] }}</small>{% endif %}</a>
+{% endfor %}
+</nav>
+{% endmacro %}

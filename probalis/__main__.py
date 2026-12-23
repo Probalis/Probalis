@@ -3,6 +3,7 @@
   python -m probalis build      Récupère les données, calcule les analyses et génère le site dans public/
   python -m probalis serve      Aperçu local du site sur http://localhost:8000
   python -m probalis backtest   Test de fiabilité sur une saison passée (voir probalis/football/backtest.py)
+  python -m probalis video      Vidéo du jour pour TikTok / Reels (voir probalis/video/make.py)
 """
 from __future__ import annotations
 
@@ -69,6 +70,9 @@ def main() -> None:
         port = int(sys.argv[2]) if len(sys.argv) > 2 else 8000
         print(f"Aperçu : http://localhost:{port}")
         http.server.ThreadingHTTPServer(("127.0.0.1", port), handler).serve_forever()
+    elif cmd == "video":
+        from .video.make import main as video_main
+        video_main(sys.argv[2:])
     elif cmd == "backtest":
         from .football import backtest
         sys.argv = [sys.argv[0], *sys.argv[2:]]

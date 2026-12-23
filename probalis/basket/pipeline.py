@@ -8,6 +8,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+from ..core.names import clean_team
 from ..football.pipeline import slugify
 from . import data
 from .leagues import LEAGUES, League, season_of
@@ -32,7 +33,7 @@ def _form(games: list[data.Game], team: str, before: datetime) -> list[dict]:
             continue
         home = g.home == team
         us, them = (g.hs, g.as_) if home else (g.as_, g.hs)
-        out.append({"res": "W" if us > them else "L", "score": f"{us}-{them}", "vs": g.away if home else g.home,
+        out.append({"res": "W" if us > them else "L", "score": f"{us}-{them}", "vs": clean_team(g.away if home else g.home),
                     "home": home, "date": g.date.isoformat(), "ot": g.ot > 0})
         if len(out) == FORM_N:
             break
@@ -88,13 +89,14 @@ def league_matches(lg: League, now: datetime, verbose: bool = True) -> tuple[lis
         report["odds"] += bool(o)
         wh, lh = _record(games, g.home, season, g.dt)
         wa, la = _record(games, g.away, season, g.dt)
+        hn, an = clean_team(g.home), clean_team(g.away)  # jamais de nom de bookmaker affiché (sponsors de clubs)
         out.append({
             "id": f"{lg.code.lower()}-{g.id}", "sport": "basket", "engine": ENGINE,
-            "slug": f"basket-{g.date.isoformat()}-{slugify(g.home)}-{slugify(g.away)}",
+            "slug": f"basket-{g.date.isoformat()}-{slugify(hn)}-{slugify(an)}",
             "league": lg.code, "kickoff": g.kickoff, "round": g.phase, "neutral": g.neutral,
-            "home": {"name": g.home, "logo": g.home_logo, "record": [wh, lh], "power": round(r.power(g.home), 1) if r else None,
+            "home": {"name": hn, "logo": g.home_logo, "record": [wh, lh], "power": round(r.power(g.home), 1) if r else None,
                      "form": _form(games, g.home, g.dt)},
-            "away": {"name": g.away, "logo": g.away_logo, "record": [wa, la], "power": round(r.power(g.away), 1) if r else None,
+            "away": {"name": an, "logo": g.away_logo, "record": [wa, la], "power": round(r.power(g.away), 1) if r else None,
                      "form": _form(games, g.away, g.dt)},
             "source": e.source, "odds": o,
             "expect": {"home_pts": round(hp, 1), "away_pts": round(ap, 1), "margin": round(hp - ap, 1),

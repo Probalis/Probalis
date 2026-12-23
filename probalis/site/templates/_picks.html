@@ -21,7 +21,7 @@
   {% if e.match.slug and not e.res %}</a>{% else %}</span>{% endif %}
   {% if e.res or hist %}{{ res_badge(e.res, e.match.score, e.match.live) }}{% else %}
   <span class="pk-started">{{ icon('clock', 12, 2.6) }}{{ t.started }}</span>
-  {% call lk(m=e.match.slug, free=first, hide=true, on=not open) %}<button class="pk-add js-only" type="button" data-add='{{ e.add|tojson }}' aria-pressed="false" aria-label="{{ t.add_coupon }} : {{ e.label }}" title="{{ t.add_coupon }}">{{ icon('plus', 20, 2.6) }}{{ icon('check', 20, 2.6) }}</button>{% endcall %}
+  {% if e.add %}{% call lk(m=e.match.slug, free=first, hide=true, on=not open) %}<button class="pk-add js-only" type="button" data-add='{{ e.add|tojson }}' aria-pressed="false" aria-label="{{ t.add_coupon }} : {{ e.label }}" title="{{ t.add_coupon }}">{{ icon('plus', 20, 2.6) }}{{ icon('check', 20, 2.6) }}</button>{% endcall %}{% endif %}
   {% endif %}
 </div>
 {% endmacro %}
@@ -44,7 +44,7 @@
   </ol>{% endcall %}
   <div class="dc-foot">
     {% call lk(on=not cp.res) %}<span class="dc-odds"><small>{{ t.coupon_book }}</small><b>≈ {{ cp.book }}</b><small>{{ cp.fair }} · {{ cp.times }}</small></span>{% endcall %}
-    {% if not cp.res and not hist %}{% call lk(hide=true) %}<button class="btn ghost dc-load js-only" type="button" data-legs='{{ cp.add|tojson }}'>{{ icon('plus', 18, 2.4) }}{{ t.coupon_load }}</button>{% endcall %}{% endif %}
+    {% if not cp.res and not hist and cp.add %}{% call lk(hide=true) %}<button class="btn ghost dc-load js-only" type="button" data-legs='{{ cp.add|tojson }}'>{{ icon('plus', 18, 2.4) }}{{ t.coupon_load }}</button>{% endcall %}{% endif %}
   </div>
 </article>
 {% endmacro %}

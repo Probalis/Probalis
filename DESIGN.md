@@ -43,7 +43,7 @@ Le logo ne change jamais (« P » blanc ou gris foncé, jauge verte à 70 %, car
 - **Prochain match** : petit bloc gris ; « Prochain match · championnat » sur toute la largeur, puis les deux équipes
   l'une sous l'autre (logo + nom, deux lignes pour un nom long) et le compte à rebours en palettes à droite (cases bleu nuit en clair, #2C3138 en
   sombre). Sur tablette, sous « Notre forme » ; côte à côte dès 1 100 px.
-- **Interrupteur Foot / Basket** et **jours soulignés de vert** (pas de bulles).
+- **Interrupteur Foot / Basket** (en haut des pages Matchs, Paris et Historique, même macro `sport_nav` de `_sport.html`) et **jours soulignés de vert** (pas de bulles).
 - **Les plus sûrs du jour** : tickets d'embarquement (bloc fort, encoches, trait pointillé, jauge du logo pour la
   chance, cote juste), le premier légèrement penché. Chiffres protégés par le cadenas habituel (`lk`).
   En haut du ticket : « PRUDENT · 19:00 », puis le championnat sur sa propre ligne (jamais coupé en « SUPER L… »).

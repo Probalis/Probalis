@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_card.html" import crest, league_logo, odds3, bell, match_card, ad %}
+{% from "_sport.html" import sport_nav with context %}
 {% block content %}
 <div class="intro home-intro">
   <h1 class="h1">{{ t.matches_title }}</h1>
@@ -7,7 +8,7 @@
 <div class="home-top">
 {# Notre forme · 7 jours (23/12/2026) : un point par pari « Prudent » réglé, jamais un total figé depuis le début #}
 {% if forme %}<section class="forme" aria-labelledby="fm-title">
-  <div class="fm-top"><h2 class="lab" id="fm-title">{{ t.forme_title }}</h2><a class="fm-more" href="{{ root }}historique.html">{{ t.forme_more }}{{ icon('chev-right', 14, 2.6) }}</a></div>
+  <div class="fm-top"><h2 class="lab" id="fm-title">{{ t.forme_title }}</h2><a class="fm-more" href="{{ root }}{{ sp.historique }}">{{ t.forme_more }}{{ icon('chev-right', 14, 2.6) }}</a></div>
   <div class="fm-mid">
     <p class="fm-score"><b>{{ forme.won }}</b><span>{{ t.forme_won }}<br>{{ t.forme_of.format(n=forme.n) }}</span></p>
     <p class="fm-verdict"><b>{{ forme.rate }}</b><br>{{ forme.verdict }}</p>
@@ -23,14 +24,11 @@
 </a>
 </div>
 {# Foot ou basket (22/12/2026) : deux pages, même présentation #}
-<nav class="sport-sw" aria-label="{{ t.sport_label }}">
-  <a href="{{ root }}index.html"{% if sport != 'basket' %} aria-current="page"{% endif %}>{{ icon('ball', 18, 2) }}<span>{{ t.sport_foot }}</span>{% if n_foot %}<small>{{ n_foot }}</small>{% endif %}</a>
-  <a href="{{ root }}basket.html"{% if sport == 'basket' %} aria-current="page"{% endif %}><svg class="ic bb" width="18" height="18" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13" fill="#F28C28"/><path d="M3 16h26M16 3v26M7 6.5c4 3 5.5 6 5.5 9.5S11 22.5 7 25.5M25 6.5c-4 3-5.5 6-5.5 9.5s1.5 6.5 5.5 9.5" fill="none" stroke="#1A1206" stroke-width="1.8"/></svg><span>{{ t.sport_basket }}</span>{% if n_basket %}<small>{{ n_basket }}</small>{% endif %}</a>
-</nav>
+{{ sport_nav('matches', {'foot': n_foot, 'basket': n_basket}) }}
 {# Tickets du jour : n° 1 de chaque niveau (foot, offert à tout compte), les plus sûrs du basket. Chiffres sous cadenas. #}
 {% if tickets %}<section class="tix-sec" aria-labelledby="tx-title">
-  <div class="sec-h"><h2 id="tx-title">{{ t.tix_title_bk if sport == 'basket' else t.tix_title }}</h2>{% if tickets|length > 1 %}<span class="tx-pager js-only" aria-hidden="true">{% for x in tickets %}<i{% if loop.first %} class="on"{% endif %}></i>{% endfor %}</span>{% endif %}</div>
-  <p class="tx-lead">{{ t.tix_lead_bk if sport == 'basket' else t.tix_lead }}{% if sport != 'basket' %} <a class="tx-anon js-only" href="{{ root }}compte.html">{{ icon('lock', 12, 2.4) }}{{ t.signin_cta }}</a>{% endif %}</p>
+  <div class="sec-h"><h2 id="tx-title">{{ t.tix_title }}</h2>{% if tickets|length > 1 %}<span class="tx-pager js-only" aria-hidden="true">{% for x in tickets %}<i{% if loop.first %} class="on"{% endif %}></i>{% endfor %}</span>{% endif %}</div>
+  <p class="tx-lead">{{ t.tix_lead }} <a class="tx-anon js-only" href="{{ root }}compte.html">{{ icon('lock', 12, 2.4) }}{{ t.signin_cta }}</a></p>
   <div class="tix-rail" id="tix">
   {% for x in tickets %}
     <a class="tix{% if loop.first %} t1{% endif %}{% if x.res %} res-{{ x.res }}{% endif %}" href="{{ root }}match/{{ x.slug }}.html" aria-label="{{ t.tix_pager.format(i=loop.index, n=tickets|length) }} : {{ x.home }} – {{ x.away }}">
@@ -103,7 +101,7 @@
     <div class="sb-head"><h2 id="tkm-title">{{ icon('ticket', 18, 2.2) }}{{ t.side_tk_title }}</h2><a class="sb-more" href="{{ root }}ticket.html">{{ t.side_open }}{{ icon('chev-right', 14, 2.6) }}</a></div>
     <div class="tkm-body" aria-live="polite"></div>
   </section>
-  {% if yday %}<a class="sbox yd-mini" href="{{ root }}historique.html">
+  {% if yday %}<a class="sbox yd-mini" href="{{ root }}{{ sp.historique }}">
     <span class="yd-ic">{{ icon('history', 18, 2.2) }}</span>
     <span class="yd-t"><small>{{ t.side_yday }} · {{ yday.label }}</small><b>{{ yday.txt }}</b></span>
     {{ icon('chev-right', 18, 2.4) }}

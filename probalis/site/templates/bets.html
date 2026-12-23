@@ -1,14 +1,16 @@
 {% extends "base.html" %}
 {% from "_card.html" import ad, lock_pill %}
 {% from "_picks.html" import pick_card, coupon_card with context %}
+{% from "_sport.html" import sport_nav with context %}
 {% block content %}
 <div class="intro">
   <div class="kicker">{{ t.bets_kicker }}</div>
   <h1 class="h1">{{ t.bets_h1 }}</h1>
   <p class="lead">{{ t.bets_lead }}</p>
 </div>
+{{ sport_nav('bets') }}
 
-{% if yday %}<a class="yday" href="{{ root }}historique.html">
+{% if yday %}<a class="yday" href="{{ root }}{{ sp.historique }}">
   <span class="yd-ic">{{ icon('history', 18, 2.2) }}</span>
   <span class="yd-t"><small>{{ t.yesterday_title }} · {{ yday.label }}</small><b>{{ yday.txt }}</b></span>
   {{ icon('chev-right', 18, 2.4) }}
@@ -26,12 +28,12 @@
 {% endfor %}
 </div>
 {# Filtres par type de pari (mise à niveau 3) : chaque filtre a ses propres listes, enregistrées dans l'historique #}
-<div class="pfams scroll-x js-only" id="pfams" role="group" aria-label="{{ t.fam_label }}">
+{% if fams %}<div class="pfams scroll-x js-only" id="pfams" role="group" aria-label="{{ t.fam_label }}">
   <button class="chip" type="button" data-fam="all" aria-pressed="true">{{ t.fam_all }}</button>
 {% for f in fams %}
   <button class="chip" type="button" data-fam="{{ f }}" aria-pressed="false">{{ t['fam_' ~ f] }}</button>
 {% endfor %}
-</div>
+</div>{% endif %}
 
 <p class="list-lock js-only lock-anon">{{ icon('lock', 16, 2.4) }}<span>{{ t.lock_anon }}</span><a href="{{ root }}compte.html">{{ t.signin_cta }}</a></p>
 <p class="list-lock js-only lock-signed">{{ icon('lock', 16, 2.4) }}<span>{{ t.lock_signed }}</span><a href="{{ root }}premium.html">{{ t.lock_cta }}</a></p>
@@ -88,13 +90,13 @@
 <p class="empty">{{ t.no_picks }}</p>
 {% endif %}
 
-<section class="rel" aria-labelledby="rel-title">
+{% if rel %}<section class="rel" aria-labelledby="rel-title">
   <div class="rel-head"><span class="badge">{{ icon('shield', 18, 2.2) }}</span><h2 id="rel-title">{{ t.reliability }}</h2></div>
   <div class="stats">
     {% if rel.n %}<div><b>{{ rel.n }}</b><small>{{ t.rel_tested.format(season=rel.season) }}</small></div>{% endif %}
     {% if rel.best %}<div><b>{{ rel.best }}</b><small>{{ t.rel_best.format(a=rel.best_ann) }}</small></div>{% endif %}
   </div>
   <p>{{ t.rel_short }}</p>
-  <a class="rel-link" href="{{ root }}historique.html">{{ t.see_history }}{{ icon('chev-right', 16, 2.4) }}</a>
-</section>
+  <a class="rel-link" href="{{ root }}{{ sp.historique }}">{{ t.see_history }}{{ icon('chev-right', 16, 2.4) }}</a>
+</section>{% endif %}
 {% endblock %}

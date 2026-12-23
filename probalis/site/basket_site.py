@@ -1,22 +1,29 @@
 """Pages du basket : liste des matchs (basket.html), fiche de chaque match (match/basket-….html), fiches des matchs
-terminés et bilan dans l'Historique. Les chiffres sont protégés comme ceux du foot (lock.py) : un compte gratuit les
-voit pour le match de son analyse gratuite du jour, le Premium pour tous.
+terminés, paris du jour par niveau (paris-basket.html) et Historique (historique-basket.html). Depuis le 23/12/2026,
+le basket a tout ce qu'a le foot : les trois niveaux, les coupons, « Notre forme », le bilan par période et les
+analyses des derniers jours, avec les mêmes modèles de pages et les mêmes vues (build._day_view…).
+Les chiffres sont protégés comme ceux du foot (lock.py) : un compte gratuit voit le n° 1 de chaque niveau et le
+match de son analyse gratuite du jour, le Premium tout.
 
-Données : probalis/basket/pipeline.py (matchs à venir) et probalis/basket/history.py (paris figés, résultats).
+Données : probalis/basket/pipeline.py (matchs à venir), probalis/basket/history.py (paris figés, résultats) et
+probalis/basket/days.py (paris du jour par niveau, coupons).
 """
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime, timedelta, timezone
+import json
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 
 from . import i18n
-from .picks import day_key
+from .picks import book_odds, day_key
 from .lock import Locker
 from ..basket.history import over as rec_over
 from ..basket.leagues import BY_CODE, LEAGUES
+from ..core.names import clean_team
 
 PAST_DAYS = 30            # fiches des matchs terminés gardées 30 jours (liens partagés)
-HIST_DAYS = 7             # bilan de la page Historique : les 7 derniers jours
+FIABILITE = Path(__file__).resolve().parents[1] / "basket" / "fiabilite.json"   # test du moteur (basket/backtest.py)
 GROUPS = (("main", ("bk_ml", "bk_1x2")), ("handicap", ("bk_hc",)), ("points", ("bk_ou", "bk_oe")),
           ("team", ("bk_tt1", "bk_tt2")), ("half", ("bk_1x2_1h", "bk_ou_1h")))
 
@@ -43,10 +50,20 @@ TEXT = {
         "bk_q_ou_1h": "Points en 1re mi-temps", "bk_q_1x2_1h": "Qui mène à la mi-temps ?",
         "bk_final": "Terminé", "bk_past_lead": "Ce match est terminé. Voici les paris que donnait notre analyse avant le match.",
         "bk_res_won": "Gagné", "bk_res_lost": "Perdu", "bk_void": "Match annulé ou reporté : paris remboursés.",
-        "bk_hist_title": "Basket : le pari le plus sûr de chaque match",
-        "bk_hist_lead": "Pour chaque match de basket analysé, le pari le plus sûr annoncé avant le match, et ce qui est arrivé.",
-        "bk_hist_rate": "{won} réussis sur {n}", "bk_hist_days": "{d} derniers jours", "bk_hist_all": "Depuis le début",
-        "bk_hist_none": "Pas encore de match de basket terminé.", "bk_hist_see": "Voir le match",
+        # Paris du jour, Historique et analyses du basket (23/12/2026)
+        "bk_bets_lead": "Pour chaque niveau de risque, nos 5 paris de basket les plus probables du jour : vainqueur, handicap, total de points. Ils sont enregistrés avant les matchs : les résultats arrivent dans l'Historique.",
+        "bk_pct_note": "Au basket, tous les paris comptent les prolongations, sauf ceux de la 1re mi-temps.",
+        "bk_hist_lead": "Chaque jour, les paris du jour et les coupons du basket sont enregistrés avant les matchs, puis réglés automatiquement avec le score final, prolongations comprises. Rien n'est effacé.",
+        "bk_ha_lead": "Chaque match de basket analysé, son score final et ses paris : justes ou faux.",
+        "bk_ha_day": "{won} paris justes sur {n} ({rate}) pour {ann} annoncés",
+        "bk_ha_best": "Pari « le plus sûr » : {won} sur {n} ({rate})",
+        "bk_ha_note": "Chaque pari est enregistré avant le match, puis jugé avec le score final, prolongations comprises (1re mi-temps : avec le score à la pause).",
+        "bk_forme_cap": "Un point par pari « Prudent » du basket, du {a} au {b}.",
+        "bk_forme_cap1": "Un point par pari « Prudent » du basket, le {a}.",
+        "bk_rel_tested": "matchs testés sur les saisons {season}, que le moteur n'avait jamais vues",
+        "bk_rel_best": "des paris annoncés entre 60 et 90 % justes sur ce test ({a} annoncés)",
+        "bk_m_ml": "Vainqueur", "bk_m_hc": "Handicap", "bk_m_ou": "Total de points", "bk_m_ou_1h": "1re mi-temps",
+        "bk_book_us": "un bookmaker américain", "bk_and": "et",
     },
     "en": {
         "sport_label": "Choose the sport", "sport_foot": "Football", "sport_basket": "Basketball",
@@ -70,10 +87,20 @@ TEXT = {
         "bk_q_ou_1h": "1st-half points", "bk_q_1x2_1h": "Who leads at half-time?",
         "bk_final": "Final", "bk_past_lead": "This game is over. Here are the picks our analysis gave before the game.",
         "bk_res_won": "Won", "bk_res_lost": "Lost", "bk_void": "Game cancelled or postponed: picks refunded.",
-        "bk_hist_title": "Basketball: the most reliable pick of each game",
-        "bk_hist_lead": "For each basketball game analysed, the most reliable pick announced before the game, and what happened.",
-        "bk_hist_rate": "{won} won out of {n}", "bk_hist_days": "last {d} days", "bk_hist_all": "Since the start",
-        "bk_hist_none": "No basketball game finished yet.", "bk_hist_see": "See the game",
+        # Daily bets, History and analyses for basketball (23/12/2026)
+        "bk_bets_lead": "For each risk level, our 5 most likely basketball bets of the day: winner, handicap, total points. They're recorded before tip-off: results show up in History.",
+        "bk_pct_note": "In basketball, every bet includes overtime, except 1st-half bets.",
+        "bk_hist_lead": "Every day, the basketball bets of the day and accumulators are recorded before tip-off, then settled automatically with the final score, overtime included. Nothing is deleted.",
+        "bk_ha_lead": "Every basketball game we analysed, its final score and its picks: right or wrong.",
+        "bk_ha_day": "{won} correct picks out of {n} ({rate}) for {ann} announced",
+        "bk_ha_best": "“Most reliable” pick: {won} out of {n} ({rate})",
+        "bk_ha_note": "Every pick is recorded before tip-off, then judged with the final score, overtime included (1st half: with the half-time score).",
+        "bk_forme_cap": "One dot per “Safe” basketball bet, from {a} to {b}.",
+        "bk_forme_cap1": "One dot per “Safe” basketball bet, on {a}.",
+        "bk_rel_tested": "games tested on the {season} seasons, which the engine had never seen",
+        "bk_rel_best": "of picks announced between 60 and 90% right in that test ({a} announced)",
+        "bk_m_ml": "Winner", "bk_m_hc": "Handicap", "bk_m_ou": "Total points", "bk_m_ou_1h": "1st half",
+        "bk_book_us": "a US bookmaker", "bk_and": "and",
     },
 }
 for _lang, _txt in TEXT.items():  # textes ajoutés à ceux de l'appli (aucune clé du foot n'est remplacée)
@@ -190,11 +217,11 @@ def _form_view(team: dict, lang: str, year: int) -> dict:
         where = t["bk_home"] if r["home"] else t["bk_away"]
         date_txt = B._date_short(r["date"], lang, year)
         score = r["score"].replace("-", "–") + (f" {t['bk_ot_short']}" if r.get("ot") else "")
-        rows.append({"r": res, "l": t["form_r_" + res], "rl": t["form_rl_" + res], "o": r["vs"],
+        rows.append({"r": res, "l": t["form_r_" + res], "rl": t["form_rl_" + res], "o": clean_team(r["vs"]),
                      "sub": f"{where} · {date_txt}", "score": score,
-                     "tip": f"{t['form_rl_' + res]} {score} · {r['vs']} · {date_txt}"})
+                     "tip": f"{t['form_rl_' + res]} {score} · {clean_team(r['vs'])} · {date_txt}"})
     w, l_ = team.get("record") or (0, 0)
-    return {"name": team["name"], "crest": _crest(team["name"], team.get("logo")), "rows": rows,
+    return {"name": clean_team(team["name"]), "crest": _crest(team["name"], team.get("logo")), "rows": rows,
             "chips": list(reversed(rows)), "aria": ", ".join(r["rl"] for r in reversed(rows)),
             "record": t["bk_record"].format(w=w, l=l_), "see": t["form_see"].format(n=len(rows))}
 
@@ -222,6 +249,8 @@ def _book_view(o: dict | None, m: dict, lang: str) -> dict | None:
     book = o.get("book") or ""
     if book.endswith(" bookmakers"):
         book = t["bk_books"].format(n=book.split()[0]) + " bookmakers"
+    else:  # cotes d'un seul bookmaker (ESPN) : on ne le nomme jamais sur le site
+        book = t["bk_book_us"]
     return {"rows": rows, "lead": t["bk_book_lead"].format(b=book)}
 
 
@@ -230,6 +259,8 @@ def _book_view(o: dict | None, m: dict, lang: str) -> dict | None:
 def match_view(m: dict, lang: str) -> dict:
     t = i18n.UI[lang]
     lg = BY_CODE[m["league"]]
+    m = {**m, "home": {**m["home"], "name": clean_team(m["home"]["name"])},
+         "away": {**m["away"], "name": clean_team(m["away"]["name"])}}
     home, away = m["home"]["name"], m["away"]["name"]
     ko = datetime.fromisoformat(m["kickoff"].replace("Z", "+00:00"))
     ml = next(x for x in m["markets"] if x["key"] == "bk_ml")["sel"]
@@ -273,13 +304,13 @@ def past_view(rec: dict, lang: str) -> dict:
     """Fiche d'un match terminé : le score et les paris annoncés avant le match, gagnés ou perdus (tout est public)."""
     lg = BY_CODE[rec["league"]]
     ko = datetime.fromisoformat(rec["kickoff"].replace("Z", "+00:00"))
-    m = {"home": {"name": rec["home"]}, "away": {"name": rec["away"]}}
+    m = {"home": {"name": clean_team(rec["home"])}, "away": {"name": clean_team(rec["away"])}}
     picks = [_pick_view(pk, m, lang) for pk in rec.get("picks") or []]
     lv = league_view(lg, lang, 0)
     return {"slug": rec["slug"], "id": rec["id"], "league": rec["league"], "kickoff": rec["kickoff"], "past": True,
             "home": m["home"], "away": m["away"], "league_name": lv["name"], "league_logo": lv["logo"],
             "league_on_dark": lv["on_dark"], "league_initials": lv["initials"],
-            "home_crest": _crest(rec["home"], rec.get("hl")), "away_crest": _crest(rec["away"], rec.get("al")),
+            "home_crest": _crest(m["home"]["name"], rec.get("hl")), "away_crest": _crest(m["away"]["name"], rec.get("al")),
             "day_med": i18n.day_med(ko, lang), "score": rec.get("score"), "void": rec.get("void"),
             "top": picks[0] if picks else None, "rows": picks[1:],
             "exp_home": i18n.dec(rec["exp"][0], lang, 0), "exp_away": i18n.dec(rec["exp"][1], lang, 0),
@@ -287,72 +318,185 @@ def past_view(rec: dict, lang: str) -> dict:
             "exp_share": round(100 * rec["exp"][0] / max(sum(rec["exp"]), 1), 1)}
 
 
-def history_view(bhist: dict | None, now: datetime, lang: str, pages: set[str]) -> dict | None:
-    """Bilan de la page Historique : le pari le plus sûr de chaque match terminé (7 derniers jours, et depuis le début)."""
-    t = i18n.UI[lang]
-    done = [r for r in ((bhist or {}).get("matches") or {}).values() if r.get("score") and r.get("picks")]
-    if not done:
-        return {"rows": [], "stats": []}
-    done.sort(key=lambda r: r["kickoff"], reverse=True)
+# --- Paris du jour, Historique, analyses (23/12/2026) : mêmes vues que le foot ----------------------------------
 
-    def stat(rs, label):
-        res = [r["picks"][0].get("r") for r in rs if r["picks"][0].get("r")]
-        won = sum(1 for x in res if x == "won")
-        n = len(res)
-        return {"label": label, "n": n, "won": won, "rate": i18n.pct(won / n, lang) if n else "—",
-                "said": i18n.pct(sum(r["picks"][0]["p"] for r in rs if r["picks"][0].get("r")) / n, lang) if n else "—",
-                "txt": t["bk_hist_rate"].format(won=won, n=n)}
-    since = (now - timedelta(days=HIST_DAYS)).isoformat()
-    recent = [r for r in done if r["kickoff"] >= since]
+def _utc(iso: str) -> datetime:
+    return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _league_name(code: str, lang: str) -> str:
+    lg = BY_CODE.get(code)
+    return (lg.name_fr if lang == "fr" else lg.name_en) if lg else code
+
+
+def mini_match(mt: dict, lang: str, pages: set) -> dict:
+    """Un match dans une liste de paris : même forme que build._mini_match (foot)."""
+    ko = _utc(mt["kickoff"])
+    home, away = clean_team(mt["home"]["name"]), clean_team(mt["away"]["name"])
+    return {"slug": mt["slug"] if mt["slug"] in pages else None, "kickoff": ko.strftime("%Y-%m-%dT%H:%M:%S+00:00"),
+            "home": home, "away": away, "home_crest": _crest(home, mt["home"].get("logo")),
+            "away_crest": _crest(away, mt["away"].get("logo")), "day_short": i18n.day_short(ko, lang),
+            "score": mt.get("score"), "void": mt.get("void"), "live": False,
+            "league_name": _league_name(mt["league"], lang)}
+
+
+def _market_name(key: str, lang: str, home: str, away: str) -> str:
+    t = i18n.UI[lang]
+    if key in ("bk_tt1", "bk_tt2"):
+        return t["bk_q_tt"].format(team=home if key == "bk_tt1" else away)
+    return t.get("bk_m_" + key[3:], market_title(key, None, lang, home, away))
+
+
+def pick_view(c: dict, mt: dict, lang: str, pages: set, why: dict | None = None) -> dict:
+    """Carte d'un pari du jour du basket : même forme que build._pick_view (pas encore d'ajout au coupon :
+    le carnet « Mes paris » ne sait régler que les paris du foot)."""
+    from . import build as B  # noqa: PLC0415
+    mm = mini_match(mt, lang, pages)
+    p = c["p"]
+    shown = min(p, 0.99)
+    pk = {"k": c["key"], "s": c["sel"], "l": c["line"]}
+    return {"id": c["id"], "label": _tix_label(pk, lang, mm["home"], mm["away"]),
+            "market": _market_name(c["key"], lang, mm["home"], mm["away"]), "p": p, "pct": i18n.pct(shown, lang),
+            "dash": f"{B.RING * shown:.1f} {B.RING:.1f}", "fair": i18n.odds(c["fair"], lang),
+            "book": i18n.odds(book_odds(c["fair"]), lang), "times": B._times(p, lang), "res": c.get("res"),
+            "match": mm, "why": None, "add": None}
+
+
+def _an_match(rec: dict, lang: str, pages: set) -> dict:
+    """Un match terminé du bloc « Analyses » : son score, ses paris (le premier est le plus sûr), justes ou faux."""
+    mt = {"slug": rec["slug"], "league": rec["league"], "kickoff": rec["kickoff"],
+          "home": {"name": rec["home"], "logo": rec.get("hl")}, "away": {"name": rec["away"], "logo": rec.get("al")},
+          "score": rec.get("score"), "void": rec.get("void")}
+    mm = mini_match(mt, lang, pages)
+    status = "void" if rec.get("void") else ("done" if rec.get("score") else "wait")
     rows = []
-    for r in recent[:40]:
-        lg = BY_CODE.get(r["league"])
-        m = {"home": {"name": r["home"]}, "away": {"name": r["away"]}}
-        ko = datetime.fromisoformat(r["kickoff"].replace("Z", "+00:00"))
-        rows.append({"home": r["home"], "away": r["away"], "score": f"{r['score'][0]}–{r['score'][1]}",
-                     "league": (lg.name_fr if lang == "fr" else lg.name_en) if lg else r["league"],
-                     "day": i18n.day_med(ko, lang), "pick": _pick_view(r["picks"][0], m, lang),
-                     "href": f"match/{r['slug']}.html" if r["slug"] in pages else None})
-    return {"rows": rows, "stats": [stat(recent, t["bk_hist_days"].format(d=HIST_DAYS)), stat(done, t["bk_hist_all"])]}
+    for i, pk in enumerate(rec.get("picks") or []):
+        r = pk.get("r")
+        if status == "void" or (status == "done" and r is None):
+            r = "void"   # match annulé, ou pari qui ne se règle pas (score de la mi-temps inconnu) : remboursé
+        rows.append({"q": _question(pk, lang, mm["home"], mm["away"]),
+                     "ans": selection_label(pk["k"], pk["s"], pk.get("l"), lang, mm["home"], mm["away"]),
+                     "cls": "yes bk-a", "pct": i18n.pct(pk["p"], lang), "p": pk["p"], "res": r, "best": i == 0,
+                     "k": pk["k"]})
+    done = [r for r in rows if r["res"] in ("won", "lost")]
+    return {**mm, "id": rec["id"], "league": rec["league"], "rows": rows, "best": rows[0] if rows else None,
+            "status": status, "ok": sum(1 for r in done if r["res"] == "won"), "n": len(done)}
+
+
+def _an_stats(items: list[dict]) -> dict:
+    n = won = bn = bw = 0
+    ann = 0.0
+    for it in items:
+        for r in it["rows"]:
+            if r["res"] not in ("won", "lost"):
+                continue
+            n += 1
+            won += r["res"] == "won"
+            ann += r["p"]
+            if r["best"]:
+                bn += 1
+                bw += r["res"] == "won"
+    return {"n": n, "won": won, "ann": ann / n if n else None, "bn": bn, "bw": bw}
+
+
+def _an_sum_txt(s: dict, lang: str) -> dict:
+    t = i18n.UI[lang]
+    rate = s["won"] / s["n"] if s["n"] else None
+    return {"n": s["n"], "won": s["won"], "rate": rate, "rate_txt": i18n.pct(rate, lang) if rate is not None else "—",
+            "txt": t["bk_ha_day"].format(won=i18n.num(s["won"], lang, 0), n=i18n.num(s["n"], lang, 0),
+                                         rate=i18n.pct(rate, lang), ann=i18n.pct(s["ann"], lang)) if s["n"] else None,
+            "best": t["bk_ha_best"].format(won=s["bw"], n=s["bn"], rate=i18n.pct(s["bw"] / s["bn"], lang))
+            if s["bn"] else None}
+
+
+def analyses_view(bhist: dict | None, now: datetime, lang: str, pages: set) -> dict:
+    """Bloc « Analyses des derniers jours » du basket : même forme que build._analyses_view (foot)."""
+    t = i18n.UI[lang]
+    recs = [r for r in ((bhist or {}).get("matches") or {}).values() if r.get("picks")]
+    by_day: dict[str, list[dict]] = {}
+    for r in recs:
+        by_day.setdefault(day_key(_utc(r["kickoff"])), []).append(r)
+    order = {lg.code: i for i, lg in enumerate(LEAGUES)}
+    td = date.fromisoformat(day_key(now))
+    tabs = []
+    for off, label in ((0, t["tk_today"]), (1, t["ha_yesterday"]), (2, t["ha_before"])):
+        d = td - timedelta(days=off)
+        shown = [r for r in by_day.get(d.isoformat(), []) if rec_over(r, now)]
+        if off == 0 and not shown:
+            continue
+        items = sorted((_an_match(r, lang, pages) for r in shown),
+                       key=lambda x: (order.get(x["league"], 99), x["kickoff"]))
+        leagues = []
+        for it in items:
+            if not leagues or leagues[-1]["code"] != it["league"]:
+                leagues.append({"code": it["league"], "name": it["league_name"], "matches": []})
+            leagues[-1]["matches"].append(it)
+        tabs.append({"key": f"d{off}", "label": label, "date": i18n.day_med(d, lang), "leagues": leagues,
+                     "n_matches": len(items), "sum": _an_sum_txt(_an_stats(items), lang), "old": False})
+    week, tot = [], {"n": 0, "won": 0, "ann": 0.0, "bn": 0, "bw": 0}
+    for off in range(1, 8):
+        d = td - timedelta(days=off)
+        rs = [r for r in by_day.get(d.isoformat(), []) if rec_over(r, now)]
+        if not rs:
+            continue
+        st = _an_stats([_an_match(r, lang, pages) for r in rs])
+        for k in ("n", "won", "bn", "bw"):
+            tot[k] += st[k]
+        tot["ann"] += (st["ann"] or 0) * st["n"]
+        week.append({"label": i18n.day_med(d, lang), "old": False, **_an_sum_txt(st, lang)})
+    tot["ann"] = tot["ann"] / tot["n"] if tot["n"] else None
+    return {"tabs": tabs, "week": week, "week_sum": _an_sum_txt(tot, lang)}
+
+
+def reliability(lang: str) -> dict | None:
+    """Carte « fiabilité » de l'onglet Paris du basket : le test du moteur sur des matchs jamais vus
+    (basket/fiabilite.json), pour les paris annoncés entre 60 et 90 %."""
+    try:
+        rep = json.loads(FIABILITE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    games = sum(int(v.get("games") or 0) for v in rep.values())
+    n = said = real = 0.0
+    seasons: set[str] = set()
+    for v in rep.values():
+        seasons |= set(v.get("test") or [])
+        for b in (v.get("all_markets") or {}).get("bins") or []:
+            if 0.6 <= b["from"] < 0.9:
+                n += b["n"]
+                said += b["n"] * b["said"]
+                real += b["n"] * b["real"]
+    if not games or not n:
+        return None
+    t = i18n.UI[lang]
+    ss = sorted(f"{x[:4]}/{x[-2:]}" if "/" in x else x for x in seasons)
+    season = ss[0] if len(ss) == 1 else f"{', '.join(ss[:-1])} {t['bk_and']} {ss[-1]}"
+    return {"n": i18n.count(games, lang), "season": season, "best": i18n.pct(real / n, lang),
+            "best_ann": i18n.pct(said / n, lang)}
 
 
 def _tix_label(pk: dict, lang: str, home: str, away: str) -> str:
-    """Pari d'un ticket de l'accueil, lisible sans la question : « La Laguna gagne », « Moins de 161,5 points »."""
+    """Pari lisible sans la question : « La Laguna gagne », « Moins de 161,5 points », « Lakers : plus de 110,5 points »."""
     t = i18n.UI[lang]
     k, ans = pk["k"], selection_label(pk["k"], pk["s"], pk.get("l"), lang, home, away)
     if k == "bk_ml" and pk["s"] in ("1", "2"):
         return t["bk_wins"].format(team=ans)
     if k in ("bk_tt1", "bk_tt2"):
         return f"{home if k == 'bk_tt1' else away}{i18n.JS_COLON[lang]}{ans[:1].lower()}{ans[1:]}"
+    if k == "bk_ou_1h":
+        return f"{t['bk_g_half']}{i18n.JS_COLON[lang]}{ans[:1].lower()}{ans[1:]}"
     return ans
-
-
-def tickets(views: list[dict], lang: str, today: str) -> list[dict]:
-    """Tickets de l'accueil du basket : le pari le plus sûr des 3 matchs du jour où il est le plus sûr."""
-    from . import build as B  # noqa: PLC0415
-    best = []
-    for v in views:
-        if day_key(v["kickoff"]) != today or not v.get("picks"):
-            continue
-        pk = max(v["picks"], key=lambda x: x["p"])
-        best.append((pk["p"], pk, v))
-    best.sort(key=lambda x: -x[0])
-    out = []
-    for p, pk, v in best[:3]:
-        out.append({"tag": None, "league": v["league_name"], "slug": v["slug"], "kickoff": v["kickoff"],
-                    "home": v["home"]["name"], "away": v["away"]["name"], "home_crest": v["home_crest"],
-                    "away_crest": v["away_crest"], "label": _tix_label(pk, lang, v["home"]["name"], v["away"]["name"]),
-                    "pct": i18n.pct(min(p, 0.99), lang), "dash": B._tix_dash(p), "fair": i18n.odds(1 / p, lang),
-                    "res": None, "free": False})
-    return out
 
 
 # --- Écriture des pages --------------------------------------------------------------------------------------
 
 def write_pages(env, lk: Locker, common: dict, lang: str, out, bdata: dict | None, bhist: dict | None,
                 now: datetime) -> set[str]:
-    """Écrit basket.html, les fiches des matchs à venir et celles des matchs terminés. Renvoie les adresses écrites."""
+    """Écrit les fiches des matchs (à venir et terminés), puis basket.html, paris-basket.html et
+    historique-basket.html (mêmes modèles que le foot). Renvoie les adresses des fiches écrites."""
+    from . import build as B  # noqa: PLC0415
     t = i18n.UI[lang]
+    today = day_key(now)
+    bh = bhist or {}
     views = [match_view(m, lang) for m in (bdata or {}).get("matches") or [] if m["league"] in BY_CODE]
     counts: dict[str, int] = {}
     for v in views:
@@ -360,28 +504,50 @@ def write_pages(env, lk: Locker, common: dict, lang: str, out, bdata: dict | Non
     lviews = [league_view(lg, lang, counts.get(lg.code, 0)) for lg in LEAGUES]
     groups = [{**lv, "matches": [v for v in views if v["league"] == lv["code"]]} for lv in lviews if lv["count"]]
     chips = [lv for lv in lviews if lv["count"]]
-    tb = {**t, "matches_title": t["bk_matches_title"], "matches_lead": t["bk_matches_lead"],
-          "no_matches": t["bk_no_matches"], "mk12_note": t["bk_odds_note"], "mk12_label": t["bk_odds_label"]}
-    lk.start(f"{lang}/basket")
-    (out / "basket.html").write_text(env.get_template("matches.html").render(
-        **{**common, "t": tb}, page="matches", sport="basket", store="b", root="", path="basket.html",
-        groups=groups, chips=chips, sheet=[{"key": "basket", "title": t["sport_basket"], "leagues": lviews}],
-        featured=[], lead=None, n_matches=len(views), yday=None, n_basket=len(views),
-        tickets=tickets(views, lang, day_key(now))), encoding="utf-8")
+    sp = B.sport_pages("basket")
+
+    def render(name: str, **kw) -> str:  # les valeurs propres au basket remplacent celles du foot passées dans common
+        return env.get_template(name).render(**{**common, "sport": "basket", "sp": sp, **kw})
+
+    # Fiches d'abord : les listes de paris ne pointent que vers des fiches qui existent
     written = set()
-    tpl = env.get_template("match_basket.html")
     for v in views:
         lk.start(f"{lang}/match/{v['slug']}")
-        (out / "match" / f"{v['slug']}.html").write_text(tpl.render(
-            **common, page="matches", m=v, root="../", path=f"match/{v['slug']}.html"), encoding="utf-8")
+        (out / "match" / f"{v['slug']}.html").write_text(render(
+            "match_basket.html", page="matches", m=v, root="../", path=f"match/{v['slug']}.html"), encoding="utf-8")
         written.add(v["slug"])
     limit = (now - timedelta(days=PAST_DAYS)).isoformat()
-    for r in ((bhist or {}).get("matches") or {}).values():
+    for r in (bh.get("matches") or {}).values():
         if r["slug"] in written or r["kickoff"] < limit or not rec_over(r, now):
             continue
         pv = past_view(r, lang)
         lk.start(f"{lang}/match/{pv['slug']}")
-        (out / "match" / f"{pv['slug']}.html").write_text(tpl.render(
-            **common, page="matches", m=pv, root="../", path=f"match/{pv['slug']}.html", noindex=True), encoding="utf-8")
+        (out / "match" / f"{pv['slug']}.html").write_text(render(
+            "match_basket.html", page="matches", m=pv, root="../", path=f"match/{pv['slug']}.html", noindex=True),
+            encoding="utf-8")
         written.add(pv["slug"])
+
+    pdays = B._paris_days(bh, today, lang, written, pv=pick_view)
+    yday = B._yesterday(bh, today, lang)
+    forme = B._forme(bh, today, lang, sport="basket")
+    tb = {**t, "matches_title": t["bk_matches_title"], "matches_lead": t["bk_matches_lead"],
+          "no_matches": t["bk_no_matches"], "mk12_note": t["bk_odds_note"], "mk12_label": t["bk_odds_label"]}
+    lk.start(f"{lang}/basket")
+    (out / "basket.html").write_text(render(
+        "matches.html", t=tb, page="matches", store="b", root="", path="basket.html",
+        groups=groups, chips=chips, sheet=[{"key": "basket", "title": t["sport_basket"], "leagues": lviews}],
+        featured=[], lead=None, n_matches=len(views), yday=yday, forme=forme, n_basket=len(views),
+        tickets=B._tickets_foot(B._tops_today(pdays, today), lang)), encoding="utf-8")
+    tp = {**t, "bets_lead": t["bk_bets_lead"], "rel_tested": t["bk_rel_tested"], "rel_best": t["bk_rel_best"],
+          "est_note": f"{t['est_note']} {t['bk_pct_note']}"}
+    lk.start(f"{lang}/paris-basket")
+    (out / "paris-basket.html").write_text(render(
+        "bets.html", t=tp, page="bets", root="", path="paris-basket.html", days=pdays,
+        fams=[], today=today, tiers=list(B.picks.TIERS), yday=yday, rel=reliability(lang)), encoding="utf-8")
+    th = {**t, "hist_lead": t["bk_hist_lead"], "ha_lead": t["bk_ha_lead"], "ha_note": t["bk_ha_note"]}
+    lk.start(f"{lang}/historique-basket")
+    (out / "historique-basket.html").write_text(render(
+        "history.html", t=th, page="historique", root="", path="historique-basket.html",
+        h=B._history_view(bh, today, lang, written, pv=pick_view), an=analyses_view(bh, now, lang, written),
+        sim=None, tiers=list(B.picks.TIERS)), encoding="utf-8")
     return written

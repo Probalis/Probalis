@@ -1,6 +1,7 @@
 """Accueil du nouveau design (23/12/2026) : « Notre forme · 7 jours », tickets du jour sous cadenas, prochain match."""
 from datetime import datetime, timezone
 
+from probalis.basket import days as bdays
 from probalis.basket import history as bh
 from probalis.site import basket_site as bs
 from probalis.site import build, i18n
@@ -45,7 +46,8 @@ def _home(tickets, forme=None):
     lk.start("fr/index")
     html = _env(lk).get_template("matches.html").render(
         **_common(), page="matches", root="", path="index.html", groups=[], chips=[], sheet=[], featured=[], lead=None,
-        n_matches=0, tickets=tickets, yday=None, forme=forme, sport="foot", n_foot=0, n_basket=0)
+        n_matches=0, tickets=tickets, yday=None, forme=forme, sport="foot", sp=build.sport_pages("foot"), n_foot=0,
+        n_basket=0)
     return html, lk
 
 
@@ -73,15 +75,23 @@ def test_home_settled_ticket_is_public():
     assert "Plus de 2,5 buts" in html and "Gagné" in html and "res-won" in html and lk.all_of("fr/index") == {}
 
 
-def test_basket_tickets_today_are_locked(tmp_path):
+def test_basket_tickets_today_like_football(tmp_path):
+    """Depuis le 23/12/2026 : comme au foot, le n° 1 de chaque niveau du basket, sous cadenas, offert avec un compte."""
     lk = Locker()
     (tmp_path / "match").mkdir()
     now = datetime(2026, 12, 23, 8, 0, tzinfo=timezone.utc)
     m = _match(ko="2026-12-23T19:30Z")
-    bs.write_pages(_env(lk), lk, {**_common(), "n_foot": 3, "forme": None}, "fr", tmp_path, {"matches": [m]}, bh.empty(), now)
+    h = bh.empty()
+    bh.update(h, [m], now)
+    assert bdays.update(h, [m], now) >= 1  # paris du jour par niveau, calculés comme pendant la construction
+    bs.write_pages(_env(lk), lk, {**_common(), "n_foot": 3, "forme": None}, "fr", tmp_path, {"matches": [m]}, h, now)
     page = (tmp_path / "basket.html").read_text(encoding="utf-8")
-    best = max(m["picks"], key=lambda x: x["p"])
-    pct = i18n.pct(min(best["p"], 0.99), "fr").replace("%", "").strip() + "<small>%</small>"  # écrit « 61<small>%</small> » dans le cercle
-    assert "Les plus sûrs du jour" in page and 'class="tix t1"' in page and pct not in page
-    blocks = lk.by_match()[m["slug"]]["fr/basket"]
-    assert any(pct in b for b in blocks.values()) and not lk.free_of().get("fr/basket")  # basket : jamais offert d'office
+    top = h["days"]["2026-12-23"]["tiers"]["safe"][0]
+    pct = i18n.pct(min(top["p"], 0.99), "fr").replace("%", "").strip() + "<small>%</small>"  # « 61<small>%</small> » dans le cercle
+    assert "Les paris du jour" in page and 'class="tix t1"' in page and pct not in page
+    free = lk.free_of()["fr/basket"]
+    assert any(pct in b for b in free.values())  # offert dès qu'on a un compte, comme au foot
+    bets = (tmp_path / "paris-basket.html").read_text(encoding="utf-8")
+    assert 'id="pfams"' not in bets and "Prudent" in bets and 'href="paris.html"' in bets  # niveaux + bascule vers le foot
+    hist = (tmp_path / "historique-basket.html").read_text(encoding="utf-8")
+    assert 'href="historique.html"' in hist and 'aria-current="page"' in hist

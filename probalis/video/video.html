@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Probalis · vidéo du jour</title>
+{#- Vidéo du jour (23/12/2026) : une page de 1080 × 1920 dont chaque image est calculée à partir du temps seul
+    (window.__seek(t)), sans aucune animation CSS qui tournerait d'elle-même : la même seconde donne toujours la même
+    image. Chrome sans écran la photographie image par image (capture.mjs), ffmpeg en fait le MP4.
+    Zones sûres TikTok / Reels : rien d'important au-dessus de 190 px, sous 1 500 px, ni à droite de 960 px. -#}
+<style>
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 400 800; src: url("/assets/fonts/jakarta-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 400 800; src: url("/assets/fonts/jakarta-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Anton"; font-weight: 400; src: url("/assets/fonts/anton-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500 800; src: url("/assets/fonts/jbmono-latin.woff2") format("woff2"); }
+
+:root { --bg: #0F1113; --card: #181B1F; --card-2: #1F2328; --line: #262A30; --ink: #F3F4F6; --ink-2: #9AA3AE;
+  --green: #22C55E; --green-t: #4ADE80; --red: #F87171; --night: #0B1F3A; --n2: #9FB0C6; --n3: #D5DEEA;
+  --f: "Plus Jakarta Sans", system-ui, sans-serif; --num: "Anton", Impact, sans-serif; --mono: "JetBrains Mono", monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+
+/* Fond : deux halos qui dérivent lentement et une trame de points, rien de plus (léger à compresser) */
+.glow { position: absolute; border-radius: 50%; pointer-events: none; }
+#g1 { width: 1500px; height: 1500px; left: -520px; top: -560px;
+  background: radial-gradient(closest-side, rgba(34, 197, 94, .22), rgba(34, 197, 94, .06) 55%, rgba(34, 197, 94, 0)); }
+#g2 { width: 1700px; height: 1700px; left: 160px; top: 980px;
+  background: radial-gradient(closest-side, rgba(29, 63, 112, .55), rgba(11, 31, 58, .25) 55%, rgba(11, 31, 58, 0)); }
+#grid { position: absolute; left: 0; top: -60px; width: 1080px; height: 2040px; opacity: .55;
+  background-image: radial-gradient(rgba(255, 255, 255, .07) 1.6px, transparent 1.9px); background-size: 48px 48px; }
+#vig { position: absolute; inset: 0; background: radial-gradient(130% 90% at 50% 45%, transparent 60%, rgba(0, 0, 0, .45)); }
+
+/* En-tête de marque */
+#brand { position: absolute; left: 84px; top: 196px; width: 876px; height: 60px; display: flex; align-items: center; gap: 14px; }
+#brand svg { width: 50px; height: 55px; }
+.wm { font-weight: 800; font-size: 40px; letter-spacing: -1.2px; }
+.wm span { color: var(--green-t); }
+#brand .url { margin-left: auto; font-family: var(--mono); font-weight: 600; font-size: 25px; color: var(--ink-2); }
+.lm-trk { stroke: rgba(255, 255, 255, .18); }
+.lm-stem { fill: #FFFFFF; }
+
+/* Scènes : colonne de 876 px dans la zone sûre, contenu centré en hauteur */
+.sc { position: absolute; left: 84px; top: 296px; width: 876px; height: 1190px; display: flex; flex-direction: column;
+  justify-content: center; visibility: hidden; transform-origin: 50% 40%; }
+.chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 14px; height: 64px; padding: 0 28px 0 24px;
+  border-radius: 32px; background: var(--card); font-size: 27px; font-weight: 800; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--n3); white-space: nowrap; }
+.chip i { width: 14px; height: 14px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 6px rgba(34, 197, 94, .18); }
+.fit { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+
+/* 1. Accroche */
+#hook { top: 280px; height: 1210px; justify-content: center; }
+#hook .chip { margin-bottom: 44px; }
+#hook .deco { position: absolute; left: 420px; top: 860px; width: 1000px; height: 1000px; z-index: -1; }
+.hl { font-weight: 800; font-size: 128px; line-height: 1.04; letter-spacing: -4px; }
+.mask { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+.mask > span { display: block; }
+.hl.g { color: var(--green-t); }
+.hl-gap { height: 34px; }
+
+/* 2. La preuve */
+.big { display: flex; align-items: center; gap: 26px; margin: 26px 0 30px; }
+.big .n { font-family: var(--num); font-size: 210px; line-height: .86; color: var(--green-t); min-width: 1ch; text-align: center; }
+.big .w { font-size: 60px; font-weight: 800; line-height: 1.06; letter-spacing: -1.5px; }
+.big .w span { display: block; }
+.big .w span + span { color: var(--ink-2); }
+.cards { display: flex; flex-direction: column; gap: var(--gap); }
+.card { position: relative; height: var(--h); display: flex; align-items: center; gap: 22px; padding: 0 24px 0 20px;
+  background: var(--card); border-radius: 28px; }
+.card .ov { position: absolute; inset: 0; border-radius: 28px; opacity: 0; }
+.card.won .ov { box-shadow: inset 0 0 0 3px rgba(74, 222, 128, .6); background: rgba(34, 197, 94, .08); }
+.card.lost .ov { box-shadow: inset 0 0 0 3px rgba(248, 113, 113, .55); background: rgba(248, 113, 113, .06); }
+.ring { position: relative; flex: none; width: var(--rs); height: var(--rs); }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .trk { stroke: rgba(255, 255, 255, .1); }
+.ring .arc { stroke: var(--green); stroke-linecap: round; }
+.ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--num);
+  font-weight: 400; font-size: calc(var(--rs) * 0.33); line-height: 1; letter-spacing: .5px; padding-top: 2px; }
+.ring b small { font-size: .52em; margin-left: 2px; margin-top: .3em; color: var(--ink-2); }
+.card .tx { flex: 1; min-width: 0; position: relative; }
+.card .bet { font-size: 40px; font-weight: 800; letter-spacing: -.8px; line-height: 1.12; }
+.card .mt { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 28px; font-weight: 600; color: var(--ink-2); }
+.card .mt .fit { flex: 0 1 auto; min-width: 0; }
+.card .rs { position: relative; flex: none; display: flex; align-items: center; gap: 18px; }
+.card .sc-n { font-family: var(--num); font-size: 58px; line-height: 1; letter-spacing: 1px; color: var(--ink); }
+.stamp { width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.stamp svg { width: 50px; height: 50px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.stamp.won { background: var(--green); box-shadow: 0 10px 30px rgba(34, 197, 94, .35); }
+.stamp.won svg { stroke: #FFFFFF; stroke-width: 3.4; }
+.stamp.lost { box-shadow: inset 0 0 0 5px var(--red); }
+.stamp.lost svg { stroke: var(--red); stroke-width: 3.2; width: 40px; height: 40px; }
+
+/* Logos d'équipe : pastille blanche (logo foncé) ou bleu nuit (logo clair), initiales sinon */
+.cr { width: var(--s); height: var(--s); flex: none; border-radius: 50%; background: #FFFFFF; display: inline-flex;
+  align-items: center; justify-content: center; overflow: hidden; }
+.cr img { width: 72%; height: 72%; object-fit: contain; }
+.cr.od { background: #1B2E4B; }
+.cr.ni { background: var(--c); color: #FFFFFF; font-family: var(--mono); font-weight: 700; font-size: calc(var(--s) * 0.36); }
+
+/* 3. Notre forme */
+.days { display: flex; flex-direction: column; gap: 24px; margin: 4px 0 40px; }
+.day { display: flex; align-items: center; height: 64px; }
+.day .dl { width: 182px; flex: none; font-size: 30px; font-weight: 700; color: var(--ink-2); }
+.dots { display: flex; gap: 20px; }
+.dot { width: 64px; height: 64px; border-radius: 50%; }
+.dot.w { background: var(--green); box-shadow: 0 0 26px rgba(34, 197, 94, .35); }
+.dot.l { box-shadow: inset 0 0 0 6px var(--red); }
+.day .dt { margin-left: auto; font-family: var(--mono); font-weight: 700; font-size: 32px; color: var(--ink); }
+.day .dt span { color: var(--ink-2); }
+.days.dense { gap: 16px; }
+.days.dense .day { height: 50px; }
+.days.dense .dots { gap: 14px; }
+.days.dense .dot { width: 50px; height: 50px; }
+.bars { display: flex; flex-direction: column; gap: 26px; }
+.bar .bl { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.bar .bl span { font-size: 31px; font-weight: 700; color: var(--ink-2); }
+.bar .bl b { font-family: var(--num); font-weight: 400; font-size: 58px; line-height: 1; }
+.bar .bl b small { font-size: .55em; color: var(--ink-2); margin-left: 3px; }
+.bar .tr { height: 22px; border-radius: 11px; background: var(--line); overflow: hidden; }
+.bar .fl { height: 100%; border-radius: 11px; background: var(--n3); transform-origin: 0 50%; }
+.bar.g .fl { background: var(--green); }
+.bar.g .bl b { color: var(--green-t); }
+.verdict { margin-top: 34px; font-size: 36px; font-weight: 700; color: var(--ink); letter-spacing: -.4px; }
+
+/* 4. Les matchs du jour : billets, pari caché */
+.tt { font-size: 76px; font-weight: 800; line-height: 1.04; letter-spacing: -2.4px; margin: 26px 0 12px; }
+.tz { font-size: 28px; font-weight: 700; color: var(--ink-2); margin-bottom: 34px; }
+.tt span { color: var(--green-t); }
+.tix { display: flex; flex-direction: column; gap: 28px; perspective: 1800px; }
+.tk { position: relative; height: var(--h); border-radius: 30px; color: #FFFFFF; transform-origin: 50% 0;
+  background: linear-gradient(165deg, #133059 0%, #0B1F3A 62%);
+  -webkit-mask: radial-gradient(circle 20px at 0 var(--cut), transparent 19.5px, #000 20px) left / 51% 100% no-repeat,
+                radial-gradient(circle 20px at 100% var(--cut), transparent 19.5px, #000 20px) right / 51% 100% no-repeat; }
+.tk .top { position: absolute; left: 32px; right: 30px; top: 24px; height: calc(var(--cut) - 40px); display: flex; gap: 20px; }
+.tk .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tk .row1 { display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--n2); }
+.tk .row1 .lg { flex: 1; min-width: 0; }
+.tk .time { font-family: var(--mono); font-size: 36px; font-weight: 700; letter-spacing: 0; color: #FFFFFF; }
+.tk .teams { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--tg); }
+.tk .team { display: flex; align-items: center; gap: 18px; font-size: var(--tf); font-weight: 800; letter-spacing: -.8px; }
+.tk .team .fit { flex: 1; min-width: 0; }
+.tk .ring { align-self: center; }
+.tk .ring .trk { stroke: rgba(255, 255, 255, .13); }
+.tk .ring .lk { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.tk .ring .lk svg { position: static; width: 46%; height: 46%; transform: none; fill: none; stroke: #FFFFFF; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+.tk .perf { position: absolute; left: 34px; right: 34px; top: var(--cut); border-top: 3px dashed rgba(255, 255, 255, .2); }
+.tk .bot { position: absolute; left: 32px; right: 32px; top: var(--cut); bottom: 0; display: flex; align-items: center; gap: 18px; }
+.redact { position: relative; flex: none; width: 210px; height: 30px; border-radius: 15px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.redact i { position: absolute; top: 0; bottom: 0; width: 120px; left: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); }
+.tk .bot svg { flex: none; width: 36px; height: 36px; fill: none; stroke: var(--green-t); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.tk .bot .ht { font-size: var(--hf); font-weight: 700; color: var(--n3); white-space: nowrap; }
+.tk .bot .ht b { color: #FFFFFF; font-weight: 800; }
+
+.lv { display: flex; gap: 20px; margin-top: 28px; }
+.lvc { flex: 1; min-width: 0; height: 150px; border-radius: 26px; background: var(--card); padding: 26px 26px 0;
+  display: flex; flex-direction: column; gap: 22px; }
+.lvn { font-size: 32px; font-weight: 800; letter-spacing: -.6px; }
+.lvh { display: flex; align-items: center; gap: 14px; }
+.lvh .redact { flex: 1; width: auto; height: 26px; }
+.lvh svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--green-t); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 5. Fin */
+#outro { align-items: center; text-align: center; }
+#outro .mk { width: 230px; height: 252px; }
+#outro .mk .lm-trk { stroke: rgba(255, 255, 255, .16); }
+#outro .wm { font-size: 136px; letter-spacing: -5px; line-height: 1; margin-top: 18px; }
+.motto { margin-top: 38px; font-size: 41px; font-weight: 700; line-height: 1.3; letter-spacing: -.6px; }
+.motto span { display: block; color: var(--ink-2); }
+.cta { margin-top: 64px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.cta .ct { font-size: 40px; font-weight: 800; letter-spacing: -.6px; line-height: 1.25; }
+.cta .ct span { color: var(--green-t); }
+.pill { position: relative; height: 104px; padding: 0 48px; border-radius: 52px; background: var(--green); color: #07140C;
+  display: flex; align-items: center; gap: 18px; font-family: var(--mono); font-size: 46px; font-weight: 800; letter-spacing: -.5px; }
+.pill .halo { position: absolute; inset: -14px; border-radius: 66px; box-shadow: 0 0 0 4px rgba(74, 222, 128, .55); }
+.pill svg { width: 40px; height: 40px; fill: none; stroke: #07140C; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.cta .bio { font-size: 29px; font-weight: 700; color: var(--ink-2); }
+.legal { margin-top: 70px; font-size: 30px; font-weight: 700; color: var(--ink-2); letter-spacing: .02em; }
+.legal b { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 14px; margin-right: 14px;
+  border-radius: 10px; box-shadow: inset 0 0 0 3px var(--ink-2); color: var(--ink); font-weight: 800; }
+</style>
+</head>
+<body>
+{%- macro crest(c, s) -%}
+<span class="cr{% if not c.img_lg %} ni{% elif c.dark %} od{% endif %}" style="--s:{{ s }}px;--c:{{ c.color }}">{% if c.img_lg %}<img src="{{ c.img_lg }}" alt="">{% else %}{{ c.initials }}{% endif %}</span>
+{%- endmacro -%}
+{%- macro ring(size, v, t, label=None, lock=False) -%}
+{%- set L = 326.73 -%}
+<span class="ring" style="--rs:{{ size }}px"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
+{%- if lock %}<circle class="arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="60 999" data-a="spin" data-t="{{ t }}" data-v="140" style="transform-origin:60px 60px"/>{% else %}<circle class="arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="0 999" data-a="ring" data-t="{{ t }}" data-d=".9" data-v="{{ v }}" data-l="{{ L }}"/>{% endif %}</svg>
+{%- if lock %}<span class="lk"><svg viewBox="0 0 24 24">{{ icons.lock }}</svg></span>{% else %}<b>{{ label }}<small>%</small></b>{% endif %}</span>
+{%- endmacro -%}
+<div id="stage">
+  <div id="g1" class="glow"></div><div id="g2" class="glow"></div><div id="grid"></div><div id="vig"></div>
+
+  <div id="brand" data-a="brand" data-t="0" data-v="{{ tl.outro.s }}">{{ mark }}<span class="wm">Proba<span>lis</span></span><span class="url">{{ site }}</span></div>
+
+  {# 1. Accroche #}
+  <section class="sc" id="hook" data-s="{{ tl.hook.s }}" data-e="{{ tl.hook.e }}">
+    <span class="chip" data-a="up" data-t="-0.25" data-d="0.55"><i></i>{{ tx.hook_chip }}</span>
+    <svg class="deco" viewBox="0 0 1000 1000" aria-hidden="true"><circle cx="500" cy="500" r="430" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="44"/><circle cx="500" cy="500" r="430" fill="none" stroke="#22C55E" stroke-opacity=".34" stroke-width="44" stroke-linecap="round" stroke-dasharray="0 9999" data-a="ring" data-t="0.12" data-d="2.1" data-v="0.79" data-l="2701.77" transform="rotate(-90 500 500)"/></svg>
+    <div class="hl"><span class="mask"><span data-a="mask" data-t="-0.62">{{ tx.hook[0] }}</span></span><span class="mask"><span data-a="mask" data-t="-0.5">{{ tx.hook[1] }}</span></span></div>
+    <div class="hl-gap"></div>
+    <div class="hl g"><span class="mask"><span data-a="mask" data-t="{{ tl.hook.l2 }}">{{ tx.hook[2] }}</span></span><span class="mask"><span data-a="mask" data-t="{{ tl.hook.l2 + 0.12 }}">{{ tx.hook[3] }}</span></span></div>
+  </section>
+
+  {# 2. La preuve : les choix « Prudent » du dernier jour réglé, gagnés ou perdus #}
+  {% if proof %}
+  <section class="sc" id="proof" data-s="{{ tl.proof.s }}" data-e="{{ tl.proof.e }}">
+    <span class="chip" data-a="up" data-t="{{ tl.proof.s }}"><i></i>{{ proof.chip }}</span>
+    <div class="big" data-a="up" data-t="{{ tl.proof.s + 0.1 }}"><span class="n" data-a="steps" data-steps="{{ tl.proof.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=proof.n) }}</span></span></div>
+    <div class="cards" style="--h:{{ proof.h }}px;--gap:{{ proof.gap }}px">
+      {% for c in proof.picks %}
+      <div class="card" data-a="left" data-t="{{ tl.proof.cards[loop.index0] }}">
+        <span class="ov {{ c.res }}" data-a="show" data-t="{{ tl.proof.stamps[loop.index0] }}"></span>
+        {{ ring(proof.rs, c.p, tl.proof.cards[loop.index0] + 0.1, c.pct_n) }}
+        <div class="tx"><div class="bet fit" data-min="28">{{ c.label }}</div>
+          <div class="mt">{{ crest(c.home_crest, 34) }}<span class="fit" data-min="22">{{ c.home }} – {{ c.away }}</span>{{ crest(c.away_crest, 34) }}</div></div>
+        <div class="rs"><span class="sc-n" data-a="up" data-t="{{ tl.proof.stamps[loop.index0] - 0.05 }}" data-d=".35">{{ c.score }}</span>
+          <span class="stamp {{ c.res }}" data-a="stamp" data-t="{{ tl.proof.stamps[loop.index0] }}"><svg viewBox="0 0 24 24">{{ icons.check if c.res == 'won' else icons.x }}</svg></span></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# 3. Notre forme sur 7 jours #}
+  {% if forme %}
+  <section class="sc" id="forme" data-s="{{ tl.forme.s }}" data-e="{{ tl.forme.e }}">
+    <span class="chip" data-a="up" data-t="{{ tl.forme.s }}"><i></i>{{ tx.forme_chip }}</span>
+    <div class="big" data-a="up" data-t="{{ tl.forme.s + 0.1 }}"><span class="n" data-a="steps" data-steps="{{ tl.forme.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=forme.n) }}</span></span></div>
+    <div class="days{% if forme.dense %} dense{% endif %}">
+      {% for d in forme.days %}
+      <div class="day" data-a="up" data-t="{{ tl.forme.rows[loop.index0] }}" data-d=".45"><span class="dl">{{ d.label }}</span>
+        <span class="dots">{% for lost in d.lost %}<span class="dot {{ 'l' if lost else 'w' }}" data-a="dot" data-t="{{ tl.forme.dots[d.i0 + loop.index0] }}"></span>{% endfor %}</span>
+        <span class="dt" data-a="up" data-t="{{ tl.forme.dots[d.i0 + d.n - 1] + 0.1 }}" data-d=".35">{{ d.won }}<span>/{{ d.n }}</span></span></div>
+      {% endfor %}
+    </div>
+    <div class="bars">
+      <div class="bar" data-a="up" data-t="{{ tl.forme.bars }}" data-d=".45"><div class="bl"><span>{{ tx.announced }}</span><b>{{ forme.ann_n }}<small>%</small></b></div>
+        <div class="tr"><div class="fl" data-a="bar" data-t="{{ tl.forme.bars + 0.15 }}" data-v="{{ forme.ann }}"></div></div></div>
+      <div class="bar g" data-a="up" data-t="{{ tl.forme.bars + 0.3 }}" data-d=".45"><div class="bl"><span>{{ tx.real }}</span><b>{{ forme.rate_n }}<small>%</small></b></div>
+        <div class="tr"><div class="fl" data-a="bar" data-t="{{ tl.forme.bars + 0.45 }}" data-v="{{ forme.rate }}"></div></div></div>
+    </div>
+    <div class="verdict" data-a="up" data-t="{{ tl.forme.verdict }}">{{ forme.verdict }}</div>
+  </section>
+  {% endif %}
+
+  {# 4. Les matchs du jour : le pari reste caché (gratuit avec un compte), comme sur la vitrine #}
+  {% for pg in pages %}
+  {% set T = tl.pages[loop.index0] %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="chip" data-a="up" data-t="{{ T.s }}"><i></i>{{ pg.chip }}</span>
+    <div class="tt" data-a="up" data-t="{{ T.s + 0.1 }}">{{ pg.title[0] }}<br><span>{{ pg.title[1] }}</span></div>
+    <div class="tz" data-a="up" data-t="{{ T.s + 0.2 }}">{{ tx.tz }}</div>
+    <div class="tix">
+      {% for x in pg.tix %}
+      <div class="tk" style="--h:{{ pg.h }}px;--cut:{{ pg.cut }}px;--tf:{{ pg.tf }}px;--tg:{{ pg.tg }}px;--hf:{{ pg.hf }}px" data-a="flip" data-t="{{ T.tix[loop.index0] }}" data-r="{{ -1.6 if loop.first else 0 }}">
+        <div class="top"><div class="info"><div class="row1"><span class="lg fit" data-min="18">{{ x.league }}</span><span class="time">{{ x.time }}</span></div>
+          <div class="teams"><div class="team">{{ crest(x.home_crest, pg.cs) }}<span class="fit" data-min="26">{{ x.home }}</span></div>
+            <div class="team">{{ crest(x.away_crest, pg.cs) }}<span class="fit" data-min="26">{{ x.away }}</span></div></div></div>
+          {{ ring(pg.rs, 0, T.tix[loop.index0], lock=True) }}</div>
+        <div class="perf"></div>
+        <div class="bot"><span class="redact"><i data-a="sheen" data-t="{{ T.sheen + 0.18 * loop.index0 }}" data-d=".9" data-v="2.2"></i></span>
+          <svg viewBox="0 0 24 24">{{ icons.lock }}</svg><span class="ht fit" data-min="22">{{ x.hidden|safe }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if pg.tiers %}
+    <div class="lv">
+      {% for name in pg.tiers %}
+      <div class="lvc" data-a="pop" data-t="{{ T.tiers[loop.index0] }}"><span class="lvn">{{ name }}</span>
+        <span class="lvh"><span class="redact"><i data-a="sheen" data-t="{{ T.sheen + 0.12 * loop.index0 }}" data-d="0.9" data-v="2.2"></i></span><svg viewBox="0 0 24 24">{{ icons.lock }}</svg></span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  {# 5. Fin #}
+  <section class="sc" id="outro" data-s="{{ tl.outro.s }}" data-e="{{ tl.outro.e }}">
+    <svg class="mk" viewBox="18 14 84 92" data-a="pop" data-t="{{ tl.outro.s }}"><path class="lm-trk" d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke-width="12" stroke-linecap="round"/>
+      <path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 200" data-a="gauge" data-t="{{ tl.outro.s + 0.25 }}" data-v="83.6"/>
+      <rect class="lm-stem" x="30.5" y="20" width="14" height="80" rx="7"/></svg>
+    <span class="wm" data-a="up" data-t="{{ tl.outro.s + 0.3 }}">Proba<span>lis</span></span>
+    <div class="motto" data-a="up" data-t="{{ tl.outro.s + 0.6 }}">{{ tx.motto[0] }}<span>{{ tx.motto[1] }}</span></div>
+    <div class="cta"><div class="ct" data-a="up" data-t="{{ tl.outro.s + 1.1 }}">{{ tx.cta[0] }}<br><span>{{ tx.cta[1] }}</span></div>
+      <div class="pill" data-a="pop" data-t="{{ tl.outro.s + 1.35 }}"><span class="halo" data-a="pulse" data-t="{{ tl.outro.s + 1.9 }}" data-v="1.2"></span>{{ site }}</div>
+      <div class="bio" data-a="up" data-t="{{ tl.outro.s + 1.6 }}">{{ tx.bio }}</div></div>
+    <div class="legal" data-a="up" data-t="{{ tl.outro.s + 1.9 }}"><b>18+</b>{{ tx.legal }}</div>
+  </section>
+</div>
+<script>
+(function () {
+  'use strict';
+  var E = {
+    oc: function (x) { return 1 - Math.pow(1 - x, 3); },
+    oq: function (x) { return 1 - Math.pow(1 - x, 5); },
+    ic: function (x) { return x * x * x; },
+    io: function (x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; },
+    ob: function (x) { var c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+  };
+  function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function P(t, a, d) { return cl((t - a) / d); }
+  var scenes = [].map.call(document.querySelectorAll('.sc'), function (el) {
+    return { el: el, s: +el.dataset.s, e: +el.dataset.e, last: el.id === 'outro' };
+  });
+  var items = [].map.call(document.querySelectorAll('[data-a]'), function (el) {
+    var d = el.dataset;
+    return { el: el, a: d.a, t: +d.t || 0, d: +d.d || 0, v: +d.v || 0, l: +d.l || 0, r: +d.r || 0,
+      steps: d.steps ? d.steps.split(',').filter(Boolean).map(Number) : null, last: -1 };
+  });
+  function op(el, x) { el.style.opacity = x.toFixed(3); }
+  var A = {
+    up: function (o, t) { var p = E.oc(P(t, o.t, o.d || .6)); op(o.el, p); o.el.style.transform = 'translateY(' + ((1 - p) * 54).toFixed(2) + 'px)'; },
+    mask: function (o, t) { var p = E.oq(P(t, o.t, o.d || .75)); o.el.style.transform = 'translateY(' + ((1 - p) * 108).toFixed(2) + '%)'; },
+    left: function (o, t) { var p = E.oc(P(t, o.t, o.d || .55)); op(o.el, Math.min(1, p * 1.6)); o.el.style.transform = 'translateX(' + ((1 - p) * 150).toFixed(2) + 'px)'; },
+    pop: function (o, t) { var p = P(t, o.t, o.d || .55); op(o.el, Math.min(1, p * 3)); o.el.style.transform = 'scale(' + (.55 + 0.45 * E.ob(p)).toFixed(4) + ')'; },
+    show: function (o, t) { op(o.el, P(t, o.t, o.d || .25)); },
+    stamp: function (o, t) {
+      var p = P(t, o.t, .42), s = 1 + 1.3 * (1 - E.ob(p));
+      op(o.el, Math.min(1, p * 5));
+      o.el.style.transform = 'scale(' + s.toFixed(4) + ') rotate(' + (-22 * (1 - E.oc(p))).toFixed(2) + 'deg)';
+    },
+    dot: function (o, t) { var p = P(t, o.t, .34); op(o.el, Math.min(1, p * 3)); o.el.style.transform = 'scale(' + (p ? E.ob(p) : 0).toFixed(4) + ')'; },
+    ring: function (o, t) { var p = E.io(P(t, o.t, o.d || .9)); o.el.setAttribute('stroke-dasharray', (p * o.v * o.l).toFixed(2) + ' 99999'); o.el.style.opacity = p > 0.002 ? 1 : 0; },
+    gauge: function (o, t) { var p = E.io(P(t, o.t, .95)); o.el.setAttribute('stroke-dasharray', (p * o.v).toFixed(2) + ' 200'); },
+    bar: function (o, t) { var p = E.io(P(t, o.t, o.d || .9)); o.el.style.transform = 'scaleX(' + (p * o.v).toFixed(4) + ')'; },
+    spin: function (o, t) { o.el.style.transform = 'rotate(' + ((t - o.t) * o.v).toFixed(2) + 'deg)'; },
+    steps: function (o, t) {
+      var n = 0, last = -9;
+      for (var i = 0; i < o.steps.length; i++) { if (o.steps[i] <= t) { n++; last = o.steps[i]; } }
+      o.el.textContent = n;
+      var q = P(t, last, .32);
+      o.el.style.transform = 'scale(' + (1 + 0.22 * (1 - E.oc(q)) * (last > -9 ? 1 : 0)).toFixed(4) + ')';
+    },
+    flip: function (o, t) {
+      var p = P(t, o.t, o.d || .75), k = E.oc(p);
+      op(o.el, Math.min(1, p * 2.4));
+      o.el.style.transform = 'translateY(' + ((1 - k) * 70).toFixed(2) + 'px) rotateX(' + (-78 * (1 - E.ob(p))).toFixed(2) +
+        'deg) rotate(' + (o.r * k).toFixed(3) + 'deg)';
+    },
+    sheen: function (o, t) {
+      var x = t < o.t ? -1 : ((t - o.t) % o.v) / o.d;
+      o.el.style.transform = 'translateX(' + (x < 0 || x > 1 ? -140 : (-140 + 500 * E.io(x))).toFixed(1) + 'px)';
+    },
+    pulse: function (o, t) {
+      var x = t < o.t ? 1 : ((t - o.t) % o.v) / o.v;
+      op(o.el, (1 - x) * 0.9); o.el.style.transform = 'scale(' + (1 + 0.16 * E.oc(x)).toFixed(4) + ')';
+    },
+    brand: function (o, t) { var p = E.oc(P(t, o.t, .5)), q = P(t, o.v - 0.45, .4); op(o.el, p * (1 - q)); o.el.style.transform = 'translateY(' + ((1 - p) * -20).toFixed(2) + 'px)'; }
+  };
+  var g1 = document.getElementById('g1'), g2 = document.getElementById('g2'), grid = document.getElementById('grid');
+  var cuts = scenes.map(function (s) { return s.s; }).filter(function (x) { return x > 0; });
+  function background(t) {
+    var flash = 0;
+    cuts.forEach(function (c) { var d = t - c; if (d > -.3 && d < .8) flash = Math.max(flash, d < 0 ? 1 + d / .3 : 1 - d / .8); });
+    g1.style.transform = 'translate(' + (90 * Math.sin(t * 0.31)).toFixed(1) + 'px,' + (70 * Math.cos(t * 0.23)).toFixed(1) + 'px) scale(' + (1 + 0.12 * flash).toFixed(4) + ')';
+    g1.style.opacity = (.85 + 0.15 * flash).toFixed(3);
+    g2.style.transform = 'translate(' + (-80 * Math.sin(t * 0.19)).toFixed(1) + 'px,' + (60 * Math.sin(t * 0.27)).toFixed(1) + 'px)';
+    grid.style.transform = 'translateY(' + (-(t * 12) % 48).toFixed(2) + 'px)';
+  }
+  function seek(t) {
+    scenes.forEach(function (sc) {
+      var on = t >= sc.s - 1e-4 && t < sc.e;
+      sc.el.style.visibility = on ? 'visible' : 'hidden';
+      if (!on) return;
+      var k = sc.last ? 0 : E.ic(P(t, sc.e - 0.42, .42));
+      var push = 1 + 0.022 * P(t, sc.s, sc.e - sc.s);
+      op(sc.el, 1 - k);
+      sc.el.style.transform = 'translateY(' + (-80 * k).toFixed(2) + 'px) scale(' + push.toFixed(4) + ')';
+    });
+    items.forEach(function (o) { A[o.a](o, t); });
+    background(t);
+  }
+  function fit() {
+    [].forEach.call(document.querySelectorAll('.fit'), function (el) {
+      var s = parseFloat(getComputedStyle(el).fontSize), min = +el.dataset.min || 12;
+      while (el.scrollWidth > el.clientWidth + 1 && s > min) { s -= 1; el.style.fontSize = s + 'px'; }
+    });
+  }
+  window.__seek = seek;
+  window.__dur = {{ tl.end }};
+  Promise.all([document.fonts.ready].concat([].map.call(document.images, function (i) {
+    return i.decode ? i.decode().catch(function () {}) : null;
+  }))).then(function () { fit(); seek(+(new URLSearchParams(location.search).get('t') || 0)); window.__ready = true; });
+})();
+</script>
+</body>
+</html>

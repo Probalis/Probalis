@@ -95,7 +95,7 @@ SITE = {
              "h3": "Les plus sûrs du jour, en trois niveaux",
              "p": "Prudent, Équilibré ou Audacieux : chaque jour, les 5 paris les plus probables de chaque niveau, sur des marchés "
                   "que tous les bookmakers proposent. Tu ne joues que les buts, ou le résultat ? Un filtre te donne les plus sûrs "
-                  "de ce type. Plus trois coupons tout prêts, à cote 2, 3 et 5."},
+                  "de ce type. Plus trois coupons tout prêts, à cote 2, 3 et 5. Pareil pour le basket."},
             {"tab": "Onglet Ticket", "shot": "ticket",
              "h3": "Ton coupon, passé au scanner",
              "p": "Ajoute tes matchs : Probalis calcule la vraie chance que ton ticket passe, repère le maillon faible et te propose "
@@ -150,7 +150,7 @@ SITE = {
                      "féminin, les coupes africaines et les matchs de coupe face à un club amateur ont leur analyse, mais "
                      "n'entrent pas dans les listes. Nouveau : le basket, avec la NBA, l'EuroLeague, l'EuroCup et la NCAA "
                      "(universités américaines) : vainqueur, handicap, total de points, points de chaque équipe, "
-                     "1re mi-temps.",
+                     "1re mi-temps. Comme au foot : les paris du jour en trois niveaux, les coupons et l'historique public.",
 
         "price_h2": "Gratuit pour commencer. Premium pour tout voir.",
         "price_cur_label": "Monnaie",
@@ -364,7 +364,7 @@ SITE = {
              "h3": "Today's safest bets, in three levels",
              "p": "Safe, Balanced or Bold: every day, the 5 most likely bets of each level, on markets every bookmaker offers. "
                   "Only bet on goals, or on the result? A filter gives you the safest of that type. "
-                  "Plus three ready-made accumulators, at odds 2, 3 and 5."},
+                  "Plus three ready-made accumulators, at odds 2, 3 and 5. Same for basketball."},
             {"tab": "Slip tab", "shot": "ticket",
              "h3": "Your slip, scanned",
              "p": "Add your matches: Probalis works out the real chance your slip wins, finds the weakest link and suggests a "
@@ -415,7 +415,7 @@ SITE = {
                      "bets only keep the most reliable matches: women's football, the African cups and cup ties against an "
                      "amateur club get their analysis but stay out of the lists. New: basketball, with the NBA, the "
                      "EuroLeague, the EuroCup and the NCAA (US college): winner, handicap, total points, each team's "
-                     "points, 1st half.",
+                     "points, 1st half. Just like football: today's bets in three levels, the accumulators and the public history.",
 
         "price_h2": "Free to start. Premium to see everything.",
         "price_cur_label": "Currency",

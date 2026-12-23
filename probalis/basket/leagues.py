@@ -26,11 +26,15 @@ class League:
 
 NBA = League("NBA", "NBA", "NBA", "États-Unis", "USA", "espn", "nba",
              "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png", "espn")
+# Logos de l'EuroLeague (orange) et de l'EuroCup (bleu), 23/12/2026 : emblèmes de TheSportsDB (ligues 4546 et 4547),
+# comme ceux des championnats de foot.
 EUL = League("EUL", "EuroLeague", "EuroLeague", "Europe", "Europe", "euroleague", "E",
-             "", "oddsapi", "basketball_euroleague", minutes=40)
+             "https://r2.thesportsdb.com/images/media/league/badge/7xjtuy1554397263.png", "oddsapi",
+             "basketball_euroleague", minutes=40)
 # EuroCup : même site officiel que l'EuroLeague ; aucune cote gratuite (ni ESPN, ni The Odds API) : forces seules
-EUC = League("EUC", "EuroCup", "EuroCup", "Europe", "Europe", "euroleague", "U", "", "none", minutes=40)
-# NCAA (universités américaines, hommes, 1re division) : ESPN, cotes DraftKings / ESPN BET comme la NBA
+EUC = League("EUC", "EuroCup", "EuroCup", "Europe", "Europe", "euroleague", "U",
+             "https://r2.thesportsdb.com/images/media/league/badge/w54nor1554757326.png", "none", minutes=40)
+# NCAA (universités américaines, hommes, 1re division) : ESPN, cotes d'un bookmaker américain comme la NBA
 NCAA = League("NCAA", "NCAA", "NCAA", "États-Unis · universités", "USA · college", "espn", "mens-college-basketball",
               "https://a.espncdn.com/redesign/assets/img/icons/NCAASports_MensBasketball.png", "espn",
               periods=2, minutes=40, espn_query="&groups=50&limit=500", d1_only=True)

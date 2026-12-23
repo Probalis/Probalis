@@ -26,6 +26,7 @@ from ..football import espn
 from ..football.fixtures import normalize
 from ..football.engine import load_params
 from ..football.leagues import BY_CODE, LEAGUES
+from ..basket import days as bdays
 from ..basket import history as bhistory
 from . import basket_site, config, explain, history, i18n, picks, qr, site_text
 from .today import message as today_message
@@ -42,6 +43,15 @@ CREST_COLORS = ("#1F2937", "#15803D", "#0E7490", "#7C3AED", "#B45309", "#BE123C"
 COMPARE_MARKETS = (("1x2", None), ("dc", None), ("dnb", None), ("ou", 1.5), ("ou", 2.5), ("ou", 3.5), ("btts", None),
                    ("co", 8.5), ("co", 9.5), ("co", 10.5), ("ca", 3.5), ("ca", 4.5))
 RING = 2 * math.pi * 23  # anneau de probabilité (rayon 23 px) sur la page Paris
+# Sports de l'appli (23/12/2026) : chaque sport a sa page Matchs, Paris et Historique, avec les mêmes modèles et le
+# même interrupteur (_sport.html). Un nouveau sport s'ajoute ici, avec son icône dans _sport.html.
+SPORTS = ({"key": "foot", "pages": {"matches": "index.html", "bets": "paris.html", "historique": "historique.html"}},
+          {"key": "basket", "pages": {"matches": "basket.html", "bets": "paris-basket.html",
+                                      "historique": "historique-basket.html"}})
+
+
+def sport_pages(sport: str) -> dict:
+    return next(s["pages"] for s in SPORTS if s["key"] == sport)
 LEGAL_PAGES = (("confidentialite", "privacy_title"), ("conditions", "terms_title"),
                ("jeu-responsable", "responsible_page_title"))
 
@@ -682,9 +692,10 @@ def _pick_view(c: dict, mt: dict, lang: str, slugs: set, why: dict | None = None
                     "s": mm["slug"]}}
 
 
-def _coupon_view(cp: dict, ms: dict, lang: str, slugs: set) -> dict:
+def _coupon_view(cp: dict, ms: dict, lang: str, slugs: set, pv=None) -> dict:
+    """pv : vue d'un pari du sport (celle du foot par défaut ; basket : basket_site.pick_view)."""
     t = i18n.UI[lang]
-    legs = [_pick_view(c, ms[c["mid"]], lang, slugs) for c in cp["legs"]]
+    legs = [(pv or _pick_view)(c, ms[c["mid"]], lang, slugs) for c in cp["legs"]]
     p = min(cp["p"], 0.99)
     # Coupon dévoilé seulement quand chacun de ses paris est réglé : un coupon déjà perdu ne montre pas
     # les paris de ses matchs encore à jouer (réservés au Premium).
@@ -692,28 +703,31 @@ def _coupon_view(cp: dict, ms: dict, lang: str, slugs: set) -> dict:
             "title": t["coupon_target"].format(n=cp["target"]),
             "meta": t["coupon_meta"].format(n=len(legs), p=i18n.pct(p, lang)), "times": _times(p, lang),
             "book": i18n.odds(cp["book"], lang), "fair": t["coupon_fair"].format(o=i18n.odds(cp["fair"], lang)),
-            "add": [leg["add"] for leg in legs]}
+            "add": [leg["add"] for leg in legs] if all(leg["add"] for leg in legs) else None}
 
 
-def _day_view(day: str, e: dict, lang: str, slugs: set, why: dict | None = None, fams: bool = False) -> dict:
-    """fams : avec les listes des filtres par type (onglet Paris) ; None pour un jour d'avant les filtres."""
+def _day_view(day: str, e: dict, lang: str, slugs: set, why: dict | None = None, fams: bool = False, pv=None) -> dict:
+    """fams : avec les listes des filtres par type (onglet Paris) ; None pour un jour d'avant les filtres.
+    pv : vue d'un pari du sport (foot par défaut). Les jours du basket ont la même forme que ceux du foot."""
+    pv = pv or _pick_view
     ms = e.get("matches", {})
-    tiers = {tier: [_pick_view(c, ms[c["mid"]], lang, slugs, why) for c in e.get("tiers", {}).get(tier, [])]
+    tiers = {tier: [pv(c, ms[c["mid"]], lang, slugs, why) for c in e.get("tiers", {}).get(tier, [])]
              for tier in picks.TIERS}
-    coupons = [_coupon_view(cp, ms, lang, slugs) for cp in e.get("coupons", [])]
+    coupons = [_coupon_view(cp, ms, lang, slugs, pv) for cp in e.get("coupons", [])]
     fam = None
     if fams and "fam" in e:  # listes par type (Premium) : filtre -> niveau -> cartes
-        fam = {f: {tier: [_pick_view(c, ms[c["mid"]], lang, slugs, why) for c in (e["fam"].get(f) or {}).get(tier, [])]
+        fam = {f: {tier: [pv(c, ms[c["mid"]], lang, slugs, why) for c in (e["fam"].get(f) or {}).get(tier, [])]
                    for tier in picks.TIERS} for f in picks.FILTERS}
     d = date.fromisoformat(day)
     return {"key": day, "label": i18n.day_med(d, lang), "wd": i18n.weekday_short(d, lang), "dnum": d.day,
             "tiers": tiers, "coupons": coupons, "fam": fam, "empty": not any(tiers.values())}
 
 
-def _paris_days(hist: dict, today: str, lang: str, slugs: set, horizon: int = 7, why: dict | None = None) -> list[dict]:
+def _paris_days(hist: dict, today: str, lang: str, slugs: set, horizon: int = 7, why: dict | None = None,
+                pv=None) -> list[dict]:
     """Jours affichés dans l'onglet Paris : aujourd'hui (liste figée) et les jours suivants."""
     last = (date.fromisoformat(today) + timedelta(days=horizon)).isoformat()
-    return [_day_view(day, e, lang, slugs, why, fams=True) for day, e in sorted(hist.get("days", {}).items())
+    return [_day_view(day, e, lang, slugs, why, fams=True, pv=pv) for day, e in sorted(hist.get("days", {}).items())
             if today <= day <= last and (any(e.get("tiers", {}).values()) or e.get("coupons"))]
 
 
@@ -747,10 +761,12 @@ def _tickets_foot(tops: list[tuple[str, dict]], lang: str) -> list[dict]:
     return out
 
 
-def _forme(hist: dict, today: str, lang: str) -> dict | None:
+def _forme(hist: dict, today: str, lang: str, sport: str = "foot") -> dict | None:
     """« Notre forme · 7 jours » (accueil, 23/12/2026) : un point par pari « Prudent » réglé des 7 jours avant
-    aujourd'hui, la réussite et ce qu'on avait annoncé. Rien s'il y a moins de 3 paris réglés."""
+    aujourd'hui, la réussite et ce qu'on avait annoncé. Rien s'il y a moins de 3 paris réglés.
+    sport : « basket » lit l'historique du basket (mêmes jours, même forme), avec sa propre légende."""
     t = i18n.UI[lang]
+    pre = "" if sport == "foot" else "bk_"
     td = date.fromisoformat(today)
     days, i = [], 0
     for k in range(7, 0, -1):
@@ -775,10 +791,62 @@ def _forme(hist: dict, today: str, lang: str) -> dict | None:
            else "forme_below" if diff > -0.10 else "forme_far_below")
     r = i18n.pct(rate, lang)
     a, b = days[0], days[-1]
-    cap = (t["forme_cap1"].format(a=a["label"]) if a is b
-           else t["forme_cap"].format(a=a["label"], b=b["label"])).replace("..", ".")
+    cap = (t[pre + "forme_cap1"].format(a=a["label"]) if a is b
+           else t[pre + "forme_cap"].format(a=a["label"], b=b["label"])).replace("..", ".")
     return {"won": won, "n": n, "rate": t["forme_rate"].format(r=r), "verdict": t[key].format(a=i18n.pct(ann, lang)),
             "cap": cap, "aria": t["forme_aria"].format(won=won, n=n, r=r), "days": days}
+
+
+def _video_tix(pdays: list[dict], today: str, soon: datetime, sport: str) -> list[dict]:
+    """Matchs des tickets du jour d'un sport (n° 1 de chaque niveau), sans leur pari ; un match qui porte plusieurs
+    niveaux ne fait qu'une carte. Seulement les matchs qui commencent après « soon »."""
+    tix, by_mid = [], {}
+    for k, e in _tops_today(pdays, today):
+        m = e["match"]
+        if datetime.fromisoformat(m["kickoff"]) < soon:
+            continue
+        mid = e["id"].split("|")[0]
+        if mid in by_mid:
+            by_mid[mid]["tiers"].append(k)
+            continue
+        x = {"sport": sport, "tiers": [k], "league": m["league_name"], "kickoff": m["kickoff"], "home": m["home"],
+             "away": m["away"], "home_crest": m["home_crest"], "away_crest": m["away_crest"]}
+        by_mid[mid] = x
+        tix.append(x)
+    return tix
+
+
+def _video_data(hist: dict, today: str, lang: str, slugs: set, pdays: list[dict], forme: dict | None,
+                views: list[dict], bdata: dict, now: datetime, bhist: dict | None = None) -> dict:
+    """Données de la vidéo du jour (23/12/2026, choix « preuve + mystère ») : les paris « Prudent » du dernier jour
+    réglé en entier, notre forme, puis les matchs des tickets du jour SANS leur pari (réservé aux comptes, comme sur
+    la vitrine). Écrit dans data/cache, jamais publié tel quel : la vidéo est fabriquée juste après."""
+    days = hist.get("days") or {}
+    proof = None
+    for day in sorted((d for d, e in days.items() if d < today and e.get("frozen")), reverse=True):
+        v = _day_view(day, days[day], lang, slugs)
+        allp = v["tiers"].get("safe", [])
+        lst = [c for c in allp if c["res"] in ("won", "lost")]
+        if len(lst) >= 2 and all(c["res"] in ("won", "lost", "void") for c in allp):  # jour entièrement réglé
+            proof = {"day": day, "won": sum(1 for c in lst if c["res"] == "won"), "n": len(lst),
+                     "picks": [{"label": c["label"], "home": c["match"]["home"], "away": c["match"]["away"],
+                                "home_crest": c["match"]["home_crest"], "away_crest": c["match"]["away_crest"],
+                                "score": c["match"]["score"], "pct": c["pct"], "res": c["res"]} for c in lst]}
+            break
+    soon = now + timedelta(minutes=30)  # la vidéo ne montre que des matchs encore à jouer
+    tix = _video_tix(pdays, today, soon, "foot")
+    bviews = [basket_site.match_view(m, lang) for m in bdata.get("matches") or [] if m["league"] in basket_site.BY_CODE]
+    if bhist:  # basket (23/12/2026) : le n° 1 de chaque niveau du jour, comme le foot
+        tix += _video_tix(_paris_days(bhist, today, lang, set(), pv=basket_site.pick_view), today, soon, "basket")
+    fm = None
+    if forme:
+        fm = {k: forme[k] for k in ("won", "n", "rate", "verdict")}
+        fm["ann"] = sum(x["p"] for x in forme["days"]) / forme["n"]
+        fm["days"] = [{"d": x["d"].isoformat(), "won": x["won"], "n": x["n"], "lost": [dt["lost"] for dt in x["dots"]]}
+                      for x in forme["days"]]
+    return {"lang": lang, "today": today, "built": now.isoformat(), "proof": proof, "forme": fm, "tickets": tix,
+            "n_foot": sum(1 for v in views if picks.day_key(v["kickoff"]) == today),
+            "n_basket": sum(1 for v in bviews if picks.day_key(v["kickoff"]) == today)}
 
 
 def _why_map(matches: list[dict], lang: str) -> dict:
@@ -853,14 +921,14 @@ def _period(days: dict, today: str, key: str, n: int | None, lang: str, since: s
             "settled": sum(r["n"] for r in s["tiers"].values())}
 
 
-def _history_view(hist: dict, today: str, lang: str, slugs: set, n_days: int = 30) -> dict:
+def _history_view(hist: dict, today: str, lang: str, slugs: set, n_days: int = 30, pv=None) -> dict:
     t = i18n.UI[lang]
     s = history.summary(hist.get("days", {}))
     frozen = sorted((d for d, e in hist.get("days", {}).items()
                      if e.get("frozen") and (any((e.get("tiers") or {}).values()) or e.get("coupons"))), reverse=True)
     days = []
     for day in frozen[:n_days]:
-        v = _day_view(day, hist["days"][day], lang, slugs)
+        v = _day_view(day, hist["days"][day], lang, slugs, pv=pv)
         items = [c for lst in v["tiers"].values() for c in lst]
         v["won"] = sum(1 for c in items if c["res"] == "won")
         v["lost"] = sum(1 for c in items if c["res"] == "lost")
@@ -1574,7 +1642,10 @@ def build(data: dict) -> Path:
         bhistory.update(bhist, bdata.get("matches") or [], now)
         b_settled = bhistory.settle(bhist, bdata.get("results") or {}, now)
         bhistory.compact(bhist, now)
-        print(f"Basket : {n_basket} match(s) à venir, {b_settled} résultat(s) ajouté(s) à l'historique.")
+        b_days = bdays.update(bhist, bdata.get("matches") or [], now)  # paris du jour par niveau, coupons
+        bdays.settle(bhist)
+        print(f"Basket : {n_basket} match(s) à venir, {b_settled} résultat(s) ajouté(s) à l'historique, "
+              f"{b_days} jour(s) de paris calculé(s).")
     except Exception as e:  # noqa: BLE001
         bhist = None
         print(f"Basket : historique non mis à jour ({type(e).__name__}: {e}).")
@@ -1598,7 +1669,7 @@ def build(data: dict) -> Path:
                   "generated": generated, "generated_iso": data["generated_at"], "js": i18n.js_strings(lang),
                   "cfg": cfg, "site": site, "free_markets": sorted(config.FREE_MARKETS),
                   "site_url": site["site_url"] or DEFAULT_SITE_URL,
-                  "credit": t["data_credit_api" if odds_api else "data_credit"]}
+                  "credit": t["data_credit_api" if odds_api else "data_credit"], "sports": SPORTS}
         out = PUBLIC / lang
         (out / "match").mkdir(parents=True)
 
@@ -1620,15 +1691,23 @@ def build(data: dict) -> Path:
         pdays = _paris_days(hist, today, lang, slugs, why=_why_map(data["matches"], lang))
         yday = _yesterday(hist, today, lang)
         forme = _forme(hist, today, lang)
+        try:  # vidéo du jour : une panne ici n'arrête jamais le site
+            vd_path = ROOT / "data" / "cache" / f"video-{lang}.json"
+            vd_path.parent.mkdir(parents=True, exist_ok=True)
+            vd_path.write_text(json.dumps(_video_data(hist, today, lang, slugs, pdays, forme, views, bdata, now, bhist),
+                                          ensure_ascii=False, default=str), encoding="utf-8")
+        except Exception as e:  # noqa: BLE001
+            print(f"Vidéo du jour : données non écrites ({type(e).__name__}: {e}).")
+            if os.environ.get("PROBALIS_STRICT"):
+                raise
         lk.start(f"{lang}/index")
         (out / "index.html").write_text(env.get_template("matches.html").render(
             **common, page="matches", root="", path="index.html", groups=groups, chips=chips, sheet=sheet,
             featured=featured, lead=lead, n_matches=len(views), tickets=_tickets_foot(_tops_today(pdays, today), lang),
-            yday=yday, forme=forme, sport="foot", n_foot=len(views), n_basket=n_basket),
+            yday=yday, forme=forme, sport="foot", sp=sport_pages("foot"), n_foot=len(views), n_basket=n_basket),
             encoding="utf-8")
         try:
-            bpages = basket_site.write_pages(env, lk, {**common, "n_foot": len(views), "forme": forme}, lang, out,
-                                             bdata, bhist, now)
+            bpages = basket_site.write_pages(env, lk, {**common, "n_foot": len(views)}, lang, out, bdata, bhist, now)
         except Exception as e:  # noqa: BLE001
             bpages = set()
             print(f"Basket : pages non écrites ({type(e).__name__}: {e}).")
@@ -1636,7 +1715,7 @@ def build(data: dict) -> Path:
                 raise
         lk.start(f"{lang}/paris")
         (out / "paris.html").write_text(env.get_template("bets.html").render(fams=list(picks.FILTERS),
-            **common, page="bets", root="", path="paris.html", days=pdays,
+            **common, page="bets", sport="foot", sp=sport_pages("foot"), root="", path="paris.html", days=pdays,
             today=today, tiers=list(picks.TIERS), yday=yday, rel=_reliability(lang)),
             encoding="utf-8")
         lk.start(f"{lang}/ticket")
@@ -1644,9 +1723,9 @@ def build(data: dict) -> Path:
             **common, page="ticket", root="", path="ticket.html", tiers=list(picks.TIERS)), encoding="utf-8")
         lk.start(f"{lang}/historique")
         (out / "historique.html").write_text(env.get_template("history.html").render(
-            **common, page="historique", root="", path="historique.html",
+            **common, page="historique", sport="foot", sp=sport_pages("foot"), root="", path="historique.html",
             h=_history_view(hist, today, lang, links), an=_analyses_view(hist, now, lang, links), sim=sim,
-            tiers=list(picks.TIERS), bh=basket_site.history_view(bhist, now, lang, bpages)), encoding="utf-8")
+            tiers=list(picks.TIERS)), encoding="utf-8")
         # Compte, offres Premium, pages légales
         lk.start(f"{lang}/compte")
         (out / "compte.html").write_text(env.get_template("account.html").render(
@@ -1675,7 +1754,8 @@ def build(data: dict) -> Path:
         for v in views:
             lk.start(f"{lang}/match/{v['slug']}")
             (out / "match" / f"{v['slug']}.html").write_text(env.get_template("match.html").render(
-                **common, page="matches", m=v, root="../", path=f"match/{v['slug']}.html"), encoding="utf-8")
+                **common, page="matches", sport="foot", sp=sport_pages("foot"), m=v, root="../",
+                path=f"match/{v['slug']}.html"), encoding="utf-8")
         # Matchs terminés : leur ancienne adresse (lien partagé) montre ce que disait l'analyse
         tpl = env.get_template("match_past.html")
         for e, mid, rec in past:
