@@ -1,5 +1,6 @@
 """Basket dans l'appli : textes des paris, historique (paris figés, réglés), fiche d'un match et chiffres protégés.
 Depuis le 23/12/2026, le basket a les mêmes pages que le foot : Paris (niveaux, coupons) et Historique (bilan, analyses)."""
+import json
 from datetime import datetime, timezone
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -136,3 +137,49 @@ def test_write_pages(tmp_path):
     assert "<small>12</small>" in page and "Les matchs de basket" in page and "1,26" in page
     assert "lg-fav" not in page  # pas d'étoile « championnat favori » pour le basket (alertes : foot seulement)
     assert "99–98" in (tmp_path / "match" / "basket-2026-12-20-a-b.html").read_text(encoding="utf-8")
+
+
+def test_ticket_compare_and_add_like_football():
+    """23/12/2026 : matchs de basket dans le constructeur de coupons (onglet Ticket), « Compare ta cote » et
+    « Ajouter au ticket » sur la fiche, bouton d'ajout sur les cartes de l'onglet Paris."""
+    m = _match(ko="2026-12-24T00:30Z")
+    tm = bs.ticket_match(m, "fr")
+    assert tm["sp"] == "b" and tm["id"] == "nba-1" and tm["lc"] == "NBA" and tm["k"].endswith("+00:00")
+    assert tm["h"] == "Boston Celtics" and len(tm["hc"]) == 3 and tm["e"] == 1
+    keys = {c[0] for c in tm["c"]}
+    assert keys <= set(bs.bdays.KEYS) and "bk_ml" in keys
+    assert all(0 < c[3] < 1 and c[4] > 1 and c[5] and c[6] for c in tm["c"])
+    assert "DraftKings" not in json.dumps(tm)
+    assert bs.ticket_matches({"matches": [m]}, "fr", NOW) == [tm]
+    assert bs.ticket_matches({"matches": [_match(ko="2026-12-22T19:30Z")]}, "fr", NOW) == []  # déjà commencé
+    cv = bs.compare_view(m, "fr")
+    assert cv["default"] == "bk_ml|None|1" and cv["default"] in cv["items"]  # Boston favori
+    assert all(o["id"] in cv["items"] for g in cv["groups"] for o in g["opts"])
+    assert all(k.split("|")[0] in bs.bdays.KEYS for k in cv["items"])
+    c = {"id": "nba-1|bk_ml|None|1", "mid": "nba-1", "key": "bk_ml", "line": None, "sel": "1", "p": 0.72, "fair": 1.39}
+    mt = {"home": {"name": "Boston Celtics", "logo": None}, "away": {"name": "Portland Trail Blazers", "logo": None},
+          "kickoff": "2026-12-24T00:30Z", "slug": m["slug"], "league": "NBA"}
+    add = bs.pick_view(c, mt, "fr", {m["slug"]})["add"]
+    assert add["key"] == "bk_ml" and add["mid"] == "nba-1" and add["l"] and add["m"] and add["s"] == m["slug"]
+
+
+def test_live_refs_and_alerts():
+    """23/12/2026 : direct (relais /live/bk/) et alertes du basket (cloche, équipes suivies)."""
+    assert bs.live_ref("nba-401910169", "2026-12-23T00:30Z") == "nba/401910169/20261222"  # jour de New York
+    assert bs.live_ref("eul-E2026_187", "2026-12-23T16:00Z") == "eul/8120260187/20261223"
+    assert bs.live_ref("euc-U2026_45", "2026-12-23T18:00Z") == "euc/8220260045/20261223"
+    assert bs.live_ref("eul-U2026_45", "2026-12-23T18:00Z") is None
+    m = _match(ko="2026-12-23T00:30Z")
+    v = bs.match_view(m, "fr")
+    assert v["bk"] == "nba/1/20261222" or v["bk"] is None  # n° d'essai trop court : pas de direct
+    m["id"] = "nba-401910169"
+    al = bs.alerts_matches({"matches": [m]}, NOW, (4, 30))
+    assert len(al) == 1
+    a = al[0]
+    assert a["e"] == "nba/401910169" and a["bd"] == "20261222" and a["sp"] == "b" and a["l"] == "NBA"
+    assert a["h"] == "Boston Celtics" and a["k"] == "2026-12-23T00:30:00+00:00"
+    assert 1 <= len(a["pk"]) <= 4 and all(p[3] == 1 and p[4]["fr"] and p[4]["en"] for p in a["pk"])
+    assert a["top"]["fr"].endswith("%") and "DraftKings" not in json.dumps(a)
+    assert bs.alerts_matches({"matches": [m]}, datetime(2026, 12, 25, tzinfo=timezone.utc), (4, 30)) == []  # trop tard
+    v = bs.match_view(m, "fr")
+    assert v["bk"] == "nba/401910169/20261222"

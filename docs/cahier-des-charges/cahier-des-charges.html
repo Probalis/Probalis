@@ -117,7 +117,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <li><span>A</span>Petit lexique</li>
   </ol>
 
-  <h3>État en un coup d'œil (22 décembre 2026)</h3>
+  <h3>État en un coup d'œil (23 décembre 2026)</h3>
   <table>
     <tr><th style="width:34%">Élément</th><th style="width:14%">État</th><th>Détail</th></tr>
     <tr><td>Bilan du 22/12/2026 (état des lieux, rien de changé dans le code)</td><td><span class="tag ok">En marche</span></td><td>Aucun envoi sur GitHub depuis le 12/12/2026 (<code>main</code> = 8344ec5). Les 100 derniers calculs automatiques sont tous réussis (dernier : 22/12/2026, 17 h 05 UTC). Alertes : la fonction <code>alerts</code> répond 200 chaque minute, sans erreur ; sur les 3 derniers jours, des centaines de moments repérés pour des matchs suivis (buts, avant-match, coup d'envoi, mi-temps, fins, cartons rouges, « Pari validé ») ; 2 téléphones abonnés, dernier envoi accepté par Google le 21/12/2026 à 22 h 44 UTC, 0 échec. Base : 12 membres, aucun nouveau en 10 jours, 1 seul vu dans les 7 derniers jours, 2 Premium en cours. Carnet : 1 coupon (8/12/2026) pas encore réglé, car le membre n'a pas rouvert « Mon carnet » (voir partie 10). E-mails : 1 seul envoyé en 10 jours (secrets Supabase toujours absents de GitHub). Clé GitHub du minuteur : expire le 23/11/2027.</td></tr>
@@ -158,10 +158,25 @@ tr:nth-child(even) td { background: #FAFBFC; }
       construite en local (téléphone, tablette, ordinateur, clair et sombre, 320 à 1 920 px), 242 tests réussis. Voir 3.12.
       <strong>Envoyé le 23/12/2026</strong> (« Oui, mets en ligne », commit f1a8529) : tests GitHub réussis, calcul et
       mise en ligne réussis vers 11 h 30 (50 matchs de basket à venir, paris calculés pour 5 jours, tous les logos sur notre site). Le PC ne peut pas ouvrir le site (filtre Fortinet) : à regarder sur le téléphone.</td></tr>
+    <tr><td>Basket : ticket, carnet, filtres, alertes, direct</td><td><span class="tag todo">Prêt, pas envoyé</span></td><td>Le 23/12/2026
+      (« fait tout ces améliorations dans l'ordre », les 7 améliorations proposées après « Basket comme le foot ») :
+      matchs de basket dans le <strong>ticket</strong> (vraie chance, maillon faible) et dans le <strong>générateur</strong>
+      (choix Foot / Basket / Les deux, types Vainqueur, Handicap, Points) ; <strong>carnet « Mes paris »</strong> qui règle
+      les coupons de basket avec les vrais scores ; <strong>filtre par type</strong> dans Paris basket ; <strong>cloche</strong>,
+      boutons « Suivre » et notifications du basket (1 h avant, coup d'envoi, mi-temps, fin avec le bilan des paris) ;
+      <strong>score en direct</strong> (liste, haut de la fiche, tableau par quart-temps) ; <strong>« Compare ta cote »</strong>
+      sur la fiche ; vitrine « foot et basket » ; <strong>bilan du basket dans la vidéo du jour</strong>. Vérifié sur une copie
+      construite en local (match en cours et scores finaux simulés), audit de l'affichage 320 à 1 920 px sans nouveau défaut,
+      252 tests réussis. <strong>À faire avec l'accord du porteur du projet</strong> : envoyer le code, puis redéployer la
+      fonction Supabase <code>alerts</code> (sans elle, le carnet en ligne ne règle pas le basket et les notifications du basket
+      ne partent pas).</td></tr>
     <tr><td>Vidéo du jour</td><td><span class="tag todo">En pause</span></td><td>Générateur commencé le 23/12/2026 (« Preuve +
       mystère » : bilan réel d'hier, pari du jour caché ; code dans <code>probalis/video/</code>, commande
       <code>python -m probalis video</code>). Mis en pause par le porteur du projet pour faire d'abord le basket comme le foot ;
-      les paris du jour du basket y sont déjà pris. Reste : rendu complet, son, lancement chaque jour.</td></tr>
+      les paris du jour du basket y sont déjà pris. Le 23/12/2026 : bilan d'hier du basket ajouté (deuxième scène « preuve »,
+      après celle du foot, dès qu'un jour de basket est réglé en entier : les listes du basket ont commencé le 23/12, donc
+      première fois le 24/12) ; plantage du son corrigé (il venait de la version du basket envoyée le matin : deux cloches de
+      longueurs différentes) ; noms trop longs sur deux lignes. Reste : lancement chaque jour.</td></tr>
     <tr><td>Application en ligne</td><td><span class="tag ok">En ligne</span></td><td>https://probalis.pages.dev (français sous /fr/, anglais sous /en/)</td></tr>
     <tr><td>Site vitrine</td><td><span class="tag ok">En ligne</span></td><td>/ (français) et /welcome/ (anglais)</td></tr>
     <tr><td>53 compétitions (coupes nationales ajoutées le 4/12/2026), moteur v2</td><td><span class="tag ok">Fait</span></td><td>Moteur appris sur 2024/25, vérifié sur 2025/26</td></tr>
@@ -694,6 +709,8 @@ tr:nth-child(even) td { background: #FAFBFC; }
   <p>Installable (manifeste, icônes, service worker <code>sw.js</code>). Hors connexion : écran « Pas de connexion » au lieu de pages
     périmées. Liens partagés sur WhatsApp : belle image d'aperçu.</p>
   <h3>3.12 Basket : NBA, EuroLeague, EuroCup et NCAA (22-23/12/2026)</h3>
+  <p>Depuis le 23/12/2026 (version 1.39), le basket a tout ce qu'a le foot : liste, fiches, Paris, Historique, ticket,
+    générateur, carnet, cloche, équipes suivies, direct, vidéo du jour.</p>
   <ul>
     <li><strong>Choix Foot | Basket</strong> en haut de la page Matchs (deux pages, même présentation : jours, championnats,
       recherche). Le nombre de matchs de chaque sport est affiché. Les filtres du basket sont gardés à part de ceux du foot.</li>
@@ -712,8 +729,10 @@ tr:nth-child(even) td { background: #FAFBFC; }
       permettent ; les matchs avec de vraies cotes passent devant. Trois coupons à cote 2, 3 et 5 (même recherche que le foot,
       sur les 12 meilleurs matchs du jour). Listes calculées pour les 5 jours montrés, figées le jour même, réglées avec le
       score final (prolongations comprises ; 1re mi-temps avec le score à la pause). Carte « Notre fiabilité » tirée du test
-      sur 10 608 matchs jamais vus. Pas de filtre par type ni de bouton « Ajouter au ticket » (le ticket est encore pour le foot
-      seulement). Code : <code>probalis/basket/days.py</code>.</li>
+      sur 10 608 matchs jamais vus. <strong>Filtre par type</strong> depuis le 23/12/2026 (Tous, Vainqueur, Handicap, Points :
+      total, points d'une équipe et 1re mi-temps) : chaque type a sa propre liste de 5 paris par niveau, figée et réglée comme
+      les autres (<code>days.FILTERS</code>, <code>fam_lists</code>). Bouton « + » pour mettre un pari dans le ticket.
+      Code : <code>probalis/basket/days.py</code>.</li>
     <li><strong>Historique</strong> (<code>/fr/historique-basket.html</code>) : même page que celle du foot : « Analyses des derniers
       jours » (aujourd'hui, hier, avant-hier, 7 jours : chaque match terminé, son score, ses paris justes ou faux), bilan des
       paris du jour par niveau (hier, 7 jours, 30 jours, depuis le début ; au moins 30 paris réglés par niveau avant de juger),
@@ -731,7 +750,29 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <li><strong>Championnats</strong> : NBA et EuroLeague (22/12/2026), EuroCup et NCAA (23/12/2026). NCAA : universités
       américaines, hommes, 1re division seulement, deux mi-temps de 20 minutes (la « 1re mi-temps » des paris est la vraie
       1re mi-temps). EuroCup : aucune cote gratuite, analyse par les forces seules (badge du modèle sur la fiche).</li>
-    <li>Pas encore pour le basket : ticket (constructeur de coupons), carnet « Mes paris », cloche, équipes suivies, direct.</li>
+    <li><strong>Ticket</strong> (23/12/2026) : les matchs de basket à venir sont dans « Ajouter un pari » (liste rangée en
+      « Foot » et « Basket », le sport choisi en premier), avec la vraie chance du coupon et le maillon faible ; coupons
+      mélangés possibles. <strong>Générateur</strong> : choix Foot / Basket / Les deux (gardé avec le sport de la barre du bas),
+      types Vainqueur, Handicap, Points, championnats du sport choisi. Données : entrées <code>"sp":"b"</code> dans
+      <code>/lk/data/ticket-{lang}.json</code> (<code>basket_site.ticket_matches</code>).</li>
+    <li><strong>« Compare ta cote »</strong> sur la fiche (23/12/2026) : choisir un pari, taper la cote de son site, verdict et
+      bouton « Ajouter au ticket » ; liste des paris sous cadenas comme le reste des chiffres.</li>
+    <li><strong>Carnet « Mes paris »</strong> (23/12/2026) : les coupons de basket joués se règlent tout seuls.
+      <code>/data/results.json</code> a une partie <code>"b"</code> : <code>{match: [points domicile, points extérieur,
+      1re mi-temps domicile, 1re mi-temps extérieur]}</code>, prolongations comprises sauf pour la 1re mi-temps ; ligne exacte :
+      remboursé. Même calcul dans l'appli (<code>bkState</code>, bloc <code>&lt;book-calc&gt;</code>) et dans la fonction
+      Supabase <code>alerts</code> (copie ligne à ligne vérifiée par <code>tests/test_carnet.py</code>).</li>
+    <li><strong>Alertes</strong> (23/12/2026) : cloche sur chaque match de basket (liste et fiche), boutons « Suivre » sur les
+      deux équipes (les noms suivis valent pour les deux sports : suivre « Real Madrid » couvre aussi son club de basket),
+      championnats favoris. Notifications : 1 h avant, coup d'envoi, mi-temps (où en sont nos paris), fin (score et bilan des
+      paris, remboursés compris). Données : entrées <code>sp:"b"</code> dans <code>alerts.json</code>
+      (<code>basket_site.alerts_matches</code>) ; calcul dans <code>core.mjs</code> (<code>bkEvents</code>, <code>bkTally</code>).
+      <strong>Demande le redéploiement de la fonction <code>alerts</code></strong>.</li>
+    <li><strong>Direct</strong> (23/12/2026) : score et temps de jeu dans la liste (« QT2 5:32 »), en haut de la fiche, et
+      tableau par quart-temps (prolongations comprises). Relais <code>/live/bk/…</code> dans <code>live.mjs</code> : NBA et NCAA
+      par le tableau des scores d'ESPN (jour américain = coup d'envoi moins 5 h), EuroLeague et EuroCup par le site officiel
+      (<code>live.euroleague.net/api/Header</code>, vide avant le match). Référence de chaque match :
+      <code>basket_site.live_ref</code>.</li>
   </ul>
 </section>
 
@@ -1200,7 +1241,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>probalis/site/shots.py</code>, <code>probalis/deploy.py</code></td><td>Captures de la vitrine ; mise en ligne par petits paquets</td></tr>
     <tr><td><code>.github/workflows/</code></td><td>Calcul automatique (rythme en 7.5) et e-mails du jour (bloqués, voir 10), lancés par le minuteur Cloudflare</td></tr>
     <tr><td><code>cloudflare/horloge/</code></td><td>Minuteur Cloudflare <code>probalis-horloge</code> : appuie sur « Run workflow » aux heures du calcul et des e-mails du jour (<code>worker.mjs</code>, tests dans <code>test.mjs</code>, mode d'emploi dans <code>README.md</code>)</td></tr>
-    <tr><td><code>tests/</code></td><td>Tests automatiques (212 tests, tous réussis le 22/12/2026, dont <code>test_fiche.py</code> pour la fiche (paris en premier, explications repliées, chargement sans cadenas), <code>test_cloche.py</code> pour la cloche, les championnats favoris et les moments clés, dont <code>test_carnet.py</code> pour le carnet « Mes paris », dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
+    <tr><td><code>tests/</code></td><td>Tests automatiques (252 tests, tous réussis le 23/12/2026, dont <code>test_video.py</code> pour la vidéo du jour (bilans du foot et du basket, minutage, sons), <code>test_basket_site.py</code> et <code>test_basket_days.py</code> pour les pages, le ticket, les alertes, le direct et les filtres du basket, <code>test_fiche.py</code> pour la fiche (paris en premier, explications repliées, chargement sans cadenas), <code>test_cloche.py</code> pour la cloche, les championnats favoris et les moments clés, dont <code>test_carnet.py</code> pour le carnet « Mes paris », dont <code>test_coupes.py</code> pour les coupes et nouveaux championnats, dont <code>test_match_picks.py</code> pour les paris du match, <code>test_mot.py</code> pour le mot de Probalis, <code>test_duel.py</code> pour les deux équipes en chiffres, <code>test_filters.py</code> pour les filtres par type et les périodes et <code>test_favs_gen.py</code> pour le générateur et les équipes suivies <code>test_inplay.py</code> pour la chance en direct, <code>test_notifications.py</code> pour la présentation des notifications (icônes, logos avec pastille, bouton « Couper ce match », rappel de fin de Premium, aucun emoji) et <code>test_alerts.py</code> pour les alertes des équipes suivies (calcul, fichier protégé, gardien, migration), dont ceux du minuteur et du relais du direct en JavaScript ;
       <code>conftest.py</code> empêche tout appel à ESPN pendant les tests), lancés aussi par GitHub Actions</td></tr>
   </table>
 </section>
@@ -1810,6 +1851,14 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       sont rangés à l'envers : vérifié à la couleur (EuroLeague orange, EuroCup bleue). Contrôle automatique des nouvelles
       pages (8 largeurs, sans compte et Premium, clair et sombre) : rien qui déborde ; question des analyses mise sur sa propre
       ligne quand la réponse est longue.</td></tr>
+    <tr><td>23/12/2026</td><td><strong>Les 7 améliorations du basket</strong> (« fait tout ces améliorations dans l'ordre ») :
+      1. ticket et générateur ; 2. carnet « Mes paris » (calcul du basket ajouté au serveur) ; 3. filtre par type dans Paris
+      basket ; 4. cloche, équipes suivies et notifications ; 5. score en direct ; 6. vitrine « la vraie chance de chaque pari
+      de foot et de basket, sur 57 compétitions » (titre, description et haut de page, FR/EN) ; 7. bilan du basket dans la
+      vidéo du jour. <strong>En plus</strong> : « Compare ta cote » sur la fiche de basket ; description pour Google des fiches
+      de basket (elle parlait de buts) ; plantage du son de la vidéo corrigé ; noms longs sur deux lignes dans la vidéo.
+      Choix : les équipes suivies sont communes aux deux sports (pas de préfixe). Vérifié sur une copie locale (match en cours
+      et scores simulés : coupon de basket réglé tout seul, 2 gagnés et 1 perdu ; filtre ; générateur), 252 tests.</td></tr>
   </table>
 </section>
 
@@ -1977,8 +2026,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       fiche de basket (vainqueur, handicap, total de points, points de chaque équipe, 1re mi-temps, forme), mêmes règles
       gratuit / Premium que le foot, résultats dans l'historique. <strong>Fait et envoyé le 22/12/2026</strong> (voir 3.12). Une panne du basket (ESPN, EuroLeague) n'empêche jamais le foot d'être mis à jour : le calcul continue sans lui.</li>
     <li>Étape 2 : paris du jour, coupons du jour, historique et analyses du basket <strong>faits le 23/12/2026</strong> (voir 3.12).
-      Reste : le ticket (constructeur de coupons), le carnet « Mes paris » (le serveur doit savoir régler un pari de basket :
-      fonction <code>alerts</code> à redéployer, accord du porteur du projet), les alertes et le direct.</li>
+      Étape 3 : ticket, générateur, carnet, filtre par type, alertes, direct, « Compare ta cote », vitrine et vidéo
+      <strong>faits le 23/12/2026</strong> (voir 3.12). Reste : redéployer la fonction <code>alerts</code> (accord du porteur
+      du projet) ; regarder le premier vrai direct du basket sur le téléphone (le relais ne tourne pas sur le PC).</li>
     <li>EuroCup et NCAA : faits le 23/12/2026 (voir 3.12). Plus tard : WNBA (saison en mai 2027, ESPN avec cotes), NBL
       (Australie : cotes seulement par The Odds API, crédits comptés) ; ligues nationales d'Europe et BAL seulement si
       une source gratuite et fiable est trouvée ; vérifier le poids des cotes EuroLeague (80 %) sur quelques semaines de
@@ -2188,7 +2238,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 23 décembre 2026 (version 1.38), le basket comme le foot (onglet Paris en trois niveaux,
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 23 décembre 2026 (version 1.39), le basket complet (ticket et générateur,
+    carnet réglé avec les vrais scores, filtre par type, cloche et notifications, direct, « Compare ta cote », vitrine « foot et
+    basket », bilan du basket dans la vidéo) ; avant : version 1.38, le basket comme le foot (onglet Paris en trois niveaux,
     coupons, Historique avec les analyses, forme et tickets du jour, logos de l'EuroLeague et de l'EuroCup, noms sans sponsor,
     barre du bas qui suit le sport), générateur de vidéos du jour en pause ; avant : version 1.37, vérification complète de l'affichage (320 à 1 920 px, clair et sombre) et corrections, refonte de l'appli au design « sobre, net et fun » (Blanc net / Anthracite, Notre forme, prochain match, tickets du jour), basket EuroCup et NCAA, stratégie des réseaux et codes promo étudiés ; avant : 22 décembre 2026 (version 1.28), notification du matin à la place des e-mails du jour (plus aucun e-mail quotidien), état des lieux (tout tourne, clé du minuteur valable jusqu'au 23/11/2027), carnet « Mes paris » réglé aussi par le serveur (fonction alerts, toutes les 30 minutes), paris du match en premier dans la fiche, explications repliées, chargement sans cadenas, nouvelle liste des matchs, cloche et championnats favoris, abonnement aux notifications qui se répare tout seul, carnet « Mes paris » (onglet « Mon carnet », « Je l'ai joué », coupons réglés avec les vrais scores, bilan ; table Supabase créée), contrôle des matchs avec ESPN (matchs complétés, heures corrigées, logos, carte dans Probalis Office), branches des coupes et des notifications réunies dans <code>main</code>, notifications refaites (icônes dessinées sans emoji, logo du club avec pastille, mi-temps, bouton « Couper ce match », rappel de fin de Premium), premiers tours des coupes complétés par ESPN, coupes et nouveaux championnats (53 compétitions : coupes nationales, supercoupes, autres continents, Écosse, Grèce, 2. Bundesliga, Serie B, Amériques ; match retour ; indice petit club), mise à niveau 5, 2e partie (alertes des équipes suivies), mise à niveau 5 (chance en direct des paris du match, testée minute par minute), mise à niveau 4 (générateur de coupons sur plusieurs jours, équipes suivies et favoris, colonne Supabase), mise à niveau 3 (filtres par type de pari, réussite par période et par type), fin de la mise à niveau 2 (onglet « Cotes », les deux équipes en chiffres), nouvelle interface tablette et ordinateur (rail, barre latérale, recherche d'équipe, colonne de droite, fiche en deux colonnes), « Le mot de Probalis » (meilleur angle, risque principal, à éviter), paris du match (au plus 3 par match, cote de 1,30 ou plus, autres verdicts retirés de la fiche), mise à niveau 1 : le match en direct (ESPN : minute et score, onglet « Match », corners et cartons réglés en 2 h), mises à niveau inspirées de Scouter (juste milieu), TheSportsDB payant vérifié, recherche d'API de sport sur GitHub, équipes nationales repoussées au printemps 2027, version 2 proposée (étude de Scouter, sources du direct), corners et cartons réglés même pour les matchs enregistrés sans noms football-data, nouveau rythme du calcul automatique lancé par un minuteur Cloudflare (l'horloge de GitHub ne lançait presque rien), paris réglés pendant le match, vraies cotes des coupes d'Europe (The Odds API : en ligne et vérifiées sur le site).</p>
 </section>

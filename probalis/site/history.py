@@ -721,12 +721,13 @@ def _rate(items: list[tuple[float, str]]) -> dict:
             "announced": sum(p for p, _ in done) / n if n else None}
 
 
-def summary(days: dict) -> dict:
+def summary(days: dict, filters: dict | None = None) -> dict:
     """Taux de réussite par niveau, par coupon et par type de pari (listes des filtres), comparé à la chance annoncée."""
     tiers = {t: _rate([(c["p"], c.get("res")) for e in days.values() if e.get("frozen")
                        for c in e.get("tiers", {}).get(t, [])]) for t in picks.TIERS}
     fams = {f: _rate([(c["p"], c.get("res")) for e in days.values() if e.get("frozen")
-                      for lst in ((e.get("fam") or {}).get(f) or {}).values() for c in lst]) for f in picks.FILTERS}
+                      for lst in ((e.get("fam") or {}).get(f) or {}).values() for c in lst])
+            for f in (filters or picks.FILTERS)}  # filters : ceux du sport (basket : basket/days.FILTERS)
     coupons = {}
     for target in picks.COUPON_TARGETS:
         coupons[target] = _rate([(cp["p"], cp.get("res")) for e in days.values() if e.get("frozen")

@@ -50,6 +50,8 @@ body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antiali
   text-transform: uppercase; color: var(--n3); white-space: nowrap; }
 .chip i { width: 14px; height: 14px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 6px rgba(34, 197, 94, .18); }
 .fit { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+/* Trop long même à la taille mini (noms du basket : « Golden State Warriors – Dallas Mavericks ») : sur 2 lignes */
+.fit.wrap2 { white-space: normal; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* 1. Accroche */
 #hook { top: 280px; height: 1210px; justify-content: center; }
@@ -209,25 +211,27 @@ body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antiali
     <div class="hl g"><span class="mask"><span data-a="mask" data-t="{{ tl.hook.l2 }}">{{ tx.hook[2] }}</span></span><span class="mask"><span data-a="mask" data-t="{{ tl.hook.l2 + 0.12 }}">{{ tx.hook[3] }}</span></span></div>
   </section>
 
-  {# 2. La preuve : les choix « Prudent » du dernier jour réglé, gagnés ou perdus #}
-  {% if proof %}
-  <section class="sc" id="proof" data-s="{{ tl.proof.s }}" data-e="{{ tl.proof.e }}">
-    <span class="chip" data-a="up" data-t="{{ tl.proof.s }}"><i></i>{{ proof.chip }}</span>
-    <div class="big" data-a="up" data-t="{{ tl.proof.s + 0.1 }}"><span class="n" data-a="steps" data-steps="{{ tl.proof.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=proof.n) }}</span></span></div>
-    <div class="cards" style="--h:{{ proof.h }}px;--gap:{{ proof.gap }}px">
-      {% for c in proof.picks %}
-      <div class="card" data-a="left" data-t="{{ tl.proof.cards[loop.index0] }}">
-        <span class="ov {{ c.res }}" data-a="show" data-t="{{ tl.proof.stamps[loop.index0] }}"></span>
-        {{ ring(proof.rs, c.p, tl.proof.cards[loop.index0] + 0.1, c.pct_n) }}
+  {# 2. La preuve : les choix « Prudent » du dernier jour réglé, gagnés ou perdus ; le foot puis le basket #}
+  {% macro proof_scene(pr, tp, sid) %}
+  <section class="sc" id="{{ sid }}" data-s="{{ tp.s }}" data-e="{{ tp.e }}">
+    <span class="chip" data-a="up" data-t="{{ tp.s }}"><i></i>{{ pr.chip }}</span>
+    <div class="big" data-a="up" data-t="{{ tp.s + 0.1 }}"><span class="n" data-a="steps" data-steps="{{ tp.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=pr.n) }}</span></span></div>
+    <div class="cards" style="--h:{{ pr.h }}px;--gap:{{ pr.gap }}px">
+      {% for c in pr.picks %}
+      <div class="card" data-a="left" data-t="{{ tp.cards[loop.index0] }}">
+        <span class="ov {{ c.res }}" data-a="show" data-t="{{ tp.stamps[loop.index0] }}"></span>
+        {{ ring(pr.rs, c.p, tp.cards[loop.index0] + 0.1, c.pct_n) }}
         <div class="tx"><div class="bet fit" data-min="28">{{ c.label }}</div>
-          <div class="mt">{{ crest(c.home_crest, 34) }}<span class="fit" data-min="22">{{ c.home }} – {{ c.away }}</span>{{ crest(c.away_crest, 34) }}</div></div>
-        <div class="rs"><span class="sc-n" data-a="up" data-t="{{ tl.proof.stamps[loop.index0] - 0.05 }}" data-d=".35">{{ c.score }}</span>
-          <span class="stamp {{ c.res }}" data-a="stamp" data-t="{{ tl.proof.stamps[loop.index0] }}"><svg viewBox="0 0 24 24">{{ icons.check if c.res == 'won' else icons.x }}</svg></span></div>
+          <div class="mt">{{ crest(c.home_crest, 34) }}<span class="fit" data-min="22" data-wrap="1">{{ c.home }} – {{ c.away }}</span>{{ crest(c.away_crest, 34) }}</div></div>
+        <div class="rs"><span class="sc-n" data-a="up" data-t="{{ tp.stamps[loop.index0] - 0.05 }}" data-d=".35">{{ c.score }}</span>
+          <span class="stamp {{ c.res }}" data-a="stamp" data-t="{{ tp.stamps[loop.index0] }}"><svg viewBox="0 0 24 24">{{ icons.check if c.res == 'won' else icons.x }}</svg></span></div>
       </div>
       {% endfor %}
     </div>
   </section>
-  {% endif %}
+    {% endmacro %}
+  {% if proof %}{{ proof_scene(proof, tl.proof, 'proof') }}{% endif %}
+  {% if proof_bk %}{{ proof_scene(proof_bk, tl.proof_bk, 'proof-bk') }}{% endif %}
 
   {# 3. Notre forme sur 7 jours #}
   {% if forme %}
@@ -382,6 +386,7 @@ body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antiali
     [].forEach.call(document.querySelectorAll('.fit'), function (el) {
       var s = parseFloat(getComputedStyle(el).fontSize), min = +el.dataset.min || 12;
       while (el.scrollWidth > el.clientWidth + 1 && s > min) { s -= 1; el.style.fontSize = s + 'px'; }
+      if (el.dataset.wrap && el.scrollWidth > el.clientWidth + 1) el.classList.add('wrap2');
     });
   }
   window.__seek = seek;

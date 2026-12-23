@@ -6,6 +6,10 @@
    - /live/sb/<championnat>/<AAAAMMJJ>.json : les matchs d'un jour (état, minute, score) pour la liste des matchs ;
    - /live/ev/<championnat>/<n° du match>.json : un match (état, minute, score, temps forts, statistiques des deux
      équipes, compositions) pour l'onglet « Match » de la fiche.
+   - /live/bk/<nba|ncaa>/<AAAAMMJJ>.json : basket (23/12/2026), les matchs d'un jour d'ESPN (jour de New York) ;
+   - /live/bk/<eul|euc>/<n°>.json : basket, un match d'EuroLeague ou d'EuroCup (site de l'EuroLeague ; n° = 8, 1 pour
+     l'EuroLeague ou 2 pour l'EuroCup, la saison, le n° du match sur 4 chiffres : « 8120260187 »).
+     Basket : { t, ev: { n° : { s, sn, cl, d, per, sc, q } } } (q : points de chaque quart-temps, ou mi-temps en NCAA).
    Seuls nos championnats sont acceptés (SLUGS, mêmes noms que probalis/football/espn.py, vérifié par les tests).
    Tests : node probalis/site/live.test.mjs (lancés aussi par tests/test_espn.py). */
 
@@ -21,6 +25,11 @@ export const SLUGS = [
 ];
 const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const PATH = /^\/live\/(sb|ev)\/([a-z0-9._]{3,24})\/(\d{5,12})\.json$/;
+// Basket (23/12/2026) : NBA et NCAA chez ESPN (tous les matchs d'un jour), EuroLeague et EuroCup sur le site de l'EuroLeague
+export const BK_ESPN = { nba: 'nba', ncaa: 'mens-college-basketball' };
+const BK_QUERY = { ncaa: '&groups=50&limit=500' };
+const BK_EL = { eul: '1', euc: '2' };
+const BK_PATH = /^\/live\/bk\/(nba|ncaa|eul|euc)\/(\d{8}|8[12]\d{8})\.json$/;
 // Nom simple et honnête : ESPN refuse les noms « Mozilla … Bot », pas celui-ci.
 const UA = 'Probalis/0.1';
 
@@ -32,6 +41,19 @@ export const STATS = ['possessionPct', 'totalShots', 'shotsOnTarget', 'wonCorner
 export const ttl = (states) => (states.includes('in') ? 30 : states.length && states.every((s) => s === 'post') ? 3600 : 120);
 
 export const route = (pathname) => {
+  const b = BK_PATH.exec(pathname);
+  if (b) {
+    const [, lg, id] = b;
+    if (BK_ESPN[lg]) {
+      if (id.length !== 8) return null;
+      return { kind: 'bks', slug: lg, id, url: 'https://site.api.espn.com/apis/site/v2/sports/basketball/' + BK_ESPN[lg] +
+        '/scoreboard?dates=' + id + (BK_QUERY[lg] || '') };
+    }
+    const e = /^8([12])(\d{4})(\d{4})$/.exec(id);
+    if (!e || e[1] !== BK_EL[lg]) return null;
+    return { kind: 'bke', slug: lg, id, url: 'https://live.euroleague.net/api/Header?gamecode=' + (+e[3]) + '&seasoncode=' +
+      (e[1] === '1' ? 'E' : 'U') + e[2] };
+  }
   const m = PATH.exec(pathname);
   if (!m || !SLUGS.includes(m[2])) return null;
   if (m[1] === 'sb' && !/^\d{8}$/.test(m[3])) return null;
@@ -62,6 +84,70 @@ export const compactScoreboard = (data, now = Date.now()) => {
     ev[String(e.id)] = { ...st, sc: side.home && side.away ? [int(side.home.score), int(side.away.score)] : null };
   }
   return { t: now, ev };
+};
+
+// ---------- Basket ----------
+// Matchs d'un jour d'ESPN (NBA, NCAA) : { t, ev: { n° : { s, sn, cl, d, per, sc, q } } }
+export const compactBasket = (data, now = Date.now()) => {
+  const ev = {};
+  for (const e of (data && data.events) || []) {
+    const comp = (e.competitions || [])[0] || {};
+    const side = {};
+    for (const c of comp.competitors || []) side[c.homeAway] = c;
+    const st = e.status || comp.status || {};
+    const q = (c) => ((c && c.linescores) || []).map((x) => int(x.value != null ? x.value : x.displayValue));
+    ev[String(e.id)] = {
+      ...status(st), per: int(st.period),
+      sc: side.home && side.away ? [int(side.home.score), int(side.away.score)] : null,
+      q: side.home && side.away ? [q(side.home), q(side.away)] : null
+    };
+  }
+  return { t: now, ev };
+};
+
+// Un match d'EuroLeague ou d'EuroCup (« Header » du site de l'EuroLeague ; vide tant que le match n'a pas commencé).
+// Les points de chaque quart-temps y sont cumulés : on les remet quart par quart.
+export const compactEuroleague = (raw, id, now = Date.now()) => {
+  let g = null;
+  try { g = raw && String(raw).trim() ? JSON.parse(raw) : null; } catch (e) { g = null; }
+  const pre = { s: 'pre', sn: 'STATUS_SCHEDULED', cl: null, d: null, per: null, sc: null, q: null };
+  if (!g || typeof g !== 'object') return { t: now, ev: { [id]: pre } };
+  const h = int(g.ScoreA);
+  const a = int(g.ScoreB);
+  const per = int(g.Quarter);
+  const clock = String(g.RemainingPartialTime || '').trim().replace(/^0(\d:)/, '$1');
+  const cum = (side) => [1, 2, 3, 4].map((i) => int(g['ScoreQuarter' + i + side]));
+  const ot = (side) => int(g['ScoreExtraTime' + side]);
+  const parts = (side, total, upto) => {
+    const c = cum(side);
+    const out = [];
+    let prev = 0;
+    for (let i = 0; i < Math.min(upto, 4); i++) {
+      const v = c[i] == null ? prev : c[i];
+      out.push(Math.max(0, v - prev));
+      prev = v;
+    }
+    if (upto > 4 && total != null) out.push(Math.max(0, total - prev));  // prolongations, toutes ensemble
+    return out;
+  };
+  const played = h != null && a != null && (h > 0 || a > 0);
+  const live = g.Live === true || g.Live === 'true';
+  let s = 'pre';
+  let sn = 'STATUS_SCHEDULED';
+  if (live) {
+    s = 'in';
+    const end = clock === '0:00' || clock === '00:00';
+    sn = end && per === 2 ? 'STATUS_HALFTIME' : end ? 'STATUS_END_PERIOD' : 'STATUS_IN_PROGRESS';
+  } else if (played && String(g.GameTime || '').trim() !== '') {
+    s = 'post';
+    sn = 'STATUS_FINAL';
+  }
+  const upto = s === 'post' ? (ot('A') || ot('B') ? 5 : 4) : s === 'in' ? Math.max(1, per || 1) : 0;
+  return {
+    t: now,
+    ev: { [id]: { s, sn, cl: s === 'in' ? clock || null : null, d: null, per: s === 'in' ? per : s === 'post' ? upto : null,
+      sc: s === 'pre' ? null : [h, a], q: upto ? [parts('A', h, upto), parts('B', a, upto)] : null } }
+  };
 };
 
 const who = (k, i) => {
@@ -233,11 +319,12 @@ export async function onRequest(ctx) {
     // Match ou jour inconnu d'ESPN : gardé 10 min aussi, pour ne pas lui renvoyer la même demande à chaque visite
     if (res.status === 404 || res.status === 400) return keep(reply('{}', 404, 600));
     if (!res.ok) return reply('{}', 502, 0);
-    data = await res.json();
+    data = r.kind === 'bke' ? await res.text() : await res.json();  // EuroLeague : réponse vide avant le match
   } catch (e) {
     return reply('{}', 502, 0);
   }
-  const out = r.kind === 'sb' ? compactScoreboard(data) : compactSummary(data);
-  const states = r.kind === 'sb' ? Object.values(out.ev).map((e) => e.s) : [out.s];
+  const out = r.kind === 'sb' ? compactScoreboard(data) : r.kind === 'bks' ? compactBasket(data)
+    : r.kind === 'bke' ? compactEuroleague(data, r.id) : compactSummary(data);
+  const states = r.kind === 'ev' ? [out.s] : Object.values(out.ev).map((e) => e.s);
   return keep(reply(JSON.stringify(out), 200, ttl(states)));
 }

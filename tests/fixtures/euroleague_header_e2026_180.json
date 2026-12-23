@@ -1,0 +1,20 @@
+{
+ "Live": false,
+ "TeamA": "OLYMPIACOS PIRAEUS",
+ "TeamB": "PARTIZAN MOZZART BET BELGRADE",
+ "ScoreA": "80",
+ "ScoreB": "71",
+ "GameTime": "40:00",
+ "RemainingPartialTime": "00:00",
+ "Quarter": "",
+ "ScoreQuarter1A": 18,
+ "ScoreQuarter2A": 35,
+ "ScoreQuarter3A": 53,
+ "ScoreQuarter4A": 80,
+ "ScoreExtraTimeA": 0,
+ "ScoreQuarter1B": 18,
+ "ScoreQuarter2B": 38,
+ "ScoreQuarter3B": 54,
+ "ScoreQuarter4B": 71,
+ "ScoreExtraTimeB": 0
+}

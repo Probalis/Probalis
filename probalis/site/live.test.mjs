@@ -108,3 +108,37 @@ assert.equal((await onRequest(req('/live/ev/eng.1/7654321.json'))).status, 404);
 assert.equal(misses, 1, 'match inconnu gardé aussi');
 
 console.log('Relais du direct : tous les tests réussis');
+
+// Basket (23/12/2026) : NBA et NCAA (ESPN, un jour), EuroLeague et EuroCup (site de l'EuroLeague, un match)
+{
+  const { compactBasket, compactEuroleague } = await import('./live.mjs');
+  assert.equal(route('/live/bk/nba/20261222.json').url,
+    'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261222');
+  assert.equal(route('/live/bk/ncaa/20261222.json').url,
+    'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?dates=20261222&groups=50&limit=500');
+  assert.equal(route('/live/bk/eul/8120260187.json').url, 'https://live.euroleague.net/api/Header?gamecode=187&seasoncode=E2026');
+  assert.equal(route('/live/bk/euc/8220260045.json').url, 'https://live.euroleague.net/api/Header?gamecode=45&seasoncode=U2026');
+  for (const bad of ['/live/bk/nba/8120260187.json', '/live/bk/eul/20261222.json', '/live/bk/eul/8220260187.json',
+    '/live/bk/euc/8120260045.json', '/live/bk/wnba/20261222.json', '/live/bk/nba/2026122.json']) {
+    assert.equal(route(bad), null, bad);
+  }
+  const nba = compactBasket(load('espn_scoreboard_nba_20261222.json'), 1);
+  const g = nba.ev['401910169'];
+  assert.deepEqual([g.s, g.sn, g.per, g.sc], ['post', 'STATUS_FINAL', 4, [109, 102]]);
+  assert.deepEqual(g.q, [[29, 25, 24, 31], [21, 35, 27, 19]]);
+  const raw = readFileSync(fileURLToPath(new URL('euroleague_header_e2026_180.json', FIX)), 'utf-8');
+  const el = compactEuroleague(raw, '8120260180', 1).ev['8120260180'];
+  assert.deepEqual([el.s, el.sn, el.sc], ['post', 'STATUS_FINAL', [80, 71]]);
+  assert.deepEqual(el.q, [[18, 17, 18, 27], [18, 20, 16, 17]]);
+  assert.deepEqual(compactEuroleague('', '8120260187', 1).ev['8120260187'].s, 'pre');
+  // En cours : 2e quart-temps, 5:32 à jouer ; puis la pause
+  const live = JSON.stringify({ Live: true, ScoreA: '40', ScoreB: '38', Quarter: '2', RemainingPartialTime: '05:32', GameTime: '14:28',
+    ScoreQuarter1A: 22, ScoreQuarter2A: 40, ScoreQuarter3A: 0, ScoreQuarter4A: 0, ScoreQuarter1B: 20, ScoreQuarter2B: 38,
+    ScoreQuarter3B: 0, ScoreQuarter4B: 0, ScoreExtraTimeA: 0, ScoreExtraTimeB: 0 });
+  const lv = compactEuroleague(live, '8120260187', 1).ev['8120260187'];
+  assert.deepEqual([lv.s, lv.sn, lv.per, lv.cl, lv.sc], ['in', 'STATUS_IN_PROGRESS', 2, '5:32', [40, 38]]);
+  assert.deepEqual(lv.q, [[22, 18], [20, 18]]);
+  const ht = compactEuroleague(live.replace('"05:32"', '"00:00"'), '8120260187', 1).ev['8120260187'];
+  assert.equal(ht.sn, 'STATUS_HALFTIME');
+  console.log('relais du basket : ok');
+}

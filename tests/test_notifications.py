@@ -255,7 +255,9 @@ def test_alert_function_mute_route_and_cup_slugs():
     assert 'body.action === "mute"' in fn and "al:mute:" in fn and "push_subs?endpoint=eq." in fn
     assert "muted.has(`al:mute:${id}:${s.id}`)" in fn
     # Même correction que la branche des coupes (noms ESPN à tiret bas, « esp.copa_del_rey ») : fusion sans conflit
-    assert r"/^[a-z0-9._]{3,24}\/\d{5,12}$/.test(m.e)" in fn
+    # 23/12/2026 : l'adresse du direct est faite par core.mjs (livePath), basket compris
+    core = (FN / "alerts" / "core.mjs").read_text(encoding="utf-8")
+    assert r"/^[a-z0-9._]{3,24}\/\d{5,12}$/.test(e)" in core and "livePath(m)" in fn
     web = (FN / "_shared" / "webpush.ts").read_text(encoding="utf-8")
     assert "const { ttl, urgency, ...shown } = msg;" in web and "Urgency: urgency ??" in web
 

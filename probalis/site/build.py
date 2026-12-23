@@ -27,6 +27,7 @@ from ..football.fixtures import normalize
 from ..football.engine import load_params
 from ..football.leagues import BY_CODE, LEAGUES
 from ..basket import days as bdays
+from ..basket.data import Game as BGame
 from ..basket import history as bhistory
 from . import basket_site, config, explain, history, i18n, picks, qr, site_text
 from .today import message as today_message
@@ -706,7 +707,8 @@ def _coupon_view(cp: dict, ms: dict, lang: str, slugs: set, pv=None) -> dict:
             "add": [leg["add"] for leg in legs] if all(leg["add"] for leg in legs) else None}
 
 
-def _day_view(day: str, e: dict, lang: str, slugs: set, why: dict | None = None, fams: bool = False, pv=None) -> dict:
+def _day_view(day: str, e: dict, lang: str, slugs: set, why: dict | None = None, fams: bool = False, pv=None,
+              filters: dict | None = None) -> dict:
     """fams : avec les listes des filtres par type (onglet Paris) ; None pour un jour d'avant les filtres.
     pv : vue d'un pari du sport (foot par défaut). Les jours du basket ont la même forme que ceux du foot."""
     pv = pv or _pick_view
@@ -717,17 +719,18 @@ def _day_view(day: str, e: dict, lang: str, slugs: set, why: dict | None = None,
     fam = None
     if fams and "fam" in e:  # listes par type (Premium) : filtre -> niveau -> cartes
         fam = {f: {tier: [pv(c, ms[c["mid"]], lang, slugs, why) for c in (e["fam"].get(f) or {}).get(tier, [])]
-                   for tier in picks.TIERS} for f in picks.FILTERS}
+                   for tier in picks.TIERS} for f in (filters or picks.FILTERS)}
     d = date.fromisoformat(day)
     return {"key": day, "label": i18n.day_med(d, lang), "wd": i18n.weekday_short(d, lang), "dnum": d.day,
             "tiers": tiers, "coupons": coupons, "fam": fam, "empty": not any(tiers.values())}
 
 
 def _paris_days(hist: dict, today: str, lang: str, slugs: set, horizon: int = 7, why: dict | None = None,
-                pv=None) -> list[dict]:
+                pv=None, filters: dict | None = None) -> list[dict]:
     """Jours affichés dans l'onglet Paris : aujourd'hui (liste figée) et les jours suivants."""
     last = (date.fromisoformat(today) + timedelta(days=horizon)).isoformat()
-    return [_day_view(day, e, lang, slugs, why, fams=True, pv=pv) for day, e in sorted(hist.get("days", {}).items())
+    return [_day_view(day, e, lang, slugs, why, fams=True, pv=pv, filters=filters)
+            for day, e in sorted(hist.get("days", {}).items())
             if today <= day <= last and (any(e.get("tiers", {}).values()) or e.get("coupons"))]
 
 
@@ -816,23 +819,30 @@ def _video_tix(pdays: list[dict], today: str, soon: datetime, sport: str) -> lis
     return tix
 
 
+def _video_proof(hist: dict, today: str, lang: str, slugs: set, pv=None) -> dict | None:
+    """Les paris « Prudent » du dernier jour réglé en entier (avant aujourd'hui), pour la scène « preuve » de la vidéo :
+    au moins deux réglés, aucun encore en attente. pv : vue d'un pari du sport (basket : basket_site.pick_view)."""
+    days = hist.get("days") or {}
+    for day in sorted((d for d, e in days.items() if d < today and e.get("frozen")), reverse=True):
+        v = _day_view(day, days[day], lang, slugs, pv=pv)
+        allp = v["tiers"].get("safe", [])
+        lst = [c for c in allp if c["res"] in ("won", "lost")]
+        if len(lst) >= 2 and all(c["res"] in ("won", "lost", "void") for c in allp):  # jour entièrement réglé
+            return {"day": day, "won": sum(1 for c in lst if c["res"] == "won"), "n": len(lst),
+                    "picks": [{"label": c["label"], "home": c["match"]["home"], "away": c["match"]["away"],
+                               "home_crest": c["match"]["home_crest"], "away_crest": c["match"]["away_crest"],
+                               "score": c["match"]["score"], "pct": c["pct"], "res": c["res"]} for c in lst]}
+    return None
+
+
 def _video_data(hist: dict, today: str, lang: str, slugs: set, pdays: list[dict], forme: dict | None,
                 views: list[dict], bdata: dict, now: datetime, bhist: dict | None = None) -> dict:
     """Données de la vidéo du jour (23/12/2026, choix « preuve + mystère ») : les paris « Prudent » du dernier jour
     réglé en entier, notre forme, puis les matchs des tickets du jour SANS leur pari (réservé aux comptes, comme sur
     la vitrine). Écrit dans data/cache, jamais publié tel quel : la vidéo est fabriquée juste après."""
-    days = hist.get("days") or {}
-    proof = None
-    for day in sorted((d for d, e in days.items() if d < today and e.get("frozen")), reverse=True):
-        v = _day_view(day, days[day], lang, slugs)
-        allp = v["tiers"].get("safe", [])
-        lst = [c for c in allp if c["res"] in ("won", "lost")]
-        if len(lst) >= 2 and all(c["res"] in ("won", "lost", "void") for c in allp):  # jour entièrement réglé
-            proof = {"day": day, "won": sum(1 for c in lst if c["res"] == "won"), "n": len(lst),
-                     "picks": [{"label": c["label"], "home": c["match"]["home"], "away": c["match"]["away"],
-                                "home_crest": c["match"]["home_crest"], "away_crest": c["match"]["away_crest"],
-                                "score": c["match"]["score"], "pct": c["pct"], "res": c["res"]} for c in lst]}
-            break
+    proof = _video_proof(hist, today, lang, slugs)
+    # Basket (23/12/2026) : son bilan aussi, dans une deuxième scène « preuve » juste après celle du foot
+    proof_bk = _video_proof(bhist or {}, today, lang, set(), pv=basket_site.pick_view)
     soon = now + timedelta(minutes=30)  # la vidéo ne montre que des matchs encore à jouer
     tix = _video_tix(pdays, today, soon, "foot")
     bviews = [basket_site.match_view(m, lang) for m in bdata.get("matches") or [] if m["league"] in basket_site.BY_CODE]
@@ -844,7 +854,8 @@ def _video_data(hist: dict, today: str, lang: str, slugs: set, pdays: list[dict]
         fm["ann"] = sum(x["p"] for x in forme["days"]) / forme["n"]
         fm["days"] = [{"d": x["d"].isoformat(), "won": x["won"], "n": x["n"], "lost": [dt["lost"] for dt in x["dots"]]}
                       for x in forme["days"]]
-    return {"lang": lang, "today": today, "built": now.isoformat(), "proof": proof, "forme": fm, "tickets": tix,
+    return {"lang": lang, "today": today, "built": now.isoformat(), "proof": proof, "proof_bk": proof_bk, "forme": fm,
+            "tickets": tix,
             "n_foot": sum(1 for v in views if picks.day_key(v["kickoff"]) == today),
             "n_basket": sum(1 for v in bviews if picks.day_key(v["kickoff"]) == today)}
 
@@ -900,7 +911,8 @@ def _rate_view(r: dict, lang: str) -> dict:
 PERIODS = (("yday", 1), ("d7", 7), ("d30", 30), ("all", None))
 
 
-def _period(days: dict, today: str, key: str, n: int | None, lang: str, since: str | None) -> dict:
+def _period(days: dict, today: str, key: str, n: int | None, lang: str, since: str | None,
+            filters: dict | None = None) -> dict:
     t = i18n.UI[lang]
     td = date.fromisoformat(today)
     if n is None:
@@ -912,7 +924,7 @@ def _period(days: dict, today: str, key: str, n: int | None, lang: str, since: s
         a = td - timedelta(days=n - 1)
         sub = {d: e for d, e in days.items() if a.isoformat() <= d <= today}
         rng = t["per_range"].format(a=i18n.day_med(a, lang), b=i18n.day_med(td, lang))
-    s = history.summary(sub)
+    s = history.summary(sub, filters)
     return {"key": key, "label": t["per_" + key], "range": rng, "short": n is not None and n <= 7,
             "tiers": [{"key": k, "name": t["tier_" + k], **_rate_view(r, lang)} for k, r in s["tiers"].items()],
             "coupons": [{"target": k, "title": t["coupon_target"].format(n=k), **_rate_view(r, lang)}
@@ -921,9 +933,10 @@ def _period(days: dict, today: str, key: str, n: int | None, lang: str, since: s
             "settled": sum(r["n"] for r in s["tiers"].values())}
 
 
-def _history_view(hist: dict, today: str, lang: str, slugs: set, n_days: int = 30, pv=None) -> dict:
+def _history_view(hist: dict, today: str, lang: str, slugs: set, n_days: int = 30, pv=None,
+                  filters: dict | None = None) -> dict:
     t = i18n.UI[lang]
-    s = history.summary(hist.get("days", {}))
+    s = history.summary(hist.get("days", {}), filters)
     frozen = sorted((d for d, e in hist.get("days", {}).items()
                      if e.get("frozen") and (any((e.get("tiers") or {}).values()) or e.get("coupons"))), reverse=True)
     days = []
@@ -940,7 +953,7 @@ def _history_view(hist: dict, today: str, lang: str, slugs: set, n_days: int = 3
     return {"tiers": [{"key": k, "name": t["tier_" + k], **_rate_view(r, lang)} for k, r in s["tiers"].items()],
             "coupons": [{"target": k, "title": t["coupon_target"].format(n=k), **_rate_view(r, lang)}
                         for k, r in s["coupons"].items()],
-            "periods": [_period(hist.get("days", {}), today, k, n, lang, since) for k, n in PERIODS],
+            "periods": [_period(hist.get("days", {}), today, k, n, lang, since, filters) for k, n in PERIODS],
             "has_fam": s["has_fam"], "days": days, "since": since,
             "settled": sum(r["n"] for r in s["tiers"].values())}
 
@@ -1100,7 +1113,7 @@ def _push_logo(team: dict) -> str | None:
 RESULTS_DAYS = 21  # jours de scores publiés pour le carnet « Mes paris »
 
 
-def _results_data(hist: dict, now: datetime) -> dict:
+def _results_data(hist: dict, now: datetime, bhist: dict | None = None) -> dict:
     """Scores des matchs finis des RESULTS_DAYS derniers jours, pour régler les coupons du carnet « Mes paris » dans
     l'appli du membre (public : les scores le sont, et l'historique les publie déjà). « m » : n° du match -> [buts
     domicile, buts extérieur, corners domicile, corners extérieur, cartons domicile, cartons extérieur] (corners et
@@ -1123,7 +1136,18 @@ def _results_data(hist: dict, now: datetime) -> dict:
             m[mid] = [int(sc[0]), int(sc[1]), co[0], co[1], ca[0], ca[1]]
             if mt.get("nost"):
                 n.append(mid)
-    return {"built": now.isoformat(timespec="seconds"), "m": m, "v": sorted(set(v)), "n": sorted(set(n))}
+    b = {}  # basket (23/12/2026) : [points domicile, points extérieur, 1re mi-temps domicile, 1re mi-temps extérieur]
+    for mid, rec in ((bhist or {}).get("matches") or {}).items():
+        if rec.get("kickoff", "")[:10] < lo:
+            continue
+        if rec.get("void"):
+            v.append(mid)
+        elif rec.get("score"):
+            g = BGame(rec["league"], mid, rec["kickoff"], 0, "", rec["home"], rec["away"], played=True,
+                      hs=rec["score"][0], as_=rec["score"][1], hq=rec.get("hq") or [], aq=rec.get("aq") or [])
+            half = g.half
+            b[mid] = [int(g.hs), int(g.as_), half[0] if half else None, half[1] if half else None]
+    return {"built": now.isoformat(timespec="seconds"), "m": m, "b": b, "v": sorted(set(v)), "n": sorted(set(n))}
 
 
 ALERTS_WINDOW = (4, 30)  # heures : des matchs commencés il y a 4 h au plus à ceux qui commencent dans 30 h
@@ -1786,13 +1810,19 @@ def build(data: dict) -> Path:
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     # Données complètes (probabilités) : seulement dans le dossier protégé, envoyé après vérification du compte
     tk = {lang: _ticket_data(data["matches"], lang, now) for lang in i18n.LANGS}
+    for lang in i18n.LANGS:  # basket dans le même constructeur de coupons (23/12/2026)
+        tk[lang]["matches"] = sorted(tk[lang]["matches"] + basket_site.ticket_matches(bdata, lang, now),
+                                     key=lambda x: x["k"])
     lk_dir = _lk_dir(cfg)
     _write_locked(lk, tk, version, data, PUBLIC / lk_dir)
-    _dump(PUBLIC / lk_dir / "data" / "alerts.json", _alerts_data(data["matches"], refs, now), lk_dir != "lk")
+    al = _alerts_data(data["matches"], refs, now)
+    # Basket dans les mêmes alertes (23/12/2026) : cloche, équipes suivies, début, mi-temps et fin du match
+    al["matches"] = sorted(al["matches"] + basket_site.alerts_matches(bdata, now, ALERTS_WINDOW), key=lambda x: x["k"])
+    _dump(PUBLIC / lk_dir / "data" / "alerts.json", al, lk_dir != "lk")
     _write_guard(cfg, lk_dir)
     _write_live()
     history.save(hist, PUBLIC / "data", now)
-    _dump(PUBLIC / "data" / "results.json", _results_data(hist, now))  # carnet « Mes paris »
+    _dump(PUBLIC / "data" / "results.json", _results_data(hist, now, bhist))  # carnet « Mes paris » (foot et basket)
     _dump(PUBLIC / "data" / "today.json", today_message(data, now))  # notification du matin (fonction alerts)
     n_logos = LOGOS.publish(PUBLIC)
     print(f"Logos : {n_logos // 2} publiés sur notre site" + (f", {len(LOGOS.missing)} encore chez TheSportsDB"

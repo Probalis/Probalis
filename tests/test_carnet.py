@@ -134,3 +134,49 @@ def test_server_settling_never_overwrites_and_runs_rarely():
     assert body.index("allowed(req)") < body.index("settleBook(now, dry)")
     assert re.search(r"try \{\s*book = await settleBook\(now, dry\);\s*\} catch", body)
 
+
+
+def test_results_data_has_basket_scores():
+    """23/12/2026 : scores du basket dans results.json (« b ») pour régler les coupons de basket du carnet."""
+    now = datetime(2026, 12, 23, 12, 0, tzinfo=timezone.utc)
+    bhist = {"matches": {
+        "nba-1": {"league": "NBA", "kickoff": "2026-12-23T00:00Z", "home": "A", "away": "B", "score": [109, 102],
+                  "hq": [29, 25, 24, 31], "aq": [21, 35, 27, 19]},
+        "ncaa-2": {"league": "NCAA", "kickoff": "2026-12-22T19:00Z", "home": "C", "away": "D", "score": [70, 60],
+                   "hq": [30, 40], "aq": [28, 32]},
+        "eul-3": {"league": "EUL", "kickoff": "2026-12-22T19:00Z", "home": "E", "away": "F", "score": [80, 78]},
+        "nba-4": {"league": "NBA", "kickoff": "2026-12-22T19:00Z", "home": "G", "away": "H", "void": True},
+        "nba-5": {"league": "NBA", "kickoff": "2026-11-01T19:00Z", "home": "I", "away": "J", "score": [1, 0]},
+        "nba-6": {"league": "NBA", "kickoff": "2026-12-24T01:00Z", "home": "K", "away": "L"}}}
+    out = build._results_data({"days": {}}, now, bhist)
+    assert out["b"] == {"nba-1": [109, 102, 54, 56], "ncaa-2": [70, 60, 30, 28], "eul-3": [80, 78, None, None]}
+    assert out["v"] == ["nba-4"]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node absent")
+def test_app_js_settles_basket_like_python():
+    """Les paris de basket du carnet sont réglés dans app.js comme basket/markets.settle (ligne exacte : remboursé ;
+    1re mi-temps inconnue : remboursé, comme l'historique du basket)."""
+    from probalis.basket.data import Game
+    from probalis.basket.markets import settle as bsettle
+    legs = [{"mid": "m", "key": "bk_ml", "line": None, "sel": s} for s in ("1", "2")]
+    for key, lines in (("bk_hc", (-6.5, -5.0, 3.5)), ("bk_ou", (150.5, 152.0)), ("bk_tt1", (80.5, 81.0)),
+                       ("bk_tt2", (70.5, 71.0)), ("bk_ou_1h", (75.5, 76.0))):
+        sels = ("1", "2") if key == "bk_hc" else ("over", "under")
+        legs += [{"mid": "m", "key": key, "line": ln, "sel": s} for ln in lines for s in sels]
+    games = [(81, 71, [20, 18, 20, 23], [17, 20, 16, 18]), (76, 76, [], []), (70, 81, [10, 66], [40, 41]),
+             (86, 66, [19, 19, 19, 19], [17, 17, 16, 16])]
+    cases = [(lg, g) for lg in legs for g in games]
+    script = (_book_calc() + "\nvar cases = " + json.dumps(cases) + ";\n"
+              "console.log(JSON.stringify(cases.map(function (c) { var g = c[1], k = g[2].length ? (g[2].length === 2 ? 1 : 2) : 0;"
+              " var h1 = k ? [g[2].slice(0, k).reduce(function (a, b) { return a + b; }, 0),"
+              " g[3].slice(0, k).reduce(function (a, b) { return a + b; }, 0)] : [null, null];"
+              " return legState(c[0], { m: {}, b: { m: [g[0], g[1], h1[0], h1[1]] }, v: {}, n: {} }); })));")
+    out = json.loads(subprocess.run(["node"], input=script, capture_output=True, text=True, check=True,
+                                    encoding="utf-8").stdout)
+    for (lg, (hs, as_, hq, aq)), got in zip(cases, out):
+        league = "NCAA" if len(hq) == 2 else "NBA"
+        g = Game(league, "m", "2026-12-23T00:00Z", 0, "", "A", "B", played=True, hs=hs, as_=as_, hq=hq, aq=aq)
+        r = bsettle(lg["key"], lg["sel"], lg["line"], g)
+        want = "void" if r is None else ("won" if r else "lost")
+        assert got == want, (lg, hs, as_, hq, aq)

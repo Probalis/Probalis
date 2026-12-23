@@ -298,8 +298,19 @@ for (const k of ["pw", "pm", "x", "px", "rx"]) for (const l of ["fr", "en"]) {
     v: ["9"], n: ["3"] });
   assert.deepEqual(R.v, { "9": 1 });
   assert.deepEqual(R.n, { "3": 1 });
-  assert.deepEqual(A.bookResults(null), { m: {}, v: {}, n: {} });
+  assert.deepEqual(A.bookResults(null), { m: {}, b: {}, v: {}, n: {} });
   const leg = (mid, key, line, sel) => ({ mid, key, line, sel });
+  {
+    const RB = A.bookResults({ m: {}, b: { "nba-1": [109, 102, 54, 56], "eul-2": [80, 78, null, null] } });
+    assert.equal(A.legState(leg("nba-1", "bk_ml", null, "1"), RB), "won");
+    assert.equal(A.legState(leg("nba-1", "bk_hc", -7.0, "1"), RB), "void");        // 109 - 102 - 7 = 0 : remboursé
+    assert.equal(A.legState(leg("nba-1", "bk_ou", 210.5, "over"), RB), "won");
+    assert.equal(A.legState(leg("nba-1", "bk_tt2", 102.5, "under"), RB), "won");
+    assert.equal(A.legState(leg("nba-1", "bk_ou_1h", 111.5, "under"), RB), "won");
+    assert.equal(A.legState(leg("eul-2", "bk_ou_1h", 80.5, "over"), RB), "void");  // pause inconnue : remboursé
+    assert.equal(A.legState(leg("nba-9", "bk_ml", null, "1"), RB), null);          // pas encore joué
+    assert.deepEqual(A.settleSlips([{ id: "k", legs: [leg("nba-1", "bk_ml", null, "2")] }], RB), { won: [], lost: ["k"], void: [] });
+  }
   const slips = [
     { id: "a", legs: [leg("1", "1x2", null, "1"), leg("1", "ou", 2.5, "over")] },          // 2-1 : les deux passent
     { id: "b", legs: [leg("1", "1x2", null, "1"), leg("2", "btts", null, "yes")] },         // 0-0 : perdu
@@ -332,6 +343,71 @@ for (const k of ["pw", "pm", "x", "px", "rx"]) for (const l of ["fr", "en"]) {
   assert.equal(A.todayTexts(f, "2026-12-24"), null);          // fichier d'hier : rien n'est annoncé
   assert.equal(A.todayTexts(null, "2026-12-23"), null);
   assert.equal(A.todayTexts({ day: "2026-12-23", fr: f.fr }, "2026-12-23"), null);
+}
+
+
+// ---------- Basket (23/12/2026) : début, mi-temps, fin du match et bilan des paris ----------
+// D'après le vrai 109-102 du 22/12/2026 (quart-temps 29-25-24-31 contre 21-35-27-19 : 54-56 à la pause)
+{
+  const bk = { s: "basket-2026-12-23-boston-portland", e: "nba/401910169", bd: "20261222", sp: "b", l: "NBA",
+    k: "2026-12-23T00:30:00+00:00", h: "Boston Celtics", a: "Portland Trail Blazers", lg: { fr: "NBA", en: "NBA" },
+    top: { fr: "Plus de 210,5 points · 72 %", en: "Over 210.5 points · 72%" },
+    pk: [["bk_ou", 210.5, "over", 1, { fr: "Plus de 210,5 points", en: "Over 210.5 points" }],
+      ["bk_ml", null, "1", 1, { fr: "Boston Celtics gagne", en: "Boston Celtics win" }],
+      ["bk_hc", -7.0, "1", 1, { fr: "Boston Celtics -7", en: "Boston Celtics -7" }],
+      ["bk_ou_1h", 108.5, "under", 1, { fr: "Moins de 108,5 points en 1re mi-temps", en: "Under 108.5 first-half points" }]] };
+  const KO = Date.parse(bk.k);
+  // Le direct : un fichier par jour pour la NBA, un par match pour l'EuroLeague
+  assert.equal(A.livePath(bk), "bk/nba/20261222");
+  assert.equal(A.livePath({ ...bk, e: "eul/8120260187", bd: null, l: "EUL" }), "bk/eul/8120260187");
+  assert.equal(A.livePath({ ...bk, bd: null }), null);
+  assert.equal(A.livePath({ e: "eng.1/740000" }), "ev/eng.1/740000");
+  const day = { ev: { "401910169": { s: "post", sn: "STATUS_FINAL", per: 4, sc: [109, 102], q: [[29, 25, 24, 31], [21, 35, 27, 19]] } } };
+  assert.deepEqual(A.liveOf(bk, day), day.ev["401910169"]);
+  assert.equal(A.liveOf(bk, { ev: {} }), null);
+  // Un match dure plus longtemps : direct lu jusqu'à 4 h 30 après l'heure prévue
+  assert.equal(A.phase(bk, KO + 200 * 60000), "live");
+  assert.equal(A.phase({ k: bk.k }, KO + 200 * 60000), null);
+  // Début : seulement pendant le 1er quart-temps
+  const ko1 = A.events(bk, "live", { s: "in", sn: "STATUS_IN_PROGRESS", per: 1, cl: "10:12", sc: [4, 2], q: [[4], [2]] }, KO + 5 * 60000);
+  assert.deepEqual(ko1.map((e) => [e.kind, e.send]), [["ko", true]]);
+  assert.equal(A.events(bk, "live", { s: "in", per: 3, cl: "5:00", sc: [70, 72] }, KO + 80 * 60000)[0].send, false);
+  // Mi-temps : 54-56 ; le pari de la 1re mi-temps (moins de 108,5) est perdu, le total déjà dépassé ? pas encore
+  const ht = A.events(bk, "live", { s: "in", sn: "STATUS_HALFTIME", per: 2, cl: "0:00", sc: [54, 56], q: [[29, 25], [21, 35]] }, KO + 70 * 60000);
+  assert.deepEqual(ht.map((e) => e.kind), ["ko", "ht"]);
+  const mh = A.message(bk, ht[1], "fr", true);
+  assert.equal(mh.title, "Mi-temps");
+  assert.equal(mh.body, "Boston Celtics 54-56 Portland Trail Blazers\nParis du match : 1 déjà perdu, 3 encore en jeu");
+  // Fin : 109-102 ; Boston -7 : remboursé (écart de 7 tout juste)
+  const ft = A.events(bk, "live", day.ev["401910169"], KO + 150 * 60000).find((e) => e.kind === "ft");
+  assert.deepEqual([ft.send, ft.score, ft.h1, ft.aet], [true, [109, 102], [54, 56], false]);
+  const mf = A.message(bk, ft, "fr", true, "h", true);
+  assert.equal(mf.title, "Fin du match");
+  assert.equal(mf.body, "Boston Celtics 109-102 Portland Trail Blazers\nParis du match : 2 gagnés sur 3 · 1 remboursé\n" +
+    "Plus de 210,5 points : validé\nBoston Celtics gagne : validé\nBoston Celtics -7 : remboursé\n" +
+    "Moins de 108,5 points en 1re mi-temps : perdu");
+  const free = A.message(bk, ft, "fr", false);
+  assert.equal(free.body, "Boston Celtics 109-102 Portland Trail Blazers");  // sans les paris : le score seulement
+  // Avant le match : le titre du basket
+  const pre = A.message(bk, { key: "pre", kind: "pre" }, "fr", true);
+  assert.equal(pre.title, "Début du match dans 1 h");
+  assert.equal(pre.body, "Boston Celtics – Portland Trail Blazers · NBA\nLe plus sûr : Plus de 210,5 points · 72 %");
+  assert.equal(A.message(bk, { key: "pre", kind: "pre" }, "en", false).title, "Tip-off in 1 hour");
+  // Après prolongation ; fin vue trop tard : notée, sans alerte
+  const ot = A.events(bk, "live", { s: "post", sn: "STATUS_FINAL", per: 5, sc: [120, 118], q: [[30, 25, 24, 31, 10], [21, 35, 27, 27, 8]] }, KO + 300 * 60000);
+  assert.deepEqual([ot[1].aet, ot[1].send], [true, false]);
+  assert.match(A.message(bk, ot[1], "fr", false).body, /\(après prolongation\)$/);
+  // Cloche et « Couper ce match » : n° ESPN ; EuroLeague : n° à 10 chiffres
+  assert.equal(A.espnId(bk), "401910169");
+  assert.equal(A.espnId({ e: "eul/8120260187" }), "8120260187");
+  assert.equal(A.wants({ match_alerts: ["401910169"] }, bk), "bell");
+  assert.equal(A.wants({ favorite_teams: ["Boston Celtics"] }, bk), "team");
+  // Règles des paris (comme probalis/basket/markets.settle)
+  assert.equal(A.bkWins("bk_tt2", 102.0, "over", 109, 102, null), "void");
+  assert.equal(A.bkWins("bk_hc", 3.5, "2", 100, 104, null), true);   // domicile +3,5, battu de 4 : extérieur gagnant
+  assert.equal(A.bkWins("bk_hc", 3.5, "2", 100, 103, null), false);  // battu de 3 seulement
+  assert.equal(A.bkDecided(["bk_ou", 210.5, "under"], 110, 101, null), false);  // 211 : « moins » déjà perdu
+  assert.equal(A.bkDecided(["bk_ml", null, "1"], 110, 101, null), null);
 }
 
 console.log("alertes : tous les tests sont passés");

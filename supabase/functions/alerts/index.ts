@@ -32,12 +32,14 @@
 // « book », les coupons du carnet qui seraient réglés, sans rien écrire).
 import { json, preflight, readJson, rest, same, SITE_URL } from "../_shared/http.ts";
 import { morning, pushSubs } from "../_shared/notify.ts";
-import { BOOK_DAYS, BOOK_EVERY, bookResults, espnId, events, message, morningDay, nextCheck, pgArray, phase, sees, settleSlips,
-  todayTexts, wants } from "./core.mjs";
+import { BOOK_DAYS, BOOK_EVERY, bookResults, espnId, events, liveOf, livePath, message, morningDay, nextCheck, pgArray, phase, sees,
+  settleSlips, todayTexts, wants } from "./core.mjs";
 
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
-type Match = { s: string; e: string; l?: string; k: string; h: string; a: string; top: Record<string, string> | null; pk: unknown[] };
+// sp : « b » pour le basket (23/12/2026), bd : jour de la liste ESPN (NBA, NCAA)
+type Match = { s: string; e: string; l?: string; k: string; h: string; a: string; top: Record<string, string> | null; pk: unknown[];
+  sp?: string; bd?: string | null };
 type Fan = { id: string; favorite_teams: string[]; favorite_leagues: string[]; match_alerts: string[]; push_teams: boolean;
   push_leagues: boolean; premium_until: string | null; free_day: string | null; free_match: string | null; extra_matches: string[] };
 const FAN = "id,favorite_teams,favorite_leagues,match_alerts,push_teams,push_leagues,premium_until,free_day,free_match,extra_matches";
@@ -206,9 +208,14 @@ Deno.serve(async (req) => {
     const phones = new Map<string, Sub[]>();
     for (const s of subs) phones.set(s.user_id, [...(phones.get(s.user_id) ?? []), s]);
 
-    // Le direct de chaque match suivi, puis ce qui s'y est passé
-    const lives = await Promise.all(watched.map((m) =>
-      phase(m, now) === "live" && /^[a-z0-9._]{3,24}\/\d{5,12}$/.test(m.e) ? getJson(`${SITE_URL}/live/ev/${m.e}.json`) : null));
+    // Le direct de chaque match suivi, puis ce qui s'y est passé (basket NBA et NCAA : une seule demande par jour de matchs)
+    const asked = new Map<string, Promise<unknown>>();
+    const lives = await Promise.all(watched.map(async (m) => {
+      const p = phase(m, now) === "live" ? livePath(m) : null;
+      if (!p) return null;
+      if (!asked.has(p)) asked.set(p, getJson(`${SITE_URL}/live/${p}.json`));
+      return liveOf(m, await asked.get(p));
+    }));
     const found = watched.flatMap((m, i) => events(m, phase(m, now), lives[i], now)
       .map((e: Record<string, unknown>) => ({ m, e, key: `al:${m.e.split("/")[1] ?? m.s}:${e.key}` })));
     if (!found.length) return reply({ ok: true, active: active.length, watched: watched.length, alerts: 0 });

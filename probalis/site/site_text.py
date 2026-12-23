@@ -5,14 +5,17 @@ Les clés finissant par « _html » contiennent un peu de HTML écrit ici (jamai
 """
 from __future__ import annotations
 
+from ..basket.leagues import LEAGUES as BK_LEAGUES
 from ..football.leagues import LEAGUES
 
-N = len(LEAGUES)  # compétitions suivies (53 le 04/12/2026)
+N = len(LEAGUES)  # compétitions de foot suivies (53 le 04/12/2026)
+NB = len(BK_LEAGUES)  # basket (23/12/2026) : NBA, EuroLeague, EuroCup, NCAA
 
 SITE = {
     "fr": {
-        "title": "Probalis · La vraie chance de chaque pari de foot",
-        "description": f"Probalis calcule la vraie chance de chaque pari de football sur {N} compétitions et te la dit en mots simples, "
+        "title": "Probalis · La vraie chance de chaque pari de foot et de basket",
+        "description": f"Probalis calcule la vraie chance de chaque pari de foot ({N} compétitions) et de basket ({NB} compétitions) "
+                       "et te la dit en mots simples, "
                        "pour la comparer à la cote de ton bookmaker. Gratuit, sans promesse de gain.",
         "og_locale": "fr_FR",
         "skip": "Aller au contenu",
@@ -25,7 +28,8 @@ SITE = {
 
         "hero_kicker": "La science du pari",
         "hero_h1_html": "«&nbsp;8&nbsp;fois sur&nbsp;10&nbsp;», <span>vraiment</span> 8&nbsp;fois sur&nbsp;10.",
-        "hero_lead": f"Probalis calcule la vraie chance de chaque pari de foot, sur {N} compétitions, et te la dit en mots simples. "
+        "hero_lead": f"Probalis calcule la vraie chance de chaque pari de foot et de basket, sur {N + NB} compétitions, et te la dit "
+                     "en mots simples. "
                      "Tu la compares à la cote de ton bookmaker avant de remplir ton coupon.",
         "hero_cta": "Accéder à l'application",
         "hero_cta2": "Voir les paris du jour",
@@ -279,8 +283,9 @@ SITE = {
         "foot_premium": "Premium",
     },
     "en": {
-        "title": "Probalis · The real chance of every football bet",
-        "description": f"Probalis works out the real chance of every football bet across {N} competitions and says it in plain words, "
+        "title": "Probalis · The real chance of every football and basketball bet",
+        "description": f"Probalis works out the real chance of every football ({N} competitions) and basketball ({NB} competitions) "
+                       "bet and says it in plain words, "
                        "so you can compare it with your bookmaker's odds. Free, with no promise of winnings.",
         "og_locale": "en_GB",
         "skip": "Skip to content",
@@ -293,7 +298,8 @@ SITE = {
 
         "hero_kicker": "The science of betting",
         "hero_h1_html": "“8 in 10” that <span>really</span> means 8&nbsp;in&nbsp;10.",
-        "hero_lead": f"Probalis works out the real chance of every football bet, across {N} competitions, and says it in plain words. "
+        "hero_lead": f"Probalis works out the real chance of every football and basketball bet, across {N + NB} competitions, and "
+                     "says it in plain words. "
                      "Compare it with your bookmaker's odds before you fill in your slip.",
         "hero_cta": "Get the app",
         "hero_cta2": "See today's bets",

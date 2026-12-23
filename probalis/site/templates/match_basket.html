@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_card.html" import crest, league_logo, ad, lock_pill, how %}
+{% from "_card.html" import crest, league_logo, ad, lock_pill, how, bell %}
 {# Fiche d'un match de basket (22/12/2026) : mêmes blocs que la fiche du foot, chiffres protégés de la même façon. #}
 {% macro row(r) %}<div class="r"><div class="r-l"><span>{{ r.label }}</span><i class="meter"><i class="{{ r.level }}" style="width: {{ r.w }}%"></i></i></div><b class="r-p">{{ r.pct }}</b><span class="pill">{{ r.fair }}</span></div>{% endmacro %}
 {% macro legend() %}<span class="legend" aria-hidden="true"><span>{{ t.chance }}</span><span>{{ t.fair_odds }}</span></span>{% endmacro %}
@@ -17,7 +17,7 @@
 {% macro expected(m) %}<div class="xg"><b>{{ m.exp_home }}</b><span>{{ t.bk_exp_total.format(x=m.exp_total) }}</span><b>{{ m.exp_away }}</b></div>
     <div class="split" aria-hidden="true"><i style="width: {{ m.exp_share }}%"></i><i style="width: {{ 100 - m.exp_share }}%"></i></div>{% endmacro %}
 {% block title %}{{ m.home.name }} – {{ m.away.name }} : {% if lang == 'fr' %}analyse et probabilités{% else %}analysis and probabilities{% endif %} · Probalis{% endblock %}
-{% block description %}{{ m.league_name }} · {{ m.home.name }} – {{ m.away.name }} : {{ t.meta_match }}{% endblock %}
+{% block description %}{{ m.league_name }} · {{ m.home.name }} – {{ m.away.name }} : {{ t.bk_meta_match }}{% endblock %}
 
 {% block header %}
 <header class="hero bk-hero">
@@ -26,13 +26,13 @@
   <div class="hero-top">
     <a class="round glass" href="{{ root }}basket.html" aria-label="{{ t.back }}" title="{{ t.back }}">{{ icon('arrow-left', 20, 2.2) }}</a>
     <span class="hero-league">{{ league_logo({'logo': m.league_logo, 'initials': m.league_initials, 'on_dark': m.league_on_dark}, 'lg26') }}<span>{{ m.league_name }}</span></span>
-    <span class="hero-acts"><button class="round glass share" type="button" aria-label="{{ t.share }}" title="{{ t.share }}">{{ icon('share', 20) }}</button></span>
+    <span class="hero-acts">{% if not m.past %}{{ bell(m, t, 'glass') }}{% endif %}<button class="round glass share" type="button" aria-label="{{ t.share }}" title="{{ t.share }}">{{ icon('share', 20) }}</button></span>
   </div>
   <div class="hero-teams">
     <h1 class="sr-only">{{ m.home.name }} – {{ m.away.name }}</h1>
-    <div class="side"><span class="disc xl">{{ crest(m.home_crest, big=true, eager=true) }}</span><span class="nm">{{ m.home.name }}</span>{% if m.form %}<small class="bk-rec">{{ m.form[0].record }}</small>{% endif %}</div>
-    <div class="hero-when">{% if m.past and m.score %}<b class="big">{{ m.score[0] }}–{{ m.score[1] }}</b><small>{{ t.bk_final }} · {{ m.day_med }}</small>{% else %}<time class="big" data-ko="{{ m.kickoff }}">{{ m.kickoff[11:16] }}</time><small data-dmed="{{ m.kickoff }}">{{ m.day_med }}</small>{% endif %}</div>
-    <div class="side"><span class="disc xl">{{ crest(m.away_crest, big=true, eager=true) }}</span><span class="nm">{{ m.away.name }}</span>{% if m.form %}<small class="bk-rec">{{ m.form[1].record }}</small>{% endif %}</div>
+    <div class="side"><span class="disc xl">{{ crest(m.home_crest, big=true, eager=true) }}</span><span class="nm">{{ m.home.name }}</span>{% if m.form %}<small class="bk-rec">{{ m.form[0].record }}</small>{% endif %}{% if m.bk %}<button class="follow js-only" type="button" data-follow="{{ m.home.name }}">{{ icon('star', 14, 2.4) }}<span>{{ t.follow }}</span></button>{% endif %}</div>
+    <div class="hero-when">{% if m.past and m.score %}<b class="big">{{ m.score[0] }}–{{ m.score[1] }}</b><small>{{ t.bk_final }} · {{ m.day_med }}</small>{% else %}<time class="big" data-ko="{{ m.kickoff }}">{{ m.kickoff[11:16] }}</time><small data-dmed="{{ m.kickoff }}">{{ m.day_med }}</small>{% if m.bk %}<b class="big lv-sc" hidden></b><small class="lv-cl" hidden></small>{% endif %}{% endif %}</div>
+    <div class="side"><span class="disc xl">{{ crest(m.away_crest, big=true, eager=true) }}</span><span class="nm">{{ m.away.name }}</span>{% if m.form %}<small class="bk-rec">{{ m.form[1].record }}</small>{% endif %}{% if m.bk %}<button class="follow js-only" type="button" data-follow="{{ m.away.name }}">{{ icon('star', 14, 2.4) }}<span>{{ t.follow }}</span></button>{% endif %}</div>
   </div>
   {% if not m.past %}<div class="hero-chips">
     <span class="hchip" title="{{ t['bk_src_' ~ m.source ~ '_help'] }}">{{ icon('chart', 14, 2.2) }}{{ t['chip_' ~ m.source] }}</span>
@@ -57,6 +57,14 @@
   <a class="btn ghost bk-back" href="{{ root }}basket.html">{{ icon('basketball', 18, 2.2) }}{{ t.bk_matches_title }}</a>
 </section>
 {% else %}
+{# Équipe suivie sans notifications sur ce téléphone (app.js, initFollow), comme sur la fiche du foot #}
+<section class="card ask-push" id="ask-push" data-state="" aria-label="{{ t.push_title }}" hidden>
+  <span class="ask-ic">{{ icon('bell', 20, 2.2) }}</span>
+  <p class="ask-off"><b>{{ t.ask_push_title }}</b><small>{{ t.ask_push_text }}</small></p>
+  <p class="ask-lost"><b>{{ t.ask_push_lost_title }}</b><small>{{ t.ask_push_lost_text }}</small></p>
+  <button class="btn" type="button" id="ask-push-go">{{ t.ask_push_go }}</button>
+  <button class="ask-no" type="button" id="ask-push-no" aria-label="{{ t.ask_push_no }}" title="{{ t.ask_push_no }}">{{ icon('x', 18, 2.2) }}</button>
+</section>
 {% include "_free_card.html" %}
 
 <div class="tabs-anchor" id="tabs-anchor"></div>
@@ -68,6 +76,13 @@
 </nav>
 
 <section class="panel bk" id="p-resume" aria-label="{{ t.summary }}">
+  {# Score en direct (23/12/2026) : quart-temps par quart-temps, rempli par app.js (Live) depuis le relais /live/bk/ ;
+     caché tant que le match n'a pas commencé #}
+  {% if m.bk %}<section class="card bklv js-only" data-bk="{{ m.bk }}" data-ko="{{ m.kickoff }}" aria-labelledby="bklv-title" hidden>
+    <div class="card-head"><h2 id="bklv-title">{{ t.lv_title }}</h2><span class="lv-state"></span></div>
+    <div class="bklv-body" aria-live="polite"></div>
+    <p class="note lv-src">{{ t.bk_lv_src_el if m.league in ('EUL', 'EUC') else t.bk_lv_src }}</p>
+  </section>{% endif %}
   <section class="card locked vcard" aria-labelledby="vd-title">
     <div class="card-head"><h2 id="vd-title">{{ t.vd_title }}</h2>{{ lock_pill(t, root) }}</div>
     <p class="vd-lead">{{ t.bk_vd_lead }}</p>
@@ -108,6 +123,29 @@
     <h2 id="bk-book-title">{{ t.bk_book_title }}</h2>
     <p class="vd-lead">{{ m.book.lead }}</p>
     <div class="bk-odds">{% for r in m.book.rows %}<div class="bk-o"><small>{{ r.label }}</small><span><em>{{ r.a.n }}</em><b>{{ r.a.o }}</b></span><span><em>{{ r.b.n }}</em><b>{{ r.b.o }}</b></span></div>{% endfor %}</div>
+  </section>{% endif %}
+
+  {# Compare ta cote et « Ajouter au ticket » (23/12/2026), comme sur la fiche d'un match de foot #}
+  {% if m.compare and m.compare.groups %}<section class="card locked compare js-only" id="compare" aria-labelledby="cmp-title">
+    <h2 id="cmp-title">{{ t.compare_title }}</h2>
+    {% call lk(m=m.slug) %}<div class="cmp-grid">
+      <label class="field">{{ t.compare_pick }}
+        <select id="cmp-sel">
+        {% for g in m.compare.groups %}
+          <optgroup label="{{ g.title }}">
+          {% for o in g.opts %}<option value="{{ o.id }}"{% if o.id == m.compare.default %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+          </optgroup>
+        {% endfor %}
+        </select>
+      </label>
+      <label class="field">{{ t.compare_odds }}
+        <input id="cmp-odds" type="text" inputmode="decimal" autocomplete="off" placeholder="{{ t.compare_placeholder }}" maxlength="8">
+      </label>
+    </div>{% endcall %}
+    <p class="cmp-chance" id="cmp-chance"></p>
+    <div class="verdict" id="cmp-verdict" role="status" aria-live="polite" hidden><span class="v-ic">{{ icon('check', 18, 2.6) }}{{ icon('equal', 18, 2.6) }}{{ icon('x', 18, 2.6) }}</span><span class="v-txt"></span></div>
+    <button class="btn ghost cmp-add" type="button" id="cmp-add" data-add="" aria-pressed="false">{{ icon('plus', 18, 2.4) }}{{ t.add_coupon }}</button>
+    {% call lk(m=m.slug, own=true) %}<script type="application/json" id="cmp-data">{{ {'items': {} if lk.pub else m.compare['items'], 'source': m.compare.source, 'mid': m.id, 'h': m.home.name, 'a': m.away.name, 'ko': m.kickoff, 's': m.slug}|tojson }}</script>{% endcall %}
   </section>{% endif %}
 
   {{ ad(t, root, 'match') }}

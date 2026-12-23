@@ -92,6 +92,6 @@ def test_basket_tickets_today_like_football(tmp_path):
     free = lk.free_of()["fr/basket"]
     assert any(pct in b for b in free.values())  # offert dès qu'on a un compte, comme au foot
     bets = (tmp_path / "paris-basket.html").read_text(encoding="utf-8")
-    assert 'id="pfams"' not in bets and "Prudent" in bets and 'href="paris.html"' in bets  # niveaux + bascule vers le foot
+    assert 'data-fam="bwin"' in bets and 'data-fam="goals"' not in bets and "Prudent" in bets and 'href="paris.html"' in bets  # niveaux + bascule vers le foot
     hist = (tmp_path / "historique-basket.html").read_text(encoding="utf-8")
     assert 'href="historique.html"' in hist and 'aria-current="page"' in hist

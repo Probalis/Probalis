@@ -1,0 +1,164 @@
+{
+ "events": [
+  {
+   "id": "401910169",
+   "date": "2026-12-23T00:00Z",
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "109",
+       "team": {
+        "displayName": "Washington Wizards"
+       },
+       "linescores": [
+        {
+         "value": 29.0
+        },
+        {
+         "value": 25.0
+        },
+        {
+         "value": 24.0
+        },
+        {
+         "value": 31.0
+        }
+       ]
+      },
+      {
+       "homeAway": "away",
+       "score": "102",
+       "team": {
+        "displayName": "Toronto Raptors"
+       },
+       "linescores": [
+        {
+         "value": 21.0
+        },
+        {
+         "value": 35.0
+        },
+        {
+         "value": 27.0
+        },
+        {
+         "value": 19.0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910170",
+   "date": "2026-12-23T01:00Z",
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": "117",
+       "team": {
+        "displayName": "Oklahoma City Thunder"
+       },
+       "linescores": [
+        {
+         "value": 32.0
+        },
+        {
+         "value": 28.0
+        },
+        {
+         "value": 35.0
+        },
+        {
+         "value": 22.0
+        }
+       ]
+      },
+      {
+       "homeAway": "away",
+       "score": "127",
+       "team": {
+        "displayName": "Detroit Pistons"
+       },
+       "linescores": [
+        {
+         "value": 32.0
+        },
+        {
+         "value": 37.0
+        },
+        {
+         "value": 35.0
+        },
+        {
+         "value": 23.0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

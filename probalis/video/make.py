@@ -1,7 +1,8 @@
 """Vidéo du jour (23/12/2026), choix du porteur du projet : « preuve + mystère ».
 
 1. Accroche : « Ce qu'on avait dit. Ce qui s'est passé. »
-2. La preuve : les choix « Prudent » du dernier jour entièrement réglé, chacun gagné ou perdu, avec le score.
+2. La preuve : les choix « Prudent » du dernier jour entièrement réglé, chacun gagné ou perdu, avec le score ;
+   puis la même chose pour le basket (23/12/2026), dans une deuxième scène.
 3. Notre forme sur 7 jours : un point par choix, chances annoncées contre choix gagnés.
 4. Les matchs du jour (foot, puis basket) en billets : le match, l'heure, le championnat, mais le choix reste caché,
    « gratuit avec un compte » (même règle que la vitrine : rien de pas encore joué montré sans compte).
@@ -65,6 +66,7 @@ TX = {
               ("On montre", "tout.", "Même quand", "on perd.")),
     "hook_chip": "{d} · Le bilan",
     "proof_chip": "{d} · Choix prudents",
+    "proof_chip_sp": "{sport} · {d} · Choix prudents",
     "won": "gagnés", "on_n": "sur {n}",
     "forme_chip": "Notre forme · 7 jours",
     "announced": "Chances annoncées", "real": "Choix gagnés",
@@ -109,23 +111,31 @@ def _matches_word(n: int) -> str:
 
 # --- Ce qu'on montre ------------------------------------------------------------------------------------------
 
+def _proof(pr: dict | None, sport: str | None) -> dict | None:
+    """Scène « preuve » d'un sport (sport : « Foot » ou « Basket » écrit dans la pastille quand il y a les deux)."""
+    if not pr or not pr.get("picks"):
+        return None
+    lst = pr["picks"][:6]
+    n = len(lst)
+    gap = 18 if n <= 5 else 14
+    h = min(170, int((880 - gap * (n - 1)) / n))
+    dd = i18n.day_med(date.fromisoformat(pr["day"]), "fr")
+    return {
+        "day": pr["day"], "n": n, "won": sum(1 for c in lst if c["res"] == "won"), "h": h, "gap": gap,
+        "rs": min(112, h - 44),
+        "chip": TX["proof_chip_sp"].format(sport=sport, d=dd) if sport else TX["proof_chip"].format(d=dd),
+        "picks": [{**c, "home": clean(c["home"]), "away": clean(c["away"]), "label": clean(c["label"]),
+                   "p": int(_n(c["pct"])) / 100, "pct_n": _n(c["pct"]),
+                   "score": "-".join(str(x) for x in c["score"]) if c.get("score") else ""} for c in lst]}
+
+
 def content(d: dict) -> dict:
     """Données de la construction -> textes et blocs de la vidéo."""
     today = date.fromisoformat(d["today"])
-    out = {"today": d["today"], "proof": None, "forme": None, "pages": []}
-    pr = d.get("proof")
-    if pr and pr.get("picks"):
-        lst = pr["picks"][:6]
-        n = len(lst)
-        gap = 18 if n <= 5 else 14
-        h = min(170, int((880 - gap * (n - 1)) / n))
-        out["proof"] = {
-            "day": pr["day"], "n": n, "won": sum(1 for c in lst if c["res"] == "won"), "h": h, "gap": gap,
-            "rs": min(112, h - 44),
-            "chip": TX["proof_chip"].format(d=i18n.day_med(date.fromisoformat(pr["day"]), "fr")),
-            "picks": [{**c, "home": clean(c["home"]), "away": clean(c["away"]), "label": clean(c["label"]),
-                       "p": int(_n(c["pct"])) / 100, "pct_n": _n(c["pct"]),
-                       "score": "-".join(str(x) for x in c["score"]) if c.get("score") else ""} for c in lst]}
+    out = {"today": d["today"], "proof": None, "proof_bk": None, "forme": None, "pages": []}
+    both = bool(d.get("proof") and d.get("proof_bk"))
+    out["proof"] = _proof(d.get("proof"), TX["foot"] if both else None)
+    out["proof_bk"] = _proof(d.get("proof_bk"), TX["basket"])
     fm = d.get("forme")
     if fm and fm.get("n"):
         days, i0 = [], 0
@@ -170,7 +180,7 @@ def content(d: dict) -> dict:
         first = False
     # Accroche du jour : tournante, « Même quand on perd » seulement s'il y a eu un choix perdu
     hooks = list(TX["hooks"][:2])
-    if out["proof"] and out["proof"]["won"] < out["proof"]["n"]:
+    if any(p and p["won"] < p["n"] for p in (out["proof"], out["proof_bk"])):
         hooks.append(TX["hooks"][2])
     out["hook"] = hooks[today.toordinal() % len(hooks)]
     out["hook_chip"] = TX["hook_chip"].format(d=i18n.day_med(today, "fr"))
@@ -190,20 +200,22 @@ def timeline(c: dict) -> tuple[dict, list[tuple]]:
     ev.append(("riser", 0.35, m0 - 0.35))
     t = m0
     order = []
-    if c["proof"]:
-        p = c["proof"]
+    for key in ("proof", "proof_bk"):  # le foot, puis le basket
+        p = c.get(key)
+        if not p:
+            continue
         s = t
         cards = [round(s + 0.35 + 0.17 * i, 3) for i in range(p["n"])]
         st0 = q(cards[-1] + 0.7)
         stamps = [round(st0 + BEAT * i, 3) for i in range(p["n"])]
         wins = [stamps[i] for i, x in enumerate(p["picks"]) if x["res"] == "won"]
-        tl["proof"] = {"s": s, "cards": cards, "stamps": stamps, "wins": wins}
+        tl[key] = {"s": s, "cards": cards, "stamps": stamps, "wins": wins}
         for a in cards:
             ev.append(("swish", a))
         for a, x in zip(stamps, p["picks"]):
             ev.append(("win" if x["res"] == "won" else "loss", a))
         t = q(stamps[-1] + 1.6)
-        order.append("proof")
+        order.append(key)
     if c["forme"]:
         f = c["forme"]
         s = t
@@ -243,10 +255,10 @@ def timeline(c: dict) -> tuple[dict, list[tuple]]:
     order.append("outro")
     tl["end"] = tl["outro"]["e"]
     # Fin de chaque scène : un peu après le début de la suivante (fondu enchaîné)
-    starts = [tl[k]["s"] for k in ("proof", "forme") if k in tl] + [p["s"] for p in tl["pages"]] + [s]
+    starts = [tl[k]["s"] for k in ("proof", "proof_bk", "forme") if k in tl] + [p["s"] for p in tl["pages"]] + [s]
     starts.sort()
     tl["hook"]["e"] = round(starts[0] + 0.12, 3)
-    for k in ("proof", "forme"):
+    for k in ("proof", "proof_bk", "forme"):
         if k in tl:
             nxt = min(x for x in starts if x > tl[k]["s"])
             tl[k]["e"] = round(nxt + 0.12, 3)
@@ -263,7 +275,7 @@ def timeline(c: dict) -> tuple[dict, list[tuple]]:
 def stills(tl: dict) -> list[float]:
     """Images du carrousel : la fin de chaque scène, juste avant qu'elle parte."""
     ts = [tl["hook"]["e"] - 0.5]
-    for k in ("proof", "forme"):
+    for k in ("proof", "proof_bk", "forme"):
         if k in tl:
             ts.append(tl[k]["e"] - 0.5)
     ts += [p["e"] - 0.5 for p in tl["pages"]]
@@ -277,7 +289,8 @@ def page_html(c: dict, tl: dict) -> str:
     env = Environment(loader=FileSystemLoader(str(HERE)), autoescape=select_autoescape(["html"]))
     icons = {k: Markup(PATHS[k]) for k in ("lock", "check", "x")}
     return env.get_template("video.html").render(
-        tl=tl, tx={**TX, "hook": c["hook"], "hook_chip": c["hook_chip"]}, proof=c["proof"], forme=c["forme"],
+        tl=tl, tx={**TX, "hook": c["hook"], "hook_chip": c["hook_chip"]}, proof=c["proof"], proof_bk=c["proof_bk"],
+        forme=c["forme"],
         pages=c["pages"], icons=icons, mark=logo_mark(50, bare=True), site=SITE)
 
 
@@ -287,6 +300,10 @@ def caption(c: dict, d: dict) -> str:
         p = c["proof"]
         day = long_day(date.fromisoformat(p["day"]))
         lines.append(f"Ce qu'on avait dit, ce qui s'est passé : nos choix prudents de {day} → {p['won']} sur {p['n']}.")
+    if c["proof_bk"]:
+        p = c["proof_bk"]
+        day = long_day(date.fromisoformat(p["day"]))
+        lines.append(f"En basket, nos choix prudents de {day} → {p['won']} sur {p['n']}.")
     if c["forme"]:
         f = c["forme"]
         lines.append(f"Sur 7 jours : {f['won']} sur {f['n']} ({f['rate_n']} % gagnés pour {f['ann_n']} % de chances "
@@ -352,7 +369,7 @@ def render(lang: str = "fr", out_dir: Path | None = None, fps: int = FPS, html_o
         return None
     d = json.loads(src.read_text(encoding="utf-8"))
     c = content(d)
-    if not c["proof"] and not c["pages"]:
+    if not c["proof"] and not c["proof_bk"] and not c["pages"]:
         print("Vidéo : rien à montrer aujourd'hui (ni bilan réglé, ni match à venir).")
         return None
     tl, ev = timeline(c)
@@ -397,6 +414,7 @@ def render(lang: str = "fr", out_dir: Path | None = None, fps: int = FPS, html_o
             "fps": fps, "mp4": mp4.name, "mb": round(mp4.stat().st_size / 1e6, 1),
             "images": [Path(s["out"]).name for s in shots], "caption": cap,
             "proof": c["proof"] and f"{c['proof']['won']}/{c['proof']['n']}",
+            "proof_bk": c["proof_bk"] and f"{c['proof_bk']['won']}/{c['proof_bk']['n']}",
             "matches": [f"{x['home']} – {x['away']}" for pg in c["pages"] for x in pg["tix"]]}
     (out_dir / "jour.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Vidéo du jour : {mp4.name} ({meta['mb']} Mo, {tl['end']:.1f} s) et {len(shots)} images "

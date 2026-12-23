@@ -10,18 +10,19 @@
 {# Cotes 1 X 2 : la moyenne réelle des bookmakers. Rien quand on ne les a pas (jamais de cote estimée ici). #}
 {% macro odds3(m, t) %}{% if m.mk2 %}<span class="odds3 odds2" role="img" aria-label="{{ t.mk12_label }} : 1 {{ m.mk2[0] }}, 2 {{ m.mk2[1] }}">{% for k, o in [('1', m.mk2[0]), ('2', m.mk2[1])] %}<span><small>{{ k }}</small><b>{{ o }}</b></span>{% endfor %}</span>{% elif m.mk12 %}<span class="odds3" role="img" aria-label="{{ t.mk12_label }} : 1 {{ m.mk12[0] }}, X {{ m.mk12[1] }}, 2 {{ m.mk12[2] }}">{% for k, o in [('1', m.mk12[0]), ('X', m.mk12[1]), ('2', m.mk12[2])] %}<span><small>{{ k }}</small><b>{{ o }}</b></span>{% endfor %}</span>{% endif %}{% endmacro %}
 
-{# Cloche d'un match (app.js, Bells) : seulement pour les matchs suivis en direct (ESPN), sinon aucune alerte ne partirait #}
-{% macro bell(m, t, cls='') %}{% if m.espn %}<button class="bell js-only{% if cls %} {{ cls }}{% endif %}" type="button" data-bell="{{ m.espn.split('/')[1] }}" data-h="{{ m.home.name }}" data-a="{{ m.away.name }}" data-lg="{{ m.league }}" aria-pressed="false" aria-label="{{ t.bell_on_label.format(m=m.home.name ~ ' – ' ~ m.away.name) }}" title="{{ t.bell_title }}">{{ icon('bell-plus', 22, 1.8) }}{{ icon('bell-on', 22, 1.8) }}</button>{% endif %}{% endmacro %}
+{# Cloche d'un match (app.js, Bells) : seulement pour les matchs suivis en direct (ESPN ; basket : m.bk, 23/12/2026),
+   sinon aucune alerte ne partirait #}
+{% macro bell(m, t, cls='') %}{% set lv = m.espn or m.bk %}{% if lv %}<button class="bell js-only{% if cls %} {{ cls }}{% endif %}" type="button" data-bell="{{ lv.split('/')[1] }}" data-h="{{ m.home.name }}" data-a="{{ m.away.name }}" data-lg="{{ m.league }}" aria-pressed="false" aria-label="{{ t.bell_on_label.format(m=m.home.name ~ ' – ' ~ m.away.name) }}" title="{{ t.bell_title }}">{{ icon('bell-plus', 22, 1.8) }}{{ icon('bell-on', 22, 1.8) }}</button>{% endif %}{% endmacro %}
 
 {# Une ligne de la liste : heure, équipes, cotes, « Voir les paris » et cloche. Aucun pourcentage (12/12/2026) : les
    gens choisissaient d'après eux sans ouvrir le match. #}
 {% macro match_card(m, t, root) %}
-<article class="mcard" data-ko="{{ m.kickoff }}" data-league="{{ m.league }}"{% if m.espn %} data-espn="{{ m.espn }}"{% endif %}>
+<article class="mcard" data-ko="{{ m.kickoff }}" data-league="{{ m.league }}"{% if m.espn %} data-espn="{{ m.espn }}"{% elif m.bk %} data-bk="{{ m.bk }}"{% endif %}>
   <a class="mc-a" href="{{ root }}match/{{ m.slug }}.html">
     <span class="time"><span class="dd" data-dshort="{{ m.kickoff }}">{{ m.day_short }}</span><time data-ko="{{ m.kickoff }}">{{ m.kickoff[11:16] }}</time></span>
     <span class="mc-teams">
-      <span class="team">{{ crest(m.home_crest) }}<span class="nm">{{ m.home.name }}</span>{% if m.espn %}<b class="sc" hidden></b>{% endif %}</span>
-      <span class="team">{{ crest(m.away_crest) }}<span class="nm">{{ m.away.name }}</span>{% if m.espn %}<b class="sc" hidden></b>{% endif %}</span>
+      <span class="team">{{ crest(m.home_crest) }}<span class="nm">{{ m.home.name }}</span>{% if m.espn or m.bk %}<b class="sc" hidden></b>{% endif %}</span>
+      <span class="team">{{ crest(m.away_crest) }}<span class="nm">{{ m.away.name }}</span>{% if m.espn or m.bk %}<b class="sc" hidden></b>{% endif %}</span>
     </span>
     <span class="mc-foot">{{ odds3(m, t) }}<span class="mc-n">{{ m.see_txt }}{{ icon('chev-right', 13, 2.6) }}</span></span>
   </a>

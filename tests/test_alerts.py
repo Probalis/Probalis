@@ -56,7 +56,9 @@ def test_alerts_file_keeps_linked_matches_of_the_window(monkeypatch):
 
 def test_alerts_file_is_written_in_the_protected_folder():
     src = (SITE / "build.py").read_text(encoding="utf-8")
-    assert '_dump(PUBLIC / lk_dir / "data" / "alerts.json", _alerts_data(data["matches"], refs, now), lk_dir != "lk")' in src
+    assert 'al = _alerts_data(data["matches"], refs, now)' in src
+    assert "basket_site.alerts_matches(bdata, now, ALERTS_WINDOW)" in src  # basket dans le même fichier (23/12/2026)
+    assert '_dump(PUBLIC / lk_dir / "data" / "alerts.json", al, lk_dir != "lk")' in src
 
 
 def _guard_script(cases):

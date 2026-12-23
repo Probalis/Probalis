@@ -1881,7 +1881,10 @@
   var MAX_LEGS = 10;
   var FREE_LEGS = 3;
   var TIER_RANGE = { safe: [0.68, 0.80], balanced: [0.55, 0.68], bold: [0.36, 0.50] };
-  var FAM = { '1x2': 'result', dc: 'dc', dnb: 'result', ou: 'goals', btts: 'btts', tt1: 'team', tt2: 'team', co: 'corners', ca: 'cards' };
+  var FAM = { '1x2': 'result', dc: 'dc', dnb: 'result', ou: 'goals', btts: 'btts', tt1: 'team', tt2: 'team', co: 'corners', ca: 'cards',
+    // Basket (23/12/2026) : vainqueur, handicap, total de points, points d'une équipe, 1re mi-temps
+    bk_ml: 'win', bk_hc: 'spread', bk_ou: 'total', bk_tt1: 'bteam', bk_tt2: 'bteam', bk_ou_1h: 'half' };
+  var sportOf = function (m) { return m.sp === 'b' ? 'basket' : 'foot'; };
   var bySafe = function (a, b) { return b.p - a.p; };  // du plus sûr au moins sûr
   var nf2 = new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var oddsTxt = function (x) { return nf2.format(x); };
@@ -2264,7 +2267,7 @@
         if (!r.ok) throw new Error('results');
         return r.json();
       }).then(function (d) {
-        var o = { m: d.m || {}, v: {}, n: {} };
+        var o = { m: d.m || {}, b: d.b || {}, v: {}, n: {} };
         (d.v || []).forEach(function (id) { o.v[id] = 1; });
         (d.n || []).forEach(function (id) { o.n[id] = 1; });
         return o;
@@ -2273,11 +2276,36 @@
       return res;
     };
     // <book-calc> (testé contre picks.settle et picks.coupon_result : tests/test_carnet.py)
+    // Basket (23/12/2026, comme basket/markets.settle) : b = [points domicile, points extérieur, 1re mi-temps domicile,
+    // 1re mi-temps extérieur], prolongations comprises sauf pour la 1re mi-temps ; ligne exacte : remboursé
+    var bkState = function (l, b) {
+      if (!b) return null;
+      var hs = b[0], as = b[1], line = l.line == null ? null : +l.line, t, v, ok;
+      switch (l.key) {
+        case 'bk_ml': ok = (hs > as) === (l.sel === '1'); break;
+        case 'bk_hc': v = hs - as + line; if (v === 0) return 'void'; ok = (v > 0) === (l.sel === '1'); break;
+        case 'bk_ou': t = hs + as; if (t === line) return 'void'; ok = (t > line) === (l.sel === 'over'); break;
+        case 'bk_tt1': case 'bk_tt2':
+          t = l.key === 'bk_tt1' ? hs : as;
+          if (t === line) return 'void';
+          ok = (t > line) === (l.sel === 'over');
+          break;
+        case 'bk_ou_1h':
+          if (b[2] == null || b[3] == null) return 'void';  // score de la pause inconnu : remboursé (comme l'historique)
+          t = b[2] + b[3];
+          if (t === line) return 'void';
+          ok = (t > line) === (l.sel === 'over');
+          break;
+        default: return null;
+      }
+      return ok ? 'won' : 'lost';
+    };
     // Un pari : won, lost, void ; nv si les corners ou cartons ne seront jamais connus ; null si rien n'est (encore) connu
     // (corners et cartons : environ 2 h après le match)
     var legState = function (l, R) {
       if (!R) return null;
       if (R.v[l.mid]) return 'void';
+      if (String(l.key || '').indexOf('bk_') === 0) return bkState(l, R.b && R.b[l.mid]);
       var m = R.m[l.mid];
       if (!m) return null;
       var hg = m[0], ag = m[1], tot = hg + ag, line = l.line == null ? null : +l.line, ok, g;
@@ -2557,10 +2585,19 @@
     var pdata = null, pcands = [];
     var fillMatches = function () {
       var ms = openMatches(pdata, daySel.value);
-      matchSel.innerHTML = ms.map(function (m) {
+      var opt = function (m) {
         return '<option value="' + esc(m.id) + '">' + esc(F.time.format(new Date(m.k)) + ' · ' + m.h + ' – ' + m.a + ' (' + m.lg + ')' +
           (m.q === 'low' ? ' · ' + T.tk_low : '')) + '</option>';
-      }).join('');
+      };
+      var by = { foot: [], basket: [] };
+      ms.forEach(function (m) { by[sportOf(m)].push(m); });
+      if (!by.foot.length || !by.basket.length) matchSel.innerHTML = ms.map(opt).join('');
+      else {
+        var order = local.get('pb-sport') === 'basket' ? ['basket', 'foot'] : ['foot', 'basket'];
+        matchSel.innerHTML = order.map(function (k) {
+          return '<optgroup label="' + esc(T['tk_grp_' + k]) + '">' + by[k].map(opt).join('') + '</optgroup>';
+        }).join('');
+      }
       fillBets();
     };
     var fillBets = function () {
@@ -2624,8 +2661,11 @@
     var gen = $('#gen');
     var gout = $('#gen-out');
     // Types de pari du générateur -> familles (FAM)
-    var GFAM = { result: ['result', 'dc'], goals: ['goals'], btts: ['btts'], team: ['team'], corners: ['corners'], cards: ['cards'] };
-    var G = { per: '', from: '', to: '', goal: 'count', n: 3, tier: 'safe', odds: '3', lcs: [], fams: [], min: 0, favs: false };
+    var GFAM = { result: ['result', 'dc'], goals: ['goals'], btts: ['btts'], team: ['team'], corners: ['corners'], cards: ['cards'],
+      bwin: ['win'], bspread: ['spread'], bpoints: ['total', 'bteam', 'half'] };
+    var GSP = { bwin: 'basket', bspread: 'basket', bpoints: 'basket' };  // sport de chaque type (foot sinon)
+    var G = { per: '', from: '', to: '', goal: 'count', n: 3, tier: 'safe', odds: '3', lcs: [], fams: [], min: 0, favs: false,
+      sp: local.get('pb-sport') === 'basket' ? 'basket' : 'foot' };
     try {
       var g0 = JSON.parse(session.get('tkgen') || 'null');
       if (g0 && typeof g0 === 'object') {
@@ -2637,7 +2677,9 @@
     if (!TIER_RANGE[G.tier]) G.tier = 'safe';
     if (!(G.n >= 2 && G.n <= MAX_LEGS)) G.n = 3;
     if (G.goal !== 'odds') G.goal = 'count';
-    G.fams = G.fams.filter(function (f) { return GFAM[f]; });
+    if (['foot', 'basket', 'all'].indexOf(G.sp) < 0) G.sp = 'foot';
+    var spOk = function (sp) { return G.sp === 'all' || G.sp === sp; };
+    G.fams = G.fams.filter(function (f) { return GFAM[f] && spOk(GSP[f] || 'foot'); });
     var gdata = null, gdays = [];
     var gsave = function () { session.set('tkgen', JSON.stringify(G)); };
     var addKey = function (k, n) { var d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); };
@@ -2660,7 +2702,7 @@
     var genPool = function (withLg) {
       var r = perDays(), ft = Favs.teams(), fl = Favs.leagues();
       return openMatches(gdata).filter(function (m) {
-        if (!m.e || r.days.indexOf(m.d) < 0) return false;
+        if (!m.e || r.days.indexOf(m.d) < 0 || !spOk(sportOf(m))) return false;
         if (G.favs && ft.indexOf(m.h) < 0 && ft.indexOf(m.a) < 0 && fl.indexOf(lcOf(m)) < 0) return false;
         return !withLg || !G.lcs.length || G.lcs.indexOf(lcOf(m)) >= 0;
       });
@@ -2717,8 +2759,10 @@
         return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-lc="' + esc(l.k) + '" aria-pressed="' + on + '">' +
           esc(l.name) + '<span class="count">' + l.n + '</span></button>';
       }).join('') || '<p class="note">' + esc(T.gen_no_match) + '</p>';
+      $$('#gs-seg button', gen).forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.sp === G.sp); });
       $$('#gm-fam .chip', gen).forEach(function (b) {
         var on = G.fams.indexOf(b.dataset.fam) >= 0;
+        b.hidden = !spOk(b.dataset.sp || 'foot');
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', on);
       });
@@ -2819,6 +2863,19 @@
       if (i >= 0) G.fams.splice(i, 1); else G.fams.push(b.dataset.fam);
       changed();
     });
+    $('#gs-seg').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-sp]');
+      if (!b) return;
+      G.sp = b.dataset.sp;
+      // Types et compétitions de l'autre sport : retirés
+      G.fams = G.fams.filter(function (f) { return spOk(GSP[f] || 'foot'); });
+      if (gdata) {
+        var lsp = {};
+        gdata.matches.forEach(function (m) { lsp[lcOf(m)] = sportOf(m); });
+        G.lcs = G.lcs.filter(function (k) { return spOk(lsp[k] || 'foot'); });
+      }
+      changed();
+    });
     $('#gm-min').addEventListener('change', function (e) { G.min = parseFloat(e.target.value) || 0; changed(); });
     $('#gm-favs').addEventListener('change', function (e) { G.favs = e.target.checked; changed(); });
     $('#gen-go').addEventListener('click', generate);
@@ -2834,7 +2891,7 @@
         var s = Book.legState(l, R), ko = new Date(l.ko).getTime();
         // Pas de résultat 36 h après le coup d'envoi (ou plus de 21 jours) : introuvable, le membre le donne à la main
         var shown = s === 'nv' || (s === null && ko < now - 36 * 3600e3) ? 'unknown' : s === null ? (ko > now ? 'wait' : 'live') : s;
-        return { l: l, s: s, shown: shown, m: R && R.m[l.mid] };
+        return { l: l, s: s, shown: shown, m: R && (R.m[l.mid] || (R.b && R.b[l.mid])) };
       });
       var auto = Book.couponState(legs.map(function (x) { return x.s; }));
       var res = r.res || auto;
@@ -3645,9 +3702,39 @@
       return { done: true, sc: sc, txt: end || T.lv_ft, long: end || T.lv_ft_long };
     };
 
+    // ---------- Basket (23/12/2026) : score, quart-temps et chrono (relais /live/bk/) ----------
+    // data-bk : « championnat/n°/jour » (basket_site.live_ref). NBA, NCAA : un fichier par jour pour tous les matchs ;
+    // EuroLeague, EuroCup : un fichier par match. Dans les deux cas, le match est d.ev[n°].
+    var bkRef = function (node) {
+      var p = (node.dataset.bk || '').split('/');
+      if (p.length !== 3) return null;
+      var espn = p[0] === 'nba' || p[0] === 'ncaa';
+      return { lg: p[0], id: p[1], path: 'bk/' + p[0] + '/' + (espn ? p[2] : p[1]), reg: p[0] === 'ncaa' ? 2 : 4 };
+    };
+    // Période : QT1… QT4 (NCAA : MT1, MT2), puis Prol., Prol. 2…
+    var perName = function (n, reg) {
+      if (!n) return '';
+      if (n > reg) return T.bk_ot + (n - reg > 1 ? ' ' + (n - reg) : '');
+      return fmt(reg === 2 ? T.bk_h : T.bk_q, { n: n });
+    };
+    var bkLabel = function (e, reg) {
+      if (!e || !e.s) return null;
+      if (BAD[e.sn]) return { done: e.s !== 'in', bad: true, txt: T[BAD[e.sn]], long: T[BAD[e.sn]] };
+      if (e.s === 'pre') return null;
+      var sc = e.sc && e.sc[0] != null && e.sc[1] != null ? e.sc : null;
+      if (e.s === 'in') {
+        var p = perName(e.per, reg);
+        if (e.sn === 'STATUS_HALFTIME') return { live: true, sc: sc, txt: T.lv_ht, long: T.lv_ht_long };
+        var txt = e.sn === 'STATUS_END_PERIOD' && p ? fmt(T.bk_end, { p: p }) : p ? p + (e.cl ? ' ' + e.cl : '') : T.lv_live;
+        return { live: true, sc: sc, txt: txt, long: txt };
+      }
+      var ot = e.per > reg;
+      return { done: true, sc: sc, txt: ot ? T.lv_aet : T.lv_ft, long: ot ? T.lv_aet : T.lv_ft_long };
+    };
+
     // ---------- Liste des matchs ----------
-    var paintCard = function (card, e) {
-      var l = label(e);
+    var paintCard = function (card, e, reg) {
+      var l = reg ? bkLabel(e, reg) : label(e);
       if (!l) return null;
       card.classList.toggle('is-live', !!l.live);
       card.classList.toggle('is-done', !!l.done);
@@ -3692,6 +3779,97 @@
         });
       })).then(function () {
         if (g === gen) later(g, function () { cards(list, g); }, MIN);
+      });
+    };
+
+    var bkCards = function (list, g) {
+      var now = Date.now();
+      var groups = {};
+      var next = Infinity;
+      list.forEach(function (c) {
+        var r = bkRef(c);
+        var ko = new Date(c.dataset.ko).getTime();
+        if (c._lvEnd || !r || isNaN(ko) || !c.isConnected) return;
+        if (now < ko - 2 * MIN) { next = Math.min(next, ko - 2 * MIN); return; }
+        (groups[r.path] = groups[r.path] || []).push([c, r]);
+      });
+      var keys = Object.keys(groups);
+      if (!keys.length) {
+        if (next < Infinity) later(g, function () { bkCards(list, g); }, Math.min(next - now, 30 * MIN));
+        return;
+      }
+      Promise.all(keys.map(function (k) {
+        return get(k).then(function (d) {
+          if (g !== gen || !d || !d.ev) return;
+          groups[k].forEach(function (cr) {
+            var l = paintCard(cr[0], d.ev[cr[1].id], cr[1].reg);
+            if (l && l.done) cr[0]._lvEnd = true;
+          });
+        });
+      })).then(function () {
+        if (g === gen) later(g, function () { bkCards(list, g); }, MIN);
+      });
+    };
+    // Fiche du basket : carte « Le match » (points de chaque quart-temps) et score à la place de l'heure, en tête
+    var bkRender = function (box, scope, e, l, reg) {
+      box.hidden = false;
+      var state = box.querySelector('.lv-state');
+      state.className = 'lv-state' + (l.live ? ' live' : '');
+      state.textContent = l.long;
+      var body = box.querySelector('.bklv-body');
+      body.textContent = '';
+      var names = $$('.hero-teams .nm', scope).map(function (x) { return x.textContent; });
+      var q = e.q || [[], []];
+      var n = Math.max(q[0].length, q[1].length, reg);
+      var tbl = el('table', 'bkq');
+      var head = el('tr');
+      head.appendChild(el('th', 'nm', ''));
+      for (var i = 1; i <= n; i++) head.appendChild(el('th', null, perName(i, reg)));
+      head.appendChild(el('th', 'tot', T.bk_total));
+      tbl.appendChild(el('thead')).appendChild(head);
+      var tb = tbl.appendChild(el('tbody'));
+      [0, 1].forEach(function (s) {
+        var tr = el('tr');
+        var th = el('th', 'nm', names[s] || '');
+        th.scope = 'row';
+        tr.appendChild(th);
+        for (var j = 0; j < n; j++) tr.appendChild(el('td', null, q[s] && q[s][j] != null ? q[s][j] : '–'));
+        var lead = l.sc && l.sc[s] > l.sc[1 - s];
+        tr.appendChild(el('td', 'tot' + (lead ? ' lv-lead' : ''), l.sc ? l.sc[s] : '–'));
+        tb.appendChild(tr);
+      });
+      body.appendChild(tbl);
+      var src = box.querySelector('.lv-src');
+      var upd = src.querySelector('.lv-upd') || src.appendChild(el('span', 'lv-upd'));
+      upd.textContent = ' ' + fmt(T.lv_updated, { t: F.time.format(new Date()) });
+      var hw = scope.querySelector('.hero-when');
+      var hs = hw && hw.querySelector('.lv-sc');
+      if (hs && (l.sc || l.bad)) {
+        var hc = hw.querySelector('.lv-cl');
+        hs.textContent = l.sc ? l.sc[0] + ' – ' + l.sc[1] : '–';
+        hc.textContent = l.txt;
+        hc.className = 'lv-cl' + (l.live ? ' live' : '');
+        hs.hidden = hc.hidden = false;
+        hw.classList.add('lv-on');
+      }
+    };
+    var bkMatch = function (box, scope, g) {
+      var r = bkRef(box);
+      var ko = new Date(box.dataset.ko).getTime();
+      var now = Date.now();
+      if (!r || isNaN(ko)) return;
+      // Avant le match : rien à demander (la carte reste cachée)
+      if (now < ko - 5 * MIN) {
+        later(g, function () { bkMatch(box, scope, g); }, Math.min(ko - 5 * MIN - now, 30 * MIN));
+        return;
+      }
+      get(r.path).then(function (d) {
+        if (g !== gen || !box.isConnected) return;
+        var e = d && d.ev ? d.ev[r.id] : null;
+        var l = bkLabel(e, r.reg);
+        if (l) bkRender(box, scope, e, l, r.reg);
+        if ((l && l.done) || (d && d.gone)) return;  // fini : plus de mise à jour
+        later(g, function () { bkMatch(box, scope, g); }, MIN);
       });
     };
 
@@ -3939,6 +4117,9 @@
         var list = $$('.mcard[data-espn], .featured[data-espn]', scope);
         if (list.length) cards(list, g);
         $$('.lv[data-espn]', scope).forEach(function (box) { match(box, scope, g); });
+        var bl = $$('.mcard[data-bk]', scope);
+        if (bl.length) bkCards(bl, g);
+        $$('.bklv[data-bk]', scope).forEach(function (box) { bkMatch(box, scope, g); });
       }
     };
   })();

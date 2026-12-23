@@ -113,6 +113,14 @@
         <p class="gf-sum" id="gp-sum"></p>
       </div>
       <div class="gf">
+        <h3 class="gf-t" id="gs-t">{{ icon('ball', 16, 2.2) }}{{ t.gen_sport }}</h3>
+        <div class="seg" id="gs-seg" role="group" aria-labelledby="gs-t">
+          <button type="button" data-sp="foot" aria-pressed="true"><span>{{ t.sport_foot }}</span></button>
+          <button type="button" data-sp="basket" aria-pressed="false"><span>{{ t.sport_basket }}</span></button>
+          <button type="button" data-sp="all" aria-pressed="false"><span>{{ t.gen_sport_all }}</span></button>
+        </div>
+      </div>
+      <div class="gf">
         <h3 class="gf-t" id="gg-t">{{ icon('target', 16, 2.2) }}{{ t.gen_goal }}</h3>
         <div class="seg" id="gg-seg" role="group" aria-labelledby="gg-t">
           <button type="button" data-goal="count" aria-pressed="true">{{ icon('hash', 16, 2.4) }}<span>{{ t.count_label }}</span></button>
@@ -141,7 +149,8 @@
         <div class="gm-chips" id="gm-lg"></div>
         <h4 class="gf-sub">{{ t.gen_types }}<small>{{ t.gen_none_m }}</small></h4>
         <div class="gm-chips" id="gm-fam">
-        {% for f in ('result', 'goals', 'btts', 'team', 'corners', 'cards') %}<button class="chip" type="button" data-fam="{{ f }}" aria-pressed="false">{{ t['fam_' ~ f] }}</button>{% endfor %}
+        {% for f in ('result', 'goals', 'btts', 'team', 'corners', 'cards') %}<button class="chip" type="button" data-fam="{{ f }}" data-sp="foot" aria-pressed="false">{{ t['fam_' ~ f] }}</button>{% endfor %}
+        {% for f in ('bwin', 'bspread', 'bpoints') %}<button class="chip" type="button" data-fam="{{ f }}" data-sp="basket" aria-pressed="false">{{ t['fam_' ~ f] }}</button>{% endfor %}
         </div>
         <label class="field gm-min">{{ t.gen_min }}<select id="gm-min"><option value="0">{{ t.gen_min_none }}</option>{% for o in ('1.20', '1.30', '1.40', '1.50') %}<option value="{{ o }}">{{ o.replace('.', ',') if lang == 'fr' else o }}</option>{% endfor %}</select></label>
         <label class="switch-row gm-favs"><span><b>{{ icon('star', 15, 2.4) }}{{ t.gen_favs }}</b><small id="gm-favs-help">{{ t.gen_favs_help }}</small></span><input type="checkbox" class="switch" id="gm-favs"></label>

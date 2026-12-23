@@ -30,6 +30,8 @@ MAX_FAMILY, MAX_LEAGUE = 2, 3
 COUPON_MATCHES = 12                                       # coupons : tirés des 12 meilleurs matchs du jour
 COUPON_AIMS = (0.55, 0.65, 0.75)                          # pour chaque marché d'un match, les lignes proches de ces chances
 ORDER = {lg.code: i for i, lg in enumerate(LEAGUES)}
+# Filtres par type de l'onglet Paris (23/12/2026) : filtre -> familles (comme picks.FILTERS du foot)
+FILTERS = {"bwin": ("win",), "bspread": ("spread",), "bpoints": ("total", "team", "half")}
 
 
 def _ko(m: dict) -> datetime:
@@ -71,16 +73,18 @@ def _score(c: dict, m: dict, target: float) -> float:
             + (0.01 if c["key"] == "bk_ml" else 0.0) - (0.01 if c["key"] == "bk_ou_1h" else 0.0))
 
 
-def tier_picks(matches: list[dict], tier: str, n: int = picks.N_PICKS, after: datetime | None = None) -> list[dict]:
+def tier_picks(matches: list[dict], tier: str, n: int = picks.N_PICKS, after: datetime | None = None,
+               fams: tuple | None = None) -> list[dict]:
     """Les n paris d'un niveau, du plus sûr au moins sûr : un par match ; au plus 2 du même type et 3 du même
-    championnat tant que d'autres matchs le permettent."""
+    championnat tant que d'autres matchs le permettent. fams : seulement ces familles (un filtre de FILTERS) ; la
+    limite de deux par type ne compte plus."""
     lo, hi = picks.TIERS[tier]
     pool = []
     for m in matches:
         if not eligible(m, after):
             continue
         for c in candidates(m):
-            if lo <= c["p"] <= hi:
+            if lo <= c["p"] <= hi and (fams is None or FAMILY[c["key"]] in fams):
                 pool.append((_score(c, m, TARGET[tier]), c, m["league"]))
     pool.sort(key=lambda x: -x[0])
     used, fam, lg, out = set(), {}, {}, []
@@ -90,7 +94,8 @@ def tier_picks(matches: list[dict], tier: str, n: int = picks.N_PICKS, after: da
             if len(out) == n:
                 break
             f = FAMILY[c["key"]]
-            if c["mid"] in used or (strict and (fam.get(f, 0) >= MAX_FAMILY or lg.get(league, 0) >= MAX_LEAGUE)):
+            if c["mid"] in used or (strict and ((fams is None and fam.get(f, 0) >= MAX_FAMILY)
+                                                or lg.get(league, 0) >= MAX_LEAGUE)):
                 continue
             used.add(c["mid"])
             fam[f] = fam.get(f, 0) + 1
@@ -130,13 +135,24 @@ def match_info(m: dict) -> dict:
             "away": {"name": m["away"]["name"], "logo": m["away"].get("logo")}}
 
 
+def _fam_picks(e: dict) -> list[dict]:
+    return [c for f in (e.get("fam") or {}).values() for lst in f.values() for c in lst]
+
+
 def _used(e: dict) -> set:
-    return ({c["mid"] for lst in (e.get("tiers") or {}).values() for c in lst}
+    return ({c["mid"] for lst in (e.get("tiers") or {}).values() for c in lst} | {c["mid"] for c in _fam_picks(e)}
             | {c["mid"] for cp in e.get("coupons") or [] for c in cp["legs"]})
+
+
+def fam_lists(matches: list[dict], after: datetime | None) -> dict:
+    """Listes des filtres de l'onglet Paris : filtre -> niveau -> les 5 plus sûrs de ce type."""
+    return {f: {t: [_slim(c) for c in tier_picks(matches, t, after=after, fams=fs)] for t in picks.TIERS}
+            for f, fs in FILTERS.items()}
 
 
 def day_lists(matches: list[dict], after: datetime | None) -> dict:
     out = {"tiers": {t: [_slim(c) for c in tier_picks(matches, t, after=after)] for t in picks.TIERS},
+           "fam": fam_lists(matches, after),
            "coupons": [{"target": cp["target"], "p": cp["p"], "fair": cp["fair"], "book": cp["book"],
                         "legs": [_slim(c) for c in cp["legs"]]} for cp in day_coupons(matches, after=after)]}
     by_id = {m["id"]: m for m in matches}
@@ -158,6 +174,12 @@ def update(bhist: dict, matches: list[dict], now: datetime) -> int:
     n = 0
     for day, ms in sorted(by_day.items()):
         cur = days.get(day)
+        if day == today and cur and cur.get("frozen") and "fam" not in cur:
+            # Jour figé d'avant les filtres (23/12/2026) : listes par type ajoutées une fois, matchs pas encore commencés
+            cur["fam"] = fam_lists(ms, after=now)
+            by_id = {m["id"]: m for m in ms}
+            for c in _fam_picks(cur):
+                cur.setdefault("matches", {}).setdefault(c["mid"], match_info(by_id[c["mid"]]))
         if day < today or (cur and cur.get("frozen")):
             continue
         lists = day_lists(ms, after=now)
@@ -193,6 +215,8 @@ def settle(bhist: dict) -> None:
         for lst in (e.get("tiers") or {}).values():
             for c in lst:
                 c["res"] = _result(ms.get(c["mid"]) or {}, c)
+        for c in _fam_picks(e):
+            c["res"] = _result(ms.get(c["mid"]) or {}, c)
         for cp in e.get("coupons") or []:
             for c in cp["legs"]:
                 c["res"] = _result(ms.get(c["mid"]) or {}, c)
@@ -215,13 +239,17 @@ def public_days(bhist: dict) -> dict:
     out = {}
     for day, e in (bhist.get("days") or {}).items():
         tiers = {t: [c for c in lst if c.get("res")] for t, lst in (e.get("tiers") or {}).items()}
+        fam = {f: {t: [c for c in lst if c.get("res")] for t, lst in d.items()} for f, d in (e.get("fam") or {}).items()}
         coupons = [cp for cp in e.get("coupons") or [] if fh.coupon_shown(cp)]
         hidden = sum(len(lst) for lst in (e.get("tiers") or {}).values()) + len(e.get("coupons") or []) \
-            - sum(len(lst) for lst in tiers.values()) - len(coupons)
-        used = _used({"tiers": tiers, "coupons": coupons})
-        d = {k: v for k, v in e.items() if k not in ("tiers", "coupons", "matches")}
+            - sum(len(lst) for lst in tiers.values()) - len(coupons) \
+            + len(_fam_picks(e)) - len(_fam_picks({"fam": fam}))
+        used = _used({"tiers": tiers, "fam": fam, "coupons": coupons})
+        d = {k: v for k, v in e.items() if k not in ("tiers", "fam", "coupons", "matches")}
         d.update(tiers=tiers, coupons=coupons,
                  matches={mid: mt for mid, mt in (e.get("matches") or {}).items() if mid in used})
+        if "fam" in e:
+            d["fam"] = fam
         if hidden:
             d["sealed"] = hidden
         out[day] = d

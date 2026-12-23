@@ -18,6 +18,9 @@ export const FT_MAX = 150;     // fin du match annoncée jusqu'à 2 h 30 après 
 export const IDLE = 15;        // aucun match à suivre : la base attend au plus 15 minutes avant de rappeler
 export const MORNING = 9 * 60 + 5; // travail du matin dès 9 h 05 UTC (10 h 05 au Cameroun), une fois par jour…
 export const MORNING_END = 13 * 60; // …et seulement jusqu'à 13 h UTC (14 h au Cameroun) : jamais « analyses du jour » le soir
+// Basket (23/12/2026) : un match dure plus longtemps (arrêts du chrono, prolongations), le direct est lu plus tard
+export const BK_LIVE_END = 270;  // direct lu jusqu'à 4 h 30 après l'heure prévue
+export const BK_FT_MAX = 240;    // fin du match annoncée jusqu'à 4 h après
 
 const MIN = 60000;
 const ko = (m) => Date.parse(m.k);
@@ -26,7 +29,7 @@ const ko = (m) => Date.parse(m.k);
 export function phase(m, now) {
   const d = (now - ko(m)) / MIN;
   if (d >= -PRE[0] && d <= -PRE[1]) return "pre";
-  if (d >= LIVE[0] && d <= LIVE[1]) return "live";
+  if (d >= LIVE[0] && d <= (m.sp === "b" ? BK_LIVE_END : LIVE[1])) return "live";
   return null;
 }
 
@@ -141,6 +144,7 @@ export function goals(ev, sc) {
 /** Ce qui s'est passé dans un match : liste d'alertes { key, kind, send, … }. `key` est stable d'un passage à
  *  l'autre (marque « déjà vue ») ; `send` dit si l'alerte part encore (pas de vieille nouvelle). */
 export function events(m, ph, d, now) {
+  if (m.sp === "b") return bkEvents(m, ph, d, now);
   if (ph === "pre") return [{ key: "pre", kind: "pre", send: true }];
   if (ph !== "live" || !d || !d.s || d.s === "pre") return [];
   const out = [];
@@ -214,6 +218,96 @@ export function events(m, ph, d, now) {
       key: "ft", kind: "ft", send: (now - ko(m)) / MIN <= FT_MAX, score: sc, s90,
       aet: extra && !/PEN|SHOOTOUT/.test(d.sn || ""), pen: /PEN|SHOOTOUT/.test(d.sn || ""),
     });
+  }
+  return out;
+}
+
+// ---------- Basket (23/12/2026) ----------
+// Pas de but ni de carton : début du match, mi-temps (où en sont les paris), fin du match (bilan des paris). Le direct
+// vient du relais /live/bk/ du site : { s, sn, cl, per, sc, q } (q : points de chaque quart-temps, mi-temps en NCAA).
+const bkReg = (m) => (m.l === "NCAA" ? 2 : 4);
+
+/** Adresse du direct d'un match sous /live/ (sans « .json »), ou null. Basket : NBA et NCAA, un fichier par jour. */
+export function livePath(m) {
+  const e = String(m.e || "");
+  if (m.sp === "b") {
+    const [lg, id] = e.split("/");
+    if (!/^\d{5,12}$/.test(id || "")) return null;
+    if (lg === "nba" || lg === "ncaa") return /^\d{8}$/.test(String(m.bd || "")) ? `bk/${lg}/${m.bd}` : null;
+    return lg === "eul" || lg === "euc" ? `bk/${lg}/${id}` : null;
+  }
+  return /^[a-z0-9._]{3,24}\/\d{5,12}$/.test(e) ? `ev/${e}` : null;
+}
+
+/** Le direct de ce match dans la réponse du relais (basket : le match dans la liste du jour). */
+export function liveOf(m, data) {
+  if (!data || m.sp !== "b") return data || null;
+  return (data.ev && data.ev[espnId(m)]) || null;
+}
+
+/** Points de la 1re mi-temps [domicile, extérieur] d'après les quart-temps du direct, ou null. */
+export function bkHalf(m, d) {
+  const k = bkReg(m) / 2;
+  const q = d && Array.isArray(d.q) ? d.q : null;
+  if (!q || !Array.isArray(q[0]) || !Array.isArray(q[1]) || q[0].length < k || q[1].length < k) return null;
+  const sum = (a) => a.slice(0, k).reduce((x, y) => x + (Number(y) || 0), 0);
+  return [sum(q[0]), sum(q[1])];
+}
+
+/** Un pari du basket au score final (h1 : 1re mi-temps) : true, false, « void » (ligne exacte, remboursé), null (pas
+ *  connu). Mêmes règles que probalis/basket/markets.settle (prolongations comprises, sauf pour la 1re mi-temps). */
+export function bkWins(key, line, sel, h, a, h1) {
+  const over = (t) => (t === line ? "void" : (t > line) === (sel === "over"));
+  switch (key) {
+    case "bk_ml": return h === a ? null : (h > a) === (sel === "1");
+    case "bk_hc": {
+      const v = h - a + line;
+      return v === 0 ? "void" : (v > 0) === (sel === "1");
+    }
+    case "bk_ou": return over(h + a);
+    case "bk_tt1": return over(h);
+    case "bk_tt2": return over(a);
+    case "bk_ou_1h": return h1 ? over(h1[0] + h1[1]) : null;
+    default: return null;
+  }
+}
+
+/** Pendant le match : un pari de points déjà joué (les points ne font que s'ajouter : ligne dépassée, « plus » gagné et
+ *  « moins » perdu), ou celui de la 1re mi-temps une fois à la pause (h1). null s'il est encore en jeu. */
+export function bkDecided(pk, h, a, h1) {
+  const [key, line, sel] = pk;
+  if (key === "bk_ou_1h") {
+    const r = h1 ? bkWins(key, line, sel, 0, 0, h1) : null;
+    return r === "void" ? null : r;
+  }
+  const t = key === "bk_ou" ? h + a : key === "bk_tt1" ? h : key === "bk_tt2" ? a : null;
+  return t == null || !(t > line) ? null : sel === "over";
+}
+
+/** Bilan des paris du match au score final : { won, n, voids } (remboursés à part). */
+export function bkTally(pks, h, a, h1) {
+  let won = 0;
+  let n = 0;
+  let voids = 0;
+  for (const pk of pks || []) {
+    const r = bkWins(pk[0], pk[1], pk[2], h, a, h1);
+    if (r === "void") voids++;
+    else if (r !== null) { n++; if (r) won++; }
+  }
+  return { won, n, voids };
+}
+
+export function bkEvents(m, ph, d, now) {
+  if (ph === "pre") return [{ key: "pre", kind: "pre", send: true }];
+  if (ph !== "live" || !d || !d.s || d.s === "pre") return [];
+  const sc = Array.isArray(d.sc) && d.sc[0] != null && d.sc[1] != null ? d.sc : null;
+  const fin = d.s === "post" && FINAL.test(d.sn || "");
+  if (d.s === "post" && !fin) return [];  // reporté, annulé : rien à annoncer
+  const out = [{ key: "ko", kind: "ko", send: d.s === "in" && (d.per || 1) === 1 && d.sn !== "STATUS_END_PERIOD", score: sc || [0, 0] }];
+  if (d.s === "in" && d.sn === "STATUS_HALFTIME" && sc) out.push({ key: "ht", kind: "ht", send: true, score: sc, h1: sc });
+  if (fin && sc) {
+    out.push({ key: "ft", kind: "ft", send: (now - ko(m)) / MIN <= BK_FT_MAX, score: sc, s90: sc, h1: bkHalf(m, d),
+      aet: (d.per || 0) > bkReg(m), pen: false });
   }
   return out;
 }
@@ -325,15 +419,16 @@ export function message(m, e, l, prem, mine = "h", bell = false) {
   const team = side === "a" ? m.a : m.h;
   const lines = [];
 
+  const bk = m.sp === "b";
   if (e.kind === "pre") {
     const lg = m.lg && typeof m.lg === "object" ? m.lg[L] : m.lg;
     const top = prem && m.top ? m.top[L] : null;
-    out.title = fr ? "Coup d'envoi dans 1 h" : "Kick-off in 1 hour";
+    out.title = bk ? (fr ? "Début du match dans 1 h" : "Tip-off in 1 hour") : fr ? "Coup d'envoi dans 1 h" : "Kick-off in 1 hour";
     lines.push(`${m.h} – ${m.a}` + (lg ? ` · ${lg}` : ""));
     lines.push(top ? (fr ? `Le plus sûr : ${top}` : `Safest pick: ${top}`)
       : (fr ? "L'analyse du match est prête." : "The match analysis is ready."));
   } else if (e.kind === "ko") {
-    out.title = fr ? "C'est parti" : "Kick-off";
+    out.title = fr ? "C'est parti" : bk ? "Tip-off" : "Kick-off";
     lines.push(line(m, e.score || [0, 0]));
   } else if (e.kind === "goal") {
     const level = e.score && e.score[0] === e.score[1];
@@ -386,6 +481,23 @@ export function message(m, e, l, prem, mine = "h", bell = false) {
         }
       }
     }
+  } else if (e.kind === "ht" && bk) {
+    out.title = fr ? "Mi-temps" : "Half-time";
+    lines.push(line(m, e.score));
+    if (prem && e.score && (m.pk || []).length) {
+      let won = 0;
+      let lost = 0;
+      for (const pk of m.pk) {
+        const r = bkDecided(pk, e.score[0], e.score[1], e.h1);
+        if (r === true) won++;
+        else if (r === false) lost++;
+      }
+      const open = m.pk.length - won - lost;
+      const parts = fr
+        ? [won && plural(won, "déjà validé"), lost && plural(lost, "déjà perdu"), open && `${open} encore en jeu`]
+        : [won && `${won} already won`, lost && `${lost} already lost`, open && `${open} still open`];
+      lines.push((fr ? "Paris du match : " : "Match picks: ") + parts.filter(Boolean).join(", "));
+    }
   } else if (e.kind === "ht") {
     out.title = fr ? "Mi-temps" : "Half-time";
     lines.push(line(m, e.score));
@@ -395,6 +507,25 @@ export function message(m, e, l, prem, mine = "h", bell = false) {
         ? [s.won && plural(s.won, "déjà validé"), s.lost && plural(s.lost, "déjà perdu"), s.open && `${s.open} encore en jeu`]
         : [s.won && `${s.won} already won`, s.lost && `${s.lost} already lost`, s.open && `${s.open} still open`];
       lines.push((fr ? "Paris du match : " : "Match picks: ") + parts.filter(Boolean).join(", "));
+    }
+  } else if (bk) {
+    out.title = fr ? "Fin du match" : "Full time";
+    lines.push(line(m, e.score) + (e.aet ? (fr ? " (après prolongation)" : " (after overtime)") : ""));
+    if (prem && e.score && (m.pk || []).length) {
+      const t = bkTally(m.pk, e.score[0], e.score[1], e.h1);
+      if (t.n) {
+        let s = fr ? `Paris du match : ${t.won} gagné${t.won > 1 ? "s" : ""} sur ${t.n}` : `Match picks: ${t.won} won out of ${t.n}`;
+        if (t.voids) s += fr ? ` · ${plural(t.voids, "remboursé")}` : ` · ${t.voids} void`;
+        lines.push(s);
+      }
+      if (bell) {
+        for (const pk of m.pk) {
+          const r = bkWins(pk[0], pk[1], pk[2], e.score[0], e.score[1], e.h1);
+          const q = pickName(pk[4], L);
+          if (r === null || !q) continue;
+          lines.push(fr ? `${q} : ${r === "void" ? "remboursé" : r ? "validé" : "perdu"}` : `${q}: ${r === "void" ? "void" : r ? "won" : "lost"}`);
+        }
+      }
     }
   } else {
     out.title = fr ? "Fin du match" : "Full time";
@@ -432,11 +563,36 @@ export const BOOK_EVERY = 30; // minutes entre deux règlements du carnet
 export const BOOK_DAYS = 60;  // coupons enregistrés depuis 60 jours au plus (au-delà, plus aucun de leurs scores n'est publié)
 
 // <book-calc> (testé contre picks.settle et picks.coupon_result : tests/test_carnet.py)
+// Basket (23/12/2026, comme basket/markets.settle) : b = [points domicile, points extérieur, 1re mi-temps domicile,
+// 1re mi-temps extérieur], prolongations comprises sauf pour la 1re mi-temps ; ligne exacte : remboursé
+var bkState = function (l, b) {
+  if (!b) return null;
+  var hs = b[0], as = b[1], line = l.line == null ? null : +l.line, t, v, ok;
+  switch (l.key) {
+    case 'bk_ml': ok = (hs > as) === (l.sel === '1'); break;
+    case 'bk_hc': v = hs - as + line; if (v === 0) return 'void'; ok = (v > 0) === (l.sel === '1'); break;
+    case 'bk_ou': t = hs + as; if (t === line) return 'void'; ok = (t > line) === (l.sel === 'over'); break;
+    case 'bk_tt1': case 'bk_tt2':
+      t = l.key === 'bk_tt1' ? hs : as;
+      if (t === line) return 'void';
+      ok = (t > line) === (l.sel === 'over');
+      break;
+    case 'bk_ou_1h':
+      if (b[2] == null || b[3] == null) return 'void';  // score de la pause inconnu : remboursé (comme l'historique)
+      t = b[2] + b[3];
+      if (t === line) return 'void';
+      ok = (t > line) === (l.sel === 'over');
+      break;
+    default: return null;
+  }
+  return ok ? 'won' : 'lost';
+};
 // Un pari : won, lost, void ; nv si les corners ou cartons ne seront jamais connus ; null si rien n'est (encore) connu
 // (corners et cartons : environ 2 h après le match)
 var legState = function (l, R) {
   if (!R) return null;
   if (R.v[l.mid]) return 'void';
+  if (String(l.key || '').indexOf('bk_') === 0) return bkState(l, R.b && R.b[l.mid]);
   var m = R.m[l.mid];
   if (!m) return null;
   var hg = m[0], ag = m[1], tot = hg + ag, line = l.line == null ? null : +l.line, ok, g;
@@ -471,7 +627,7 @@ export { legState, couponState };
 
 /** Scores publiés par le site (data/results.json) → la forme lue par legState (comme Book.results dans app.js). */
 export function bookResults(d) {
-  const o = { m: (d && d.m) || {}, v: {}, n: {} };
+  const o = { m: (d && d.m) || {}, b: (d && d.b) || {}, v: {}, n: {} };
   for (const id of (d && d.v) || []) o.v[id] = 1;
   for (const id of (d && d.n) || []) o.n[id] = 1;
   return o;

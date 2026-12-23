@@ -75,3 +75,37 @@ def test_sponsor_names_are_removed():
     assert clean_team("Crvena Zvezda Meridianbet Belgrade") == "Crvena Zvezda Belgrade"
     assert clean_team("Real Madrid") == "Real Madrid"
     assert clean_team("Bet365") == "Bet365"  # rien ne resterait : on garde le nom
+
+
+def test_type_filters_like_football():
+    """23/12/2026 : filtres par type dans l'onglet Paris du basket (Vainqueur, Handicap, Points), comme au foot."""
+    ms = _day()
+    fam = bdays.fam_lists(ms, None)
+    assert set(fam) == set(bdays.FILTERS) and set(fam["bpoints"]) == set(fpicks.TIERS)
+    for f, fs in bdays.FILTERS.items():
+        for tier, (lo, hi) in fpicks.TIERS.items():
+            lst = fam[f][tier]
+            assert all(bdays.FAMILY[c["key"]] in fs and lo <= c["p"] <= hi for c in lst), (f, tier)
+            assert len({c["mid"] for c in lst}) == len(lst)
+    assert any(fam["bpoints"][t] for t in fpicks.TIERS)
+    h = bh.empty()
+    bdays.update(h, ms, NOW)
+    e = h["days"]["2026-12-23"]
+    assert "fam" in e and all(c["mid"] in e["matches"] for f in e["fam"].values() for lst in f.values() for c in lst)
+    assert bh.public_copy(h, NOW)["days"]["2026-12-23"]["fam"]["bpoints"]["safe"] == []  # à venir : rien de publié
+    for m in ms:
+        h["matches"][m["id"]] = {"id": m["id"], "score": [100, 90], "hq": [25] * 4, "aq": [22, 23, 22, 23]}
+    bdays.settle(h)
+    pub = bh.public_copy(h, NOW)["days"]["2026-12-23"]["fam"]
+    assert all(c["res"] in ("won", "lost", "void") for f in pub.values() for lst in f.values() for c in lst)
+
+
+def test_frozen_day_without_filters_gets_them_once():
+    h = bh.empty()
+    ms = _day()
+    bdays.update(h, ms, NOW)
+    e = h["days"]["2026-12-23"]
+    del e["fam"]  # jour figé avant la mise en ligne des filtres
+    safe = [c["id"] for c in e["tiers"]["safe"]]
+    bdays.update(h, ms, NOW)
+    assert "fam" in e and [c["id"] for c in e["tiers"]["safe"]] == safe  # rien d'autre ne bouge

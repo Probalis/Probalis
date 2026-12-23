@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import i18n
 from .picks import book_odds, day_key
 from .lock import Locker
+from ..basket import days as bdays
 from ..basket.history import over as rec_over
 from ..basket.leagues import BY_CODE, LEAGUES
 from ..core.names import clean_team
@@ -256,6 +258,54 @@ def _book_view(o: dict | None, m: dict, lang: str) -> dict | None:
 
 # --- Vues d'un match -----------------------------------------------------------------------------------------
 
+def live_ref(mid: str, kickoff: str) -> str | None:
+    """Direct du basket (23/12/2026) : « championnat/n°/jour » lu par app.js et par la fonction des alertes.
+    NBA, NCAA : n° ESPN et jour de New York (celui de la liste des matchs d'ESPN : heure universelle moins 5 h, les
+    matchs ne commencent jamais entre minuit et 5 h là-bas). EuroLeague, EuroCup : n° à 10 chiffres fait du match
+    (« eul-E2026_187 » -> « 8120260187 » : 8, 1 EuroLeague ou 2 EuroCup, la saison, le n° du match sur 4 chiffres),
+    qui sert aussi de n° de cloche et ne croise jamais ceux d'ESPN. None si le n° n'a pas la forme attendue."""
+    lg, _, raw = mid.partition("-")
+    ko = _utc(kickoff)
+    if lg in ("nba", "ncaa") and re.fullmatch(r"\d{5,12}", raw):
+        return f"{lg}/{raw}/{(ko - timedelta(hours=5)).strftime('%Y%m%d')}"
+    e = re.fullmatch(r"([EU])(\d{4})_(\d{1,4})", raw)
+    if lg in ("eul", "euc") and e and (e.group(1) == "E") == (lg == "eul"):
+        return f"{lg}/8{'1' if lg == 'eul' else '2'}{e.group(2)}{int(e.group(3)):04d}/{ko.strftime('%Y%m%d')}"
+    return None
+
+
+def alerts_matches(bdata: dict | None, now: datetime, window: tuple[int, int]) -> list[dict]:
+    """Matchs du basket pour la fonction des alertes (23/12/2026), même forme que build._alerts_data (foot), plus
+    « sp » = « b » et « bd » (jour de la liste ESPN, NBA et NCAA). « e » : « championnat/n° » (live_ref), « pk » : les
+    paris du match (au plus 4), avec leur libellé comme sur les cartes."""
+    from . import build as B  # noqa: PLC0415
+    out = []
+    lo, hi = now - timedelta(hours=window[0]), now + timedelta(hours=window[1])
+    for m in (bdata or {}).get("matches") or []:
+        ref = live_ref(m["id"], m["kickoff"]) if m.get("league") in BY_CODE and m.get("markets") else None
+        ko = _utc(m["kickoff"])
+        if not ref or not lo <= ko <= hi:
+            continue
+        lg, num, day = ref.split("/")
+        home, away = clean_team(m["home"]["name"]), clean_team(m["away"]["name"])
+        pks = m.get("picks") or []
+
+        def label(pk, lang):
+            return _tix_label({"k": pk["k"], "s": pk["s"], "l": pk.get("l")}, lang, home, away)
+
+        L = BY_CODE[m["league"]]
+        push = (lambda url: B.LOGOS.push_base(url) if B.LOGOS is not None else None)
+        out.append({"s": m["slug"], "e": f"{lg}/{num}", "bd": day if lg in ("nba", "ncaa") else None, "sp": "b",
+                    "l": m["league"], "k": ko.strftime("%Y-%m-%dT%H:%M:%S+00:00"), "h": home, "a": away,
+                    "top": ({lang: f"{label(pks[0], lang)} · {i18n.pct(pks[0]['p'], lang)}" for lang in i18n.LANGS}
+                            if pks else None),
+                    "lg": {"fr": L.name_fr, "en": L.name_en},
+                    "hl": push(m["home"].get("logo")), "al": push(m["away"].get("logo")),
+                    "pk": [[pk["k"], pk.get("l"), pk["s"], 1, {lang: label(pk, lang) for lang in i18n.LANGS}]
+                           for pk in pks]})
+    return out
+
+
 def match_view(m: dict, lang: str) -> dict:
     t = i18n.UI[lang]
     lg = BY_CODE[m["league"]]
@@ -283,7 +333,7 @@ def match_view(m: dict, lang: str) -> dict:
     lv = league_view(lg, lang, 0)
     kickoff = ko.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+00:00")
     return {
-        **m, "kickoff": kickoff, "sport": "basket", "espn": None,
+        **m, "kickoff": kickoff, "sport": "basket", "espn": None, "bk": live_ref(m["id"], m["kickoff"]),
         "league_name": lv["name"], "country": lv["country"], "league_logo": lv["logo"], "league_on_dark": lv["on_dark"],
         "league_initials": lv["initials"],
         "home_crest": _crest(home, m["home"].get("logo")), "away_crest": _crest(away, m["away"].get("logo")),
@@ -296,7 +346,7 @@ def match_view(m: dict, lang: str) -> dict:
         "exp_share": round(100 * e["home_pts"] / (e["home_pts"] + e["away_pts"]), 1),
         "form": [_form_view(m["home"], lang, ko.year), _form_view(m["away"], lang, ko.year)],
         "book": _book_view(o, m, lang), "groups": groups,
-        "n_markets": sum(len(g["markets"]) for g in groups),
+        "n_markets": sum(len(g["markets"]) for g in groups), "compare": compare_view(m, lang),
     }
 
 
@@ -348,18 +398,63 @@ def _market_name(key: str, lang: str, home: str, away: str) -> str:
 
 
 def pick_view(c: dict, mt: dict, lang: str, pages: set, why: dict | None = None) -> dict:
-    """Carte d'un pari du jour du basket : même forme que build._pick_view (pas encore d'ajout au coupon :
-    le carnet « Mes paris » ne sait régler que les paris du foot)."""
+    """Carte d'un pari du jour du basket : même forme que build._pick_view, bouton « Ajouter au ticket » compris."""
     from . import build as B  # noqa: PLC0415
     mm = mini_match(mt, lang, pages)
     p = c["p"]
     shown = min(p, 0.99)
     pk = {"k": c["key"], "s": c["sel"], "l": c["line"]}
-    return {"id": c["id"], "label": _tix_label(pk, lang, mm["home"], mm["away"]),
-            "market": _market_name(c["key"], lang, mm["home"], mm["away"]), "p": p, "pct": i18n.pct(shown, lang),
+    label, market = _tix_label(pk, lang, mm["home"], mm["away"]), _market_name(c["key"], lang, mm["home"], mm["away"])
+    return {"id": c["id"], "label": label, "market": market, "p": p, "pct": i18n.pct(shown, lang),
             "dash": f"{B.RING * shown:.1f} {B.RING:.1f}", "fair": i18n.odds(c["fair"], lang),
             "book": i18n.odds(book_odds(c["fair"]), lang), "times": B._times(p, lang), "res": c.get("res"),
-            "match": mm, "why": None, "add": None}
+            "match": mm, "why": None,
+            "add": {"id": c["id"], "mid": c["mid"], "key": c["key"], "line": c["line"], "sel": c["sel"], "p": p,
+                    "fair": c["fair"], "l": label, "m": market, "h": mm["home"], "a": mm["away"], "ko": mm["kickoff"],
+                    "s": mm["slug"]}}
+
+
+def ticket_match(m: dict, lang: str) -> dict:
+    """Un match de basket pour le constructeur de coupons (onglet Ticket) : même forme que build._ticket_data
+    (foot), plus « sp » = « b ». Paris : ceux des listes du jour (vainqueur, handicap, total, points d'une équipe,
+    1re mi-temps), avec les mêmes libellés que les cartes de l'onglet Paris."""
+    home, away = clean_team(m["home"]["name"]), clean_team(m["away"]["name"])
+    hc, ac = _crest(home, m["home"].get("logo")), _crest(away, m["away"].get("logo"))
+    ko = _utc(m["kickoff"])
+    return {"id": m["id"], "s": m["slug"], "k": ko.strftime("%Y-%m-%dT%H:%M:%S+00:00"), "d": bdays.day_key(m["kickoff"]),
+            "lg": _league_name(m["league"], lang), "lc": m["league"], "h": home, "a": away,
+            "hc": [hc["initials"], hc["color"], hc["img"]], "ac": [ac["initials"], ac["color"], ac["img"]],
+            "q": "high" if m.get("source") == "market" else "medium", "e": 1 if bdays.eligible(m, None) else 0, "sp": "b",
+            "c": [[c["key"], c["line"], c["sel"], c["p"], c["fair"],
+                   _tix_label({"k": c["key"], "s": c["sel"], "l": c["line"]}, lang, home, away),
+                   _market_name(c["key"], lang, home, away)] for c in bdays.candidates(m)]}
+
+
+def ticket_matches(bdata: dict | None, lang: str, now: datetime) -> list[dict]:
+    return [ticket_match(m, lang) for m in (bdata or {}).get("matches") or []
+            if m.get("league") in BY_CODE and m.get("markets") and _utc(m["kickoff"]) > now]
+
+
+def compare_view(m: dict, lang: str) -> dict:
+    """« Compare ta cote » d'un match de basket : chaque pari des listes du jour, rangé par marché (même forme que
+    build._compare du foot ; sert aussi au bouton « Ajouter au ticket »)."""
+    home, away = m["home"]["name"], m["away"]["name"]
+    groups: dict[str, dict] = {}
+    items = {}
+    for mk in m["markets"]:
+        if mk["key"] not in bdays.KEYS:
+            continue
+        g = groups.setdefault(_market_name(mk["key"], lang, home, away), {"opts": []})
+        for s, v in mk["sel"].items():
+            if not v.get("fair"):
+                continue
+            sid = f"{mk['key']}|{mk.get('line')}|{s}"
+            items[sid] = {"p": round(v["p"], 5), "fair": round(v["fair"], 4)}
+            g["opts"].append({"id": sid, "label": _tix_label({"k": mk["key"], "s": s, "l": mk.get("line")}, lang, home, away)})
+    ml = next((x for x in m["markets"] if x["key"] == "bk_ml"), None)
+    fav = "1" if not ml or ml["sel"]["1"]["p"] >= ml["sel"]["2"]["p"] else "2"
+    return {"groups": [{"title": k, "opts": v["opts"]} for k, v in groups.items()], "items": items,
+            "default": f"bk_ml|None|{fav}", "source": m.get("source")}
 
 
 def _an_match(rec: dict, lang: str, pages: set) -> dict:
@@ -527,7 +622,7 @@ def write_pages(env, lk: Locker, common: dict, lang: str, out, bdata: dict | Non
             encoding="utf-8")
         written.add(pv["slug"])
 
-    pdays = B._paris_days(bh, today, lang, written, pv=pick_view)
+    pdays = B._paris_days(bh, today, lang, written, pv=pick_view, filters=bdays.FILTERS)
     yday = B._yesterday(bh, today, lang)
     forme = B._forme(bh, today, lang, sport="basket")
     tb = {**t, "matches_title": t["bk_matches_title"], "matches_lead": t["bk_matches_lead"],
@@ -543,11 +638,13 @@ def write_pages(env, lk: Locker, common: dict, lang: str, out, bdata: dict | Non
     lk.start(f"{lang}/paris-basket")
     (out / "paris-basket.html").write_text(render(
         "bets.html", t=tp, page="bets", root="", path="paris-basket.html", days=pdays,
-        fams=[], today=today, tiers=list(B.picks.TIERS), yday=yday, rel=reliability(lang)), encoding="utf-8")
+        fams=list(bdays.FILTERS), today=today, tiers=list(B.picks.TIERS), yday=yday, rel=reliability(lang)),
+        encoding="utf-8")
     th = {**t, "hist_lead": t["bk_hist_lead"], "ha_lead": t["bk_ha_lead"], "ha_note": t["bk_ha_note"]}
     lk.start(f"{lang}/historique-basket")
     (out / "historique-basket.html").write_text(render(
         "history.html", t=th, page="historique", root="", path="historique-basket.html",
-        h=B._history_view(bh, today, lang, written, pv=pick_view), an=analyses_view(bh, now, lang, written),
+        h=B._history_view(bh, today, lang, written, pv=pick_view, filters=bdays.FILTERS),
+        an=analyses_view(bh, now, lang, written),
         sim=None, tiers=list(B.picks.TIERS)), encoding="utf-8")
     return written

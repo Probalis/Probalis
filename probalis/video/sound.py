@@ -152,7 +152,9 @@ def win(k: int) -> np.ndarray:
     f = PENTA[min(k, len(PENTA) - 1)]
     t = _t(0.03)
     click = _hp(_noise(len(t)), 0.7) * np.exp(-t * 300) * 0.3
-    y = bell(f, 1.4) + 0.5 * bell(f * 1.5, 1.0, 0.6)
+    y = bell(f, 1.4)
+    h = 0.5 * bell(f * 1.5, 1.0, 0.6)  # plus courte : ajoutée au début (longueurs différentes)
+    y[:len(h)] += h
     y[:len(click)] += click
     return y
 
