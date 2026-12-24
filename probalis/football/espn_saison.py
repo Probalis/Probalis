@@ -11,10 +11,11 @@ Une compétition ESPN seule a tsdb_id = 0 dans leagues.py et son adresse ESPN da
 """
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timedelta, timezone
 
 from . import espn
-from .leagues import League
+from .leagues import BY_CODE, League
 
 TEAMS_FRESH_H = 24 * 7      # liste des équipes d'un championnat
 CURRENT_FRESH_H = 12        # saison en cours : matchs joués redemandés toutes les 12 h
@@ -48,6 +49,14 @@ def _goals(c: dict) -> int | None:
         return int(float(s))
     except (TypeError, ValueError):
         return None
+
+
+def ref_of(mid: str, code: str, kickoff: str) -> list | None:
+    """N° ESPN d'un match d'un championnat suivi par ESPN seul (son id « e<n°> ») : [championnat ESPN, n°, jour]."""
+    lg = BY_CODE.get(code)
+    if not (lg and is_espn(lg) and re.fullmatch(r"e\d+", str(mid))):
+        return None
+    return [espn.SLUGS[lg.code], str(mid)[1:], espn.espn_day(espn._dt(kickoff)).strftime("%Y%m%d")]  # noqa: SLF001
 
 
 def to_tsdb(ev: dict, lg: League, season: str) -> dict | None:

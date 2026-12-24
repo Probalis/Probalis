@@ -43,7 +43,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..core import verdicts as vd
-from ..football import coupes, espn, fixtures, linked, signals
+from ..football import coupes, espn, espn_saison, fixtures, linked, signals
 from ..football.data import CACHE, USER_AGENT, parse_csv
 from ..football.leagues import BY_CODE, current_season_start, season_codes
 from . import picks
@@ -500,6 +500,9 @@ def link_espn(hist: dict, now: datetime) -> int:
         for mid, mt in (e.get("matches") or {}).items():
             if mt.get("espn") or mt.get("league") not in espn.SLUGS:
                 continue
+            if (ref := espn_saison.ref_of(mid, mt["league"], mt["kickoff"])):   # championnat suivi par ESPN seul
+                mt["espn"] = ref
+                continue
             ko = datetime.fromisoformat(mt["kickoff"])
             if not (now - GIVE_UP_AFTER <= ko <= now + timedelta(days=espn.WINDOW[1])):
                 continue
@@ -586,6 +589,21 @@ def settle(hist: dict, now: datetime, lookups: int = MAX_LOOKUPS) -> int:
             if known is None:
                 known = _scores_from_cache()
             ev = known.get(mid)
+            espn_only = espn_saison.ref_of(mid, mt["league"], mt["kickoff"]) is not None   # n° « e… » : pas chez TheSportsDB
+            if espn_only:
+                mt.setdefault("espn", espn_saison.ref_of(mid, mt["league"], mt["kickoff"]))
+                reg = espn.regulation(mt["espn"])
+                if reg:
+                    mt["score"] = list(reg)
+                    mt.pop("live", None)
+                    filled += 1
+                elif (now_sc := espn.live_now(mt["espn"])):
+                    mt["live"] = list(now_sc)
+                elif now > ko + GIVE_UP_AFTER:
+                    mt["void"] = True
+                    mt.pop("live", None)
+                    filled += 1
+                continue
             live = fixtures.live_score(ev) if ev else None
             if live:
                 mt["live"] = list(live)  # match en cours : paris déjà joués d'avance réglés plus bas

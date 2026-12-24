@@ -305,6 +305,12 @@ def box(summary: dict) -> dict:
     reg = _regulation(comp, out["sn"])
     if reg:
         out["reg"] = reg
+    if out["st"] == "in":   # score du moment (championnats suivis par ESPN seul : paris déjà joués d'avance)
+        sides = {c.get("homeAway"): c for c in comp.get("competitors") or []}
+        try:
+            out["now"] = [int(sides["home"].get("score")), int(sides["away"].get("score"))]
+        except (KeyError, TypeError, ValueError):
+            pass
     teams = {t.get("homeAway"): t for t in ((summary.get("boxscore") or {}).get("teams")) or []}
     if "home" not in teams or "away" not in teams:
         return out
@@ -380,6 +386,12 @@ def regulation(ref: list) -> list[int] | None:
     if not b or b.get("st") != "post":
         return None
     return b.get("reg")
+
+
+def live_now(ref: list) -> list[int] | None:
+    """Score du moment d'un match en cours chez ESPN, ou None."""
+    b = event_box(ref[0], ref[1]) if ref and len(ref) >= 2 else None
+    return b.get("now") if b and b.get("st") == "in" else None
 
 
 def finished_badly(ref: list) -> bool:

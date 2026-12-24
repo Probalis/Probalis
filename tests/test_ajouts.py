@@ -109,3 +109,26 @@ def test_championnat_espn_seul(monkeypatch):
     up = fixtures.upcoming_fixtures(lg, date(2026, 12, 24), date(2026, 12, 31), out)
     assert [(f.home_tsdb, f.away_tsdb) for f in up] == [("Alianza FC", "Millonarios")]
     assert linked._current_season(lg, date(2026, 12, 24)) == ("2026", None)
+
+
+def test_reglement_championnat_espn_seul(monkeypatch):
+    """Match d'un championnat ESPN seul (n° « e… ») : score du moment puis score final pris chez ESPN, sans TheSportsDB."""
+    from datetime import datetime, timedelta, timezone
+    from probalis.football import espn
+    from probalis.site import history
+    ko = datetime(2026, 12, 20, 19, 0, tzinfo=timezone.utc)
+    assert history.espn_saison.ref_of("e401", "COL", ko.isoformat()) == ["col.1", "401", "20261220"]
+    assert history.espn_saison.ref_of("12345", "COL", ko.isoformat()) is None
+    assert history.espn_saison.ref_of("e401", "E0", ko.isoformat()) is None
+    box = {"st": "in", "now": [1, 0]}
+    monkeypatch.setattr(espn, "event_box", lambda slug, eid: box)
+    monkeypatch.setattr(history, "_scores_from_cache", lambda: {})
+    hist = {"days": {"2026-12-20": {"frozen": True, "matches": {"e401": {
+        "league": "COL", "kickoff": ko.isoformat(), "home": {"name": "A"}, "away": {"name": "B"}}}}}}
+    history.settle(hist, ko + timedelta(minutes=50), lookups=0)
+    mt = hist["days"]["2026-12-20"]["matches"]["e401"]
+    assert mt["live"] == [1, 0] and mt["espn"][0] == "col.1" and "score" not in mt
+    box.clear()
+    box.update({"st": "post", "sn": "STATUS_FULL_TIME", "reg": [2, 1]})
+    history.settle(hist, ko + timedelta(hours=3), lookups=0)
+    assert mt["score"] == [2, 1] and "live" not in mt
