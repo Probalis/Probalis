@@ -16,7 +16,7 @@ from . import completer, controle, coupes, form
 from .fixtures import Fixture, finished, league_badge, league_rounds, match_names, upcoming_fixtures
 from .leagues import BY_CODE, LEAGUES, League, current_season_start, is_neutral, season_codes
 from .linked import DOMESTIC_SOURCES, Linked, country_key, men_cups, women, world
-from .linked import reset_budget as linked_reset_budget
+from .linked import reset_budget as linked_reset_budget, warm_current as linked_warm_current
 from . import espn_saison, relais
 from .predict import Prediction, confidence, predict, predict_from_rates
 
@@ -348,6 +348,7 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
     start = current_season_start(today)
     seasons = season_codes(start, 4)
     linked_reset_budget()   # journées jamais demandées à TheSportsDB : plafond par calcul (championnats ajoutés)
+    linked_warm_current(leagues, today)   # le budget d'abord aux saisons en cours (championnats « en préparation »)
     odds_rows = load_upcoming_odds()
     matches, report = [], {"unmatched": [], "leagues": {}}
     league_info: dict[str, dict] = {}

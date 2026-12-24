@@ -88,12 +88,26 @@ def cup_events(lg: League, seasons: list[str], current: str) -> list[dict]:
 
 # Journées jamais demandées à TheSportsDB, par calcul : un championnat ajouté (plus de 70 journées à lire, 6,5 s
 # chacune) se charge sur plusieurs calculs au lieu de dépasser la durée permise (75 minutes). Environ 27 minutes.
-NEW_ROUNDS_PER_RUN = 250
+NEW_ROUNDS_PER_RUN = 400   # 250 jusqu'au 24/12/2026 ; 400 × 6,5 s ≈ 43 min au plus (calcul limité à 100 min)
 _budget = {"left": NEW_ROUNDS_PER_RUN}
 
 
 def reset_budget(n: int = NEW_ROUNDS_PER_RUN) -> None:
     _budget["left"] = n
+
+
+def warm_current(leagues, today: date) -> None:
+    """Avant tout le reste : la saison en cours des championnats TheSportsDB (hors coupes), pour que le budget du
+    calcul serve d'abord à sortir les championnats ajoutés de « en préparation » (24/12/2026 : les coupes et les
+    saisons passées le prenaient avant, et ces championnats restaient à 0 match chargé). Rien de perdu : chaque
+    journée reste en cache pour la suite du calcul."""
+    for lg in leagues:
+        if lg.cup or not lg.tsdb_id or lg.category not in ("world", "women"):
+            continue
+        if _budget["left"] <= 0:
+            return
+        current, nxt = _current_season(lg, today)
+        league_events(lg, [current], current, nxt)
 
 
 def league_events(lg: League, seasons: list[str], current: str, next_round: int | None) -> list[dict]:
