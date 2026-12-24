@@ -16,7 +16,7 @@ from . import completer, controle, coupes, form
 from .fixtures import Fixture, finished, league_badge, league_rounds, match_names, upcoming_fixtures
 from .leagues import BY_CODE, LEAGUES, League, current_season_start, is_neutral, season_codes
 from .linked import DOMESTIC_SOURCES, Linked, country_key, men_cups, women, world
-from . import oddsapi
+from . import relais
 from .predict import Prediction, confidence, predict, predict_from_rates
 
 # Fenêtre glissante : chaque lancement analyse les matchs d'aujourd'hui jusqu'à J+8
@@ -238,7 +238,7 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
     events = _with_espn(lg, events, today, report)
     fixtures = _upcoming(lg, today, events)
     controle.check(lg.code, fixtures, today, report)  # ce qui manque encore par rapport à ESPN
-    odds_by_id = oddsapi.odds_for(lg.code, fixtures)
+    odds_by_id, src_by_id = relais.cotes(lg.code, fixtures)
     kind = "cup" if lg.cup else "dom"
     m = linked.model
     quality = {t: float(m.attack[i] - m.defence[i]) for i, t in enumerate(m.teams)}
@@ -287,7 +287,7 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
         d = _match_dict(lg, f, h, a, pred, model_pred, source, quality[h] + quality[a], conf,
                         _priced(pred, odds), facts, counts, p.version)
         if source == "market":
-            d["odds_src"] = "oddsapi"   # cotes de The Odds API (les championnats : football-data.co.uk)
+            d["odds_src"] = src_by_id.get(f.event_id, "oddsapi")   # source du relais (voir relais.py)
         leg = first_leg(linked.games, lg.code, h, a, f.kickoff_utc.date(), f.round)
         if leg:
             d["leg1"] = tie(leg, pred)
@@ -365,14 +365,20 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
         last_year = [r for r in hist if r.played and (today - r.date).days <= 365]
         mean_total = sum(r.fthg + r.ftag for r in last_year) / max(len(last_year), 1) or 2.6
         n_ok = 0
+        fd_odds = {}   # cotes du fichier football-data.co.uk, puis relais (The Odds API, BSD) pour les autres
+        for f in fixtures:
+            h, a = names.get(f.home_tsdb), names.get(f.away_tsdb)
+            row = next((r for r in odds_rows if r.league == lg.code and r.home == h and r.away == a
+                        and abs((r.date - f.kickoff_utc.date()).days) <= 1), None) if h and a else None
+            if row:
+                fd_odds[f.event_id] = _odds_markets(row)
+        odds_by_id, src_by_id = relais.cotes(lg.code, fixtures, fd_odds, verbose=verbose)
         for f in fixtures:
             h, a = names.get(f.home_tsdb), names.get(f.away_tsdb)
             if not (h and a and model.knows(h) and model.knows(a)):
                 report["unmatched"].append(f"{lg.code}: {f.home_tsdb} - {f.away_tsdb}")
                 continue
-            row = next((r for r in odds_rows if r.league == lg.code and r.home == h and r.away == a
-                        and abs((r.date - f.kickoff_utc.date()).days) <= 1), None)
-            odds = _odds_markets(row) if row else {}
+            odds = odds_by_id.get(f.event_id) or fd_odds.get(f.event_id) or {}
             # Avec les cotes, le moteur mélange son analyse et celle du marché (poids appris sur le passé,
             # voir football/engine.py et docs/05-fiabilite.md), puis en déduit tous les autres marchés.
             o12 = [odds[("1x2", None)][k]["avg"] for k in ("1", "X", "2")] if ("1x2", None) in odds else None
@@ -382,9 +388,11 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
                 oou = shrunk_over(o12, model.rho, params, mean_total,
                                   start=ensemble_rates(lm, h, a, params)[:2])
             an = analyse(lm, h, a, o12, oou, params)
-            matches.append(_match_dict(lg, f, h, a, an.pred, an.model_pred, an.source, quality[h] + quality[a],
-                                       an.confidence, _priced(an.pred, odds), an.factors, an.counts,
-                                       params.version))
+            d = _match_dict(lg, f, h, a, an.pred, an.model_pred, an.source, quality[h] + quality[a],
+                            an.confidence, _priced(an.pred, odds), an.factors, an.counts, params.version)
+            if odds and src_by_id.get(f.event_id, "fd") != "fd":
+                d["odds_src"] = src_by_id[f.event_id]
+            matches.append(d)
             n_ok += 1
         report["leagues"][lg.code] = {"fixtures": len(fixtures), "predicted": n_ok, "train_matches": model.n_matches,
                                       "fresh_results": len(fresh), "engine": params.version,

@@ -134,9 +134,9 @@ def test_cup_match_is_calibrated_on_odds(monkeypatch):
             ("ou", 2.5): {"over": {"best": 1.75, "avg": 1.72}, "under": {"best": 2.2, "avg": 2.15}}}
     linked = _linked()
     report = {"unmatched": [], "leagues": {}}
-    monkeypatch.setattr(pipeline.oddsapi, "odds_for", lambda code, fixtures, *a, **k: {})
+    monkeypatch.setattr(pipeline.relais.oddsapi, "odds_for", lambda code, fixtures, *a, **k: {})
     plain, _ = pipeline._linked_matches(BY_CODE["UCL"], linked, date(2026, 11, 24), report)
-    monkeypatch.setattr(pipeline.oddsapi, "odds_for", lambda code, fixtures, *a, **k: {"2001": odds})
+    monkeypatch.setattr(pipeline.relais.oddsapi, "odds_for", lambda code, fixtures, *a, **k: {"2001": odds})
     calib, _ = pipeline._linked_matches(BY_CODE["UCL"], linked, date(2026, 11, 24), report)
     assert plain[0]["source"] == "model" and plain[0]["confidence"] != "high"
     m = calib[0]

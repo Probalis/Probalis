@@ -48,6 +48,9 @@ jobs:
       # Frauen-Bundesliga et de la Ligue saoudienne, voir probalis/football/oddsapi.py). Sans elle, ces matchs
       # restent calculés par le modèle seul.
       PROBALIS_ODDS_API_KEY: ${{ secrets.PROBALIS_ODDS_API_KEY }}
+      # Clé gratuite de BSD (Bzzoiro Sports Data) : relais des cotes quand football-data et The Odds API n'ont pas le
+      # match (voir probalis/football/relais.py). Sans elle, le relais s'arrête à The Odds API.
+      PROBALIS_BSD_TOKEN: ${{ secrets.PROBALIS_BSD_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 

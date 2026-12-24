@@ -473,7 +473,7 @@ def _match_view(m: dict, lang: str, info: dict, sections: dict, live: dict | Non
         "top_scores": [(s.replace("-", " - "), i18n.pct(p, lang)) for s, p in m["top_score"]],
         "day_short": i18n.day_short(ko, lang), "day_med": i18n.day_med(ko, lang),
         "groups": groups, "priced_view": priced, "n_markets": len(m["markets"]),
-        "odds_note": t["odds_note_api" if m.get("odds_src") == "oddsapi" else "odds_note"],
+        "odds_note": t[{"oddsapi": "odds_note_api", "bsd": "odds_note_bsd"}.get(m.get("odds_src"), "odds_note")],
         "key_markets": _key_markets(m, lang), "compare": _compare(m, lang, best),
         "vd": _verdicts_view(m, lang, (live or {}).get(m["id"])),
         "mot": _mot_view(m, lang),
@@ -1683,7 +1683,7 @@ def build(data: dict) -> Path:
     past = past_matches(hist, now, slugs)
     links = slugs | {e["matches"][mid]["slug"] for e, mid, _ in past}
     sim = _simulation()
-    odds_api = any(m.get("odds_src") == "oddsapi" for m in data["matches"])  # mention de la source des cotes
+    odds_api = any(m.get("odds_src") in ("oddsapi", "bsd") for m in data["matches"])  # mention de la source des cotes
     for lang in i18n.LANGS:
         t = i18n.UI[lang]
         views = [_match_view(m, lang, info, sections, live) for m in data["matches"] if m["league"] in BY_CODE]

@@ -172,7 +172,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
       jour (« Oui, mets-le à jour », <code>functions deploy alerts --use-api --no-verify-jwt --yes</code>) : sans clé 401, premier
       appel de la base à 14 h 21 réussi (200, 38 matchs suivis, basket compris). À regarder : la première notification d'un
       match de basket sur un téléphone (cloche ou équipe suivie) et le premier coupon de basket réglé dans le carnet en ligne.</td></tr>
-    <tr><td>Vidéo du jour</td><td><span class="tag todo">Prête, pas envoyée</span></td><td>Générateur commencé le 23/12/2026 (« Preuve +
+    <tr><td>Vidéo du jour</td><td><span class="tag ok">En ligne</span></td><td>Générateur commencé le 23/12/2026 (« Preuve +
       mystère » : bilan réel d'hier, pari du jour caché ; code dans <code>probalis/video/</code>, commande
       <code>python -m probalis video</code>). Mis en pause par le porteur du projet pour faire d'abord le basket comme le foot ;
       les paris du jour du basket y sont déjà pris. Le 23/12/2026 : bilan d'hier du basket ajouté (deuxième scène « preuve »,
@@ -183,7 +183,9 @@ tr:nth-child(even) td { background: #FAFBFC; }
       fabriquée une fois par jour au premier calcul après 6 h, gardée dans le cache, recopiée dans <code>/video/</code> à chaque
       calcul ; rubrique <strong>« Vidéo »</strong> de Probalis Office (voir 3.8). Le porteur du projet la publie lui-même : aucun
       compte TikTok ni Instagram n'est encore créé (à faire par lui), pas d'envoi automatique vers TikTok (il faudrait une appli
-      développeur validée par TikTok).</td></tr>
+      développeur validée par TikTok). <strong>Envoyée le 23/12/2026</strong> (« Oui, envoie », commit d0017fb) : au calcul lancé
+      juste après, la vidéo du jour a été fabriquée sur la machine de GitHub (1 635 images en 149 s, 27 s de vidéo, 13,1 Mo)
+      et mise en ligne avec le site. À regarder sur le téléphone : Probalis Office, rubrique « Vidéo ».</td></tr>
     <tr><td>Application en ligne</td><td><span class="tag ok">En ligne</span></td><td>https://probalis.pages.dev (français sous /fr/, anglais sous /en/)</td></tr>
     <tr><td>Site vitrine</td><td><span class="tag ok">En ligne</span></td><td>/ (français) et /welcome/ (anglais)</td></tr>
     <tr><td>53 compétitions (coupes nationales ajoutées le 4/12/2026), moteur v2</td><td><span class="tag ok">Fait</span></td><td>Moteur appris sur 2024/25, vérifié sur 2025/26</td></tr>
@@ -193,6 +195,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <tr><td>Connexion Google, Premium, Office (admin)</td><td><span class="tag ok">Fait</span></td><td>Premium activé à la main après paiement WhatsApp</td></tr>
     <tr><td>Mise à jour automatique (6 fois par jour en semaine, toutes les heures le week-end)</td><td><span class="tag ok">En marche</span></td><td>Depuis le 21/11/2026 : GitHub Actions dans l'organisation <code>Probalis</code> calcule et met le site en ligne (historique intact). Depuis le 22/11/2026, c'est le minuteur Cloudflare <code>probalis-horloge</code> qui le lance aux bonnes heures (l'horloge de GitHub ne lançait presque rien : 1 calcul sur 9) ; premier lancement vérifié à 7 h 05 pile (calcul réussi, site mis à jour à 7 h 07). Rythme et réglages en 7.5</td></tr>
     <tr><td>Paris réglés pendant le match</td><td><span class="tag ok">Fait</span></td><td>Depuis le 22/11/2026 : un pari ou un verdict déjà gagné ou perdu d'avance (score en direct de TheSportsDB) est réglé tout de suite, dans l'historique et sur la fiche du match (voir 5.6)</td></tr>
+    <tr><td>Relais des sources de cotes</td><td><span class="tag todo">Prêt, en attente</span></td><td>24/12/2026 : chaque match prend ses cotes de la première source qui les a — football-data.co.uk, puis The Odds API, puis BSD (Bzzoiro Sports Data, offre gratuite de 7 500 demandes par jour, cote moyenne des bookmakers qu'il suit). Une source sans clé, en panne, à quota épuisé ou qui n'a pas le match passe la main à la suivante, sans rien bloquer ; sans aucune cote, le match reste calculé par le modèle seul. Code : <code>probalis/football/relais.py</code> et <code>bsd.py</code> ; tests <code>tests/test_relais.py</code>. BSD ne s'active qu'avec la clé <code>PROBALIS_BSD_TOKEN</code> (secret GitHub), que le porteur du projet crée lui-même (compte gratuit, sans carte). Licence BSD lue (version 4.0) : affichage et calculs dérivés permis, revente des données brutes interdite</td></tr>
     <tr><td>Cotes des coupes d'Europe (The Odds API)</td><td><span class="tag ok">En ligne</span></td><td>Depuis le 22/11/2026 (commit e243838, calcul lancé à la main à 2 h 40) : Ligue des champions, Ligue Europa, Ligue Conférence, Ligue des champions féminine, Frauen-Bundesliga et Ligue saoudienne calées sur les vraies cotes quand leur match est à moins de 3 jours. Vérifié sur le site : fiche Arsenal – Borussia Dortmund « Calé sur les cotes », bas des pages et FAQ de la vitrine qui citent The Odds API</td></tr>
     <tr><td>Paris du match : au plus 3 par match, cote de 1,30 ou plus</td><td><span class="tag ok">En ligne</span></td><td>Le 27/11/2026, demandé par le
       porteur du projet : la fiche ne montre plus que 3 paris au plus, de types différents, à une cote estimée d'au moins 1,30 (voir 3.1 et 5.4).
@@ -1875,6 +1878,21 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
       (rubrique « Vidéo » : lecteur, téléchargement, légende à copier, images du carrousel). Publication par le porteur du projet
       lui-même sur ses comptes (pas encore créés) ; envoi automatique vers TikTok écarté pour l'instant (appli développeur à faire
       valider par TikTok). Chrome sans bac à sable seulement sur les machines de GitHub.</td></tr>
+    <tr><td>24/12/2026</td><td><strong>Couverture comparée à LiveScore</strong> (« contrôle tous les sports… quels championnats on
+      peut couvrir avec nos sources, même en payant ») : relevé de 12 mois de LiveScore (foot 595 compétitions, basket 141, hockey 63,
+      tennis 493 tournois, cricket 186) croisé avec The Odds API, football-data.co.uk et ESPN. Avec cotes : foot 66, basket 8, hockey 10,
+      tennis environ 90, cricket environ 95. Les forfaits payants de The Odds API ajoutent des demandes, pas des compétitions. Les
+      championnats africains (Cameroun, Nigeria, Maroc…) n'ont de cotes nulle part dans nos sources ; TheSportsDB les connaît.
+      Détail : <code>docs/couverture-livescore.md</code>. Rien de changé dans l'appli.</td></tr>
+    <tr><td>24/12/2026</td><td><strong>Étude avant d'ajouter des championnats</strong> (« vérifie d'abord… adapter le modèle sans cotes…
+      d'autres sources de cotes qui prennent le relais ») : le modèle sans cotes existe déjà (Ligue saoudienne, coupes africaines, football
+      féminin) ; sur 3 276 matchs de 2025/26 il fait environ 78 % du chemin entre « les moyennes seules » (log-loss 1X2 ≈ 1,07) et les
+      cotes (0,987 ; modèle 1,006). TheSportsDB a les résultats du Nigeria, du Maroc, du Sénégal et du Cameroun (saison 2027). Sources de
+      cotes regardées : BSD (gratuit, 86 championnats annoncés, à tester), API-Football (100 demandes/jour, site fermé aux robots : à
+      vérifier par le porteur du projet), TheRundown et SportsGameOdds (8-9 championnats), OddsPapi (250 demandes/mois), odds-api.io
+      (plus de clé gratuite depuis le 27/08/2026). Coupes et supercoupes manquantes relevées pays par pays (ex. Supercoupe et Coupe du
+      Roi saoudiennes, Supercoupes portugaise, belge, grecque, néerlandaise). Rien de changé dans l'appli.</td></tr>
+    <tr><td>24/12/2026</td><td><strong>Relais des sources de cotes</strong> (« d'abord le relais ») : nouvel ordre football-data.co.uk → The Odds API → BSD ; la source suivante prend le relais quand la précédente n'a pas le match, refuse (quota) ou tombe en panne. BSD : liste des matchs des 4 prochains jours gardée 6 h, cotes d'un match demandées seulement dans les 3 jours avant le coup d'envoi, au plus toutes les 6 h, plafond de 5 000 demandes par jour ; arrêt pour la journée au premier refus. La fiche du match cite la source utilisée (« Cotes relevées sur BSD… ») ; le bas des pages et la FAQ ajoutent BSD. Vérifié : 262 tests, calcul réel Premier League + Ligue saoudienne identique à avant sans clé BSD. Reste : clé BSD à créer par le porteur du projet, puis ajout des championnats</td></tr>
   </table>
 </section>
 
@@ -2254,7 +2272,7 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>PWA</td><td>Site web qui s'installe comme une application, sans passer par un store.</td></tr>
     <tr><td>Mode démo</td><td>Site construit sans Supabase : connexion et Premium simulés sur le téléphone, pour essayer sans compte.</td></tr>
   </table>
-  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 23 décembre 2026 (version 1.40), la vidéo du jour chaque matin (étape du calcul
+  <p class="small muted" style="margin-top:14pt">Fin du document. Dernière mise à jour : 24 décembre 2026 (version 1.42), relais des sources de cotes (football-data, The Odds API, BSD) ; avant : version 1.41, comparaison de nos sources avec LiveScore ; version 1.40, la vidéo du jour chaque matin (étape du calcul
     automatique, rubrique « Vidéo » de Probalis Office) ; avant : version 1.39, le basket complet (ticket et générateur,
     carnet réglé avec les vrais scores, filtre par type, cloche et notifications, direct, « Compare ta cote », vitrine « foot et
     basket », bilan du basket dans la vidéo) ; avant : version 1.38, le basket comme le foot (onglet Paris en trois niveaux,
