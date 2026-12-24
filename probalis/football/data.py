@@ -172,7 +172,12 @@ def load_upcoming_odds() -> list[MatchRow]:
 # Championnats des fichiers « new » suivis par l'appli : (pays, championnat) du fichier -> notre code
 EXTRA_FIXTURES_URL = "https://www.football-data.co.uk/new_league_fixtures.csv"
 EXTRA_LEAGUES = {("Brazil", "Serie A"): "BRA", ("Argentina", "Liga Profesional"): "ARG", ("USA", "MLS"): "USA",
-                 ("Mexico", "Liga MX"): "MEX"}
+                 ("Mexico", "Liga MX"): "MEX",
+                 # 24/12/2026
+                 ("Austria", "Bundesliga"): "AUT", ("Switzerland", "Super League"): "SWZ", ("Denmark", "Superliga"): "DNK",
+                 ("Norway", "Eliteserien"): "NOR", ("Sweden", "Allsvenskan"): "SWE", ("Poland", "Ekstraklasa"): "POL",
+                 ("Romania", "Superliga"): "ROU", ("Ireland", "Premier Division"): "IRL",
+                 ("Finland", "Veikkausliiga"): "FIN", ("Japan", "J1 League"): "JPN", ("China", "Super League"): "CHN"}
 
 
 def parse_extra_fixtures(raw: bytes) -> list[MatchRow]:

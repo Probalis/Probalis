@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..basket.leagues import LEAGUES as BK_LEAGUES
 from ..football.leagues import LEAGUES
 
-N = len(LEAGUES)  # compétitions de foot suivies (53 le 04/12/2026, 96 le 24/12/2026)
+N = len(LEAGUES)  # compétitions de foot suivies (53 le 04/12/2026, 96 puis 182 le 24/12/2026)
 NB = len(BK_LEAGUES)  # basket (23/12/2026) : NBA, EuroLeague, EuroCup, NCAA
 
 SITE = {
@@ -148,10 +148,12 @@ SITE = {
 
         "comp_h2": f"{N} compétitions suivies.",
         "comp_lead": "Les grands championnats et leurs divisions inférieures, l'Écosse, la Grèce, le Brésil, l'Argentine, la MLS, "
-                     "la Liga MX et la Ligue saoudienne, les 3es divisions (3. Liga, National, Serie C, Primera Federación…), les coupes "
+                     "la Liga MX et la Ligue saoudienne, l'Autriche, la Suisse, les pays nordiques, la Pologne, la Roumanie, "
+                     "la Russie, le Japon, la Chine, la Corée, l'Australie, toute l'Amérique du Sud et l'Amérique centrale, "
+                     "l'Inde, 14 championnats africains (Cameroun, Nigeria, Maroc, Sénégal, Côte d'Ivoire, Égypte…), les 3es divisions (3. Liga, National, Serie C, Primera Federación…), les coupes "
                      "d'Europe, toutes les coupes et supercoupes de ces pays (FA Cup, Coupe du Roi saoudienne, Coupe du Brésil…), les Ligues des champions d'Asie et d'Afrique, la Copa Libertadores "
                      "et le football féminin. Les paris du jour gardent seulement les matchs les plus fiables : le football "
-                     "féminin, les coupes africaines et les matchs de coupe face à un club amateur ont leur analyse, mais "
+                     "féminin, le football africain et les matchs de coupe face à un club amateur ont leur analyse, mais "
                      "n'entrent pas dans les listes. Nouveau : le basket, avec la NBA, l'EuroLeague, l'EuroCup et la NCAA "
                      "(universités américaines) : vainqueur, handicap, total de points, points de chaque équipe, "
                      "1re mi-temps. Comme au foot : les paris du jour en trois niveaux, les coupons et l'historique public.",
@@ -416,9 +418,11 @@ SITE = {
 
         "comp_h2": f"{N} competitions covered.",
         "comp_lead": "The big leagues and their lower divisions, Scotland, Greece, Brazil, Argentina, MLS, Liga MX and the Saudi "
-                     "Pro League, third tiers (3. Liga, National, Serie C, Primera Federación…), the European cups, every "
+                     "Pro League, Austria, Switzerland, the Nordic countries, Poland, Romania, Russia, Japan, China, Korea, "
+                     "Australia, all of South and Central America, India, 14 African leagues (Cameroon, Nigeria, Morocco, "
+                     "Senegal, Ivory Coast, Egypt…), third tiers (3. Liga, National, Serie C, Primera Federación…), the European cups, every "
                      "cup and super cup of these countries (FA Cup, Saudi King's Cup, Copa do Brasil…), the Asian and African Champions Leagues, the Copa Libertadores and women's football. Today's "
-                     "bets only keep the most reliable matches: women's football, the African cups and cup ties against an "
+                     "bets only keep the most reliable matches: women's football, African football and cup ties against an "
                      "amateur club get their analysis but stay out of the lists. New: basketball, with the NBA, the "
                      "EuroLeague, the EuroCup and the NCAA (US college): winner, handicap, total points, each team's "
                      "points, 1st half. Just like football: today's bets in three levels, the accumulators and the public history.",

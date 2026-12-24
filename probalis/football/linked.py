@@ -15,7 +15,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 
-from . import fixtures
+from . import espn_saison, fixtures
 from .data import MatchRow, load_extra, load_history
 from .fixtures import match_names, next_event, round_events, score, season_events
 from .leagues import BY_CODE, LEAGUES, League, is_neutral, season_codes
@@ -23,7 +23,9 @@ from .model import Game, LinkedModel, fit_linked
 
 CUP_ROUNDS = (1, 2, 3, 4, 5, 6, 7, 8, 32, 16, 125, 150, 200, 400)  # numérotation TheSportsDB des tours
 FINAL_ROUND = "200"
-_CODE_OF_TSDB = {str(lg.tsdb_id): lg.code for lg in LEAGUES}  # numéro de ligue TheSportsDB -> notre code
+_CODE_OF_TSDB = {str(lg.tsdb_id): lg.code for lg in LEAGUES if lg.tsdb_id}
+# numéro de ligue TheSportsDB -> notre code ; « eCOL » : championnat suivi par ESPN seul (espn_saison.py)
+_CODE_OF_TSDB.update({f"e{lg.code}": lg.code for lg in LEAGUES if not lg.tsdb_id})
 MAX_ROUNDS = 40
 WOMEN_MAX_DAYS = 2 * 365
 WORLD_MAX_DAYS = 2 * 365
@@ -60,6 +62,8 @@ def _prev(season: str, k: int) -> str:
 
 def _current_season(lg: League, today: date) -> tuple[str, int | None]:
     """Saison en cours selon TheSportsDB et numéro de la prochaine journée."""
+    if espn_saison.is_espn(lg):
+        return espn_saison.season_name(lg, espn_saison.season_year(lg, today)), None
     e = next_event(lg.tsdb_id)
     y = today.year if today.month >= 7 else today.year - 1
     season = (e or {}).get("strSeason") or f"{y}-{y + 1}"
@@ -96,6 +100,14 @@ def league_events(lg: League, seasons: list[str], current: str, next_round: int 
     """Matchs d'un championnat : journées 1, 2, 3… jusqu'à la fin (saison passée) ou la journée en cours.
     Une journée jamais demandée consomme le budget du calcul ; budget épuisé : la suite au prochain calcul."""
     out = []
+    if espn_saison.is_espn(lg):   # ESPN seul : la saison entière, équipe par équipe
+        for s in seasons:
+            out += espn_saison.season_events(lg, int(s[:4]), date.today())
+        return out
+    if fixtures.premium():   # clé payante : la saison entière en une demande (gardée 12 h, un an si finie)
+        for s in seasons:
+            out += season_events(lg.tsdb_id, s, past_season=s != current)
+        return out
     for s in seasons:
         past = s != current
         last = MAX_ROUNDS if past or next_round is None else min(next_round, MAX_ROUNDS)

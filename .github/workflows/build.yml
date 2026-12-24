@@ -51,6 +51,9 @@ jobs:
       # Clé gratuite de BSD (Bzzoiro Sports Data) : relais des cotes quand football-data et The Odds API n'ont pas le
       # match (voir probalis/football/relais.py). Sans elle, le relais s'arrête à The Odds API.
       PROBALIS_BSD_TOKEN: ${{ secrets.PROBALIS_BSD_TOKEN }}
+      # Clé payante de TheSportsDB (offre « Single Developer ») : saisons entières en une demande, 100 demandes par
+      # minute, usage commercial permis. Sans elle, clé gratuite « 123 » (voir probalis/football/fixtures.py).
+      PROBALIS_TSDB_KEY: ${{ secrets.PROBALIS_TSDB_KEY }}
     steps:
       - uses: actions/checkout@v4
 

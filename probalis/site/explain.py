@@ -93,10 +93,10 @@ def render(factors: list[dict], lang: str, home: str, away: str) -> list[dict]:
                     f"level in this cup, treat this analysis with great caution")
             tone = "neg"
         elif k == "fragile":
-            text = ("Aucun championnat de ce continent n'est suivi : les clubs ne sont situés que par leurs matchs "
-                    "de cette coupe, estimation fragile" if fr
-                    else "No league of this continent is followed: clubs are placed only by their games in this cup, "
-                    "a fragile estimate")
+            text = ("Pas de cotes pour ces clubs et des résultats moins complets que dans les grands championnats : "
+                    "estimation fragile, à prendre avec beaucoup de prudence" if fr
+                    else "No odds for these clubs and less complete results than in the big leagues: a fragile "
+                    "estimate, treat it with great caution")
             tone = "neg"
         elif k == "data":
             if f.get("conf") == "low":

@@ -17,7 +17,7 @@ from .fixtures import Fixture, finished, league_badge, league_rounds, match_name
 from .leagues import BY_CODE, LEAGUES, League, current_season_start, is_neutral, season_codes
 from .linked import DOMESTIC_SOURCES, Linked, country_key, men_cups, women, world
 from .linked import reset_budget as linked_reset_budget
-from . import relais
+from . import espn_saison, relais
 from .predict import Prediction, confidence, predict, predict_from_rates
 
 # Fenêtre glissante : chaque lancement analyse les matchs d'aujourd'hui jusqu'à J+8
@@ -93,6 +93,8 @@ def _extra_history(code: str, today: date) -> list[MatchRow]:
 def _with_espn(lg: League, events: list[dict], today: date, report: dict) -> list[dict]:
     """Matchs complétés et corrigés avec ESPN (dates, heures, reports, matchs absents : voir completer.py). Une panne
     d'ESPN ne change rien : on garde les matchs de TheSportsDB."""
+    if not lg.tsdb_id:   # matchs déjà venus d'ESPN (espn_saison.py)
+        return events
     try:
         events, info = completer.complete(lg, events, today)
     except Exception as e:  # noqa: BLE001
@@ -123,7 +125,8 @@ def _fresh_results(lg: League, events: list[dict], hist: list[MatchRow], names: 
 
 
 def _badge(lg: League, fixtures: list[Fixture]) -> dict:
-    return {"badge": next((f.league_badge for f in fixtures if f.league_badge), None) or league_badge(lg.tsdb_id),
+    logo = espn_saison.league_logo(lg) if not lg.tsdb_id else league_badge(lg.tsdb_id)
+    return {"badge": next((f.league_badge for f in fixtures if f.league_badge), None) or logo,
             "badge_on_dark": lg.logo_on_dark}
 
 

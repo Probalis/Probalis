@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_codes_and_slugs_are_unique():
     assert len({lg.code for lg in LEAGUES}) == len(LEAGUES)
     assert len({lg.slug for lg in LEAGUES}) == len(LEAGUES)
-    assert len({lg.tsdb_id for lg in LEAGUES}) == len(LEAGUES)
+    ids = [lg.tsdb_id for lg in LEAGUES if lg.tsdb_id]   # 0 : ESPN seul
+    assert len(set(ids)) == len(ids)
     for lg in LEAGUES:
         assert re.fullmatch(r"[a-z0-9-]+", lg.slug), lg.slug
 
@@ -57,7 +58,7 @@ def test_neutral_grounds_and_season_names():
 def test_sections_of_the_league_sheet():
     sections = dict(build.league_sections())
     assert [lg.code for lg in sections["national"]][:2] == ["FAC", "EFL"]
-    assert {lg.code for lg in sections["continental"]} == {"AFCCL", "CAFCL", "CAFCC", "LIB", "SUD"}
+    assert {lg.code for lg in sections["continental"]} == {"AFCCL", "CAFCL", "CAFCC", "CAFSC", "LIB", "SUD"}
     assert {"SC0", "G1", "BRA", "ARG", "USA", "MEX"} <= {lg.code for lg in sections["others"]}
     assert {"D2", "I2"} <= {lg.code for lg in sections["lower"]}
     assert "USC" in {lg.code for lg in sections["europe"]}
@@ -88,9 +89,9 @@ def test_round_names():
 def test_extra_fixtures_with_1x2_odds():
     raw = ("﻿Country,League,Date,Time,Home,Away,PSH,PSD,PSA,MaxH,MaxD,MaxA,AvgH,AvgD,AvgA\n"
            "Argentina,Liga Profesional,06/12/2026,22:00,River Plate,Independiente,,,,1.53,4.25,7,1.46,4.05,6.51\n"
-           "Japan,J1 League,06/12/2026,05:00,Machida,Verdy,,,,2,3.4,4,1.9,3.3,3.8\n").encode()
+           "Peru,Liga 1,06/12/2026,05:00,Alianza,Sporting Cristal,,,,2,3.4,4,1.9,3.3,3.8\n").encode()
     rows = parse_extra_fixtures(raw)
-    assert len(rows) == 1                       # le Japon n'est pas suivi
+    assert len(rows) == 1                       # le Pérou n'est pas suivi
     r = rows[0]
     assert (r.league, r.home, r.away, r.date) == ("ARG", "River Plate", "Independiente", date(2026, 12, 6))
     assert r.odds == {"MaxH": 1.53, "MaxD": 4.25, "MaxA": 7.0, "AvgH": 1.46, "AvgD": 4.05, "AvgA": 6.51}

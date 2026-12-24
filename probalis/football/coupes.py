@@ -51,15 +51,37 @@ NATIONAL_SOURCES = {
     "belgium": ("B1",), "turkey": ("T1",), "greece": ("G1",), "brazil": ("BRA",), "argentina": ("ARG",),
     "mexico": ("MEX",), "usa": ("USA",), "saudi arabia": ("SA",),
 }
+# 24/12/2026 : divisions TheSportsDB des pays déjà suivis (les clubs de 3e division ne sont plus « hors » en coupe)
+for _c, _codes in {"england": ("ENN", "ENS"), "germany": ("D3",), "italy": ("I3A", "I3B", "I3C"),
+                   "spain": ("SP3A", "SP3B"), "france": ("F3",), "netherlands": ("N2",), "portugal": ("P2",),
+                   "belgium": ("B2",), "turkey": ("T2",), "greece": ("G2",), "saudi arabia": ("SA2",),
+                   "brazil": ("BRA2", "BRA3"), "argentina": ("ARG2",), "mexico": ("MEX2",), "usa": ("USL",)}.items():
+    NATIONAL_SOURCES[_c] = NATIONAL_SOURCES[_c] + _codes
+# et pays ajoutés le même jour
+NATIONAL_SOURCES.update({
+    "austria": ("AUT", "AUT2"), "switzerland": ("SWZ", "SWZ2"), "denmark": ("DNK", "DNK2"), "norway": ("NOR", "NOR2"),
+    "sweden": ("SWE", "SWE2"), "poland": ("POL", "POL2"), "romania": ("ROU", "ROU2"), "ireland": ("IRL", "IRL2"),
+    "finland": ("FIN",), "japan": ("JPN", "JPN2"), "china": ("CHN", "CHN2"), "russia": ("RUS", "RUS2"),
+    "australia": ("AUS",), "south korea": ("KOR", "KOR2"), "chile": ("CHI", "CHI2"), "egypt": ("EGY",),
+    "south africa": ("RSA",),
+})
 # Championnats qui situent les clubs des coupes des autres continents : pays -> (source, code)
 CONTINENT_SOURCES = {
-    "Asia": {"saudi arabia": ("tsdb", "SA"), "japan": ("extra", "JPN"), "china": ("extra", "CHN")},
-    "Africa": {},
-    "South America": {"brazil": ("extra", "BRA"), "argentina": ("extra", "ARG")},
+    "Asia": {"saudi arabia": ("tsdb", "SA"), "japan": ("extra", "JPN"), "china": ("extra", "CHN"),
+             "south korea": ("tsdb", "KOR"), "australia": ("tsdb", "AUS")},
+    # Championnats africains suivis depuis le 24/12/2026 (TheSportsDB seul)
+    "Africa": {"egypt": ("tsdb", "EGY"), "morocco": ("tsdb", "MAR"), "south africa": ("tsdb", "RSA"),
+               "nigeria": ("tsdb", "NGA"), "algeria": ("tsdb", "ALG"), "tunisia": ("tsdb", "TUN"),
+               "ghana": ("tsdb", "GHA"), "cameroon": ("tsdb", "CMR"), "senegal": ("tsdb", "SEN"),
+               "ivory coast": ("tsdb", "CIV"), "kenya": ("tsdb", "KEN"), "zambia": ("tsdb", "ZAM")},
+    "South America": {"brazil": ("extra", "BRA"), "argentina": ("extra", "ARG"), "chile": ("tsdb", "CHI")},
 }
 _COUNTRY = {"china pr": "china", "korea republic": "south korea", "republic of korea": "south korea",
-            "ir iran": "iran", "uae": "united arab emirates"}
-ALWAYS_LOW = {"CAFCL", "CAFCC"}  # aucun championnat africain suivi : estimation fragile, confiance « faible »
+            "ir iran": "iran", "uae": "united arab emirates", "cote d'ivoire": "ivory coast"}
+ALWAYS_LOW = {"CAFCL", "CAFCC", "CAFSC",
+              # championnats africains (24/12/2026) : sans cotes, résultats moins complets, jamais testés
+              "CMR", "NGA", "MAR", "MAR2", "SEN", "CIV", "GHA", "EGY", "ALG", "ALG2", "TUN", "RSA", "KEN", "ZAM",
+              "EGYL", "RSA8"}  # aucun championnat africain suivi : estimation fragile, confiance « faible »
 
 
 def reset_budget(n: int = NEW_CALLS_PER_RUN) -> None:
@@ -273,10 +295,10 @@ def national_data(cups: list[League], today: date, events: list[dict] | None = N
     unmatched: list[str] = []
     for tid, name in names.items():
         fd = mapping.get(name)
-        if tid in tsdb_ids:
-            node_of_id[tid] = f"t{tid}"
-        elif fd:
+        if fd:
             node_of_id[tid] = f"{country}|{fd}"
+        elif tid in tsdb_ids:
+            node_of_id[tid] = f"t{tid}"
         else:
             node_of_id[tid] = f"t{tid}"
             group_of[f"t{tid}"] = f"hors:{country}"

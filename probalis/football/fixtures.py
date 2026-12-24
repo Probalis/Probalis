@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 import unicodedata
@@ -18,8 +19,22 @@ from scipy.optimize import linear_sum_assignment
 from .data import CACHE, FRESH_HOURS, USER_AGENT, download
 from .leagues import League
 
-TSDB = "https://www.thesportsdb.com/api/v1/json/123/{endpoint}.php?{query}"
+TSDB = "https://www.thesportsdb.com/api/v1/json/{key}/{endpoint}.php?{query}"
 _MIN_INTERVAL = 6.5  # en pratique l'offre gratuite bloque au-delà d'une dizaine d'appels par minute
+# Clé payante (offre « Single Developer », 9 $ par mois, lue le 24/12/2026) : 100 demandes par minute, saisons
+# entières en une demande, usage commercial permis. Variable PROBALIS_TSDB_KEY (secret GitHub) ; sans elle, clé
+# gratuite « 123 » (réservée au développement et aux essais selon les conditions de TheSportsDB). Jamais affichée.
+KEY_ENV = "PROBALIS_TSDB_KEY"
+_PREMIUM_INTERVAL = 0.7
+
+
+def _key() -> str:
+    return (os.environ.get(KEY_ENV) or "").strip() or "123"
+
+
+def premium() -> bool:
+    """Clé payante présente : saisons entières en une demande, appels rapprochés."""
+    return _key() != "123"
 _last_call = 0.0
 
 # Noms difficiles : nom TheSportsDB (normalisé) -> nom football-data.co.uk
@@ -84,12 +99,12 @@ def _get(endpoint: str, query: dict, max_age_hours: float) -> dict:
     for attempt in range(4):
         fresh = path.exists() and (time.time() - path.stat().st_mtime) / 3600 < max_age_hours
         if not fresh:
-            wait = _MIN_INTERVAL - (time.time() - _last_call)
+            wait = (_PREMIUM_INTERVAL if premium() else _MIN_INTERVAL) - (time.time() - _last_call)
             if wait > 0:
                 time.sleep(wait)
             _last_call = time.time()
         try:
-            download(TSDB.format(endpoint=endpoint, query=q), path, max_age_hours)
+            download(TSDB.format(key=_key(), endpoint=endpoint, query=q), path, max_age_hours)
             return json.loads(path.read_text(encoding="utf-8"))
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt < 3:
@@ -219,6 +234,9 @@ def league_rounds(league: League, horizon_end: date, max_rounds: int = 6) -> lis
     ne comptent donc pas dans max_rounds : on les traverse (gardées en cache sans limite) jusqu'aux journées à venir.
     Journée 0 (phases finales de la MLS…) : seulement elle, les matchs manquants viennent d'ESPN (completer.py).
     """
+    if not league.tsdb_id:   # championnat suivi par ESPN seul (espn_saison.py)
+        from . import espn_saison
+        return espn_saison.upcoming_events(league, date.today(), horizon_end) if espn_saison.is_espn(league) else []
     nxt = _get("eventsnextleague", {"id": league.tsdb_id}, 6).get("events") or []
     if not nxt:
         return []

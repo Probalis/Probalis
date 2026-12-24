@@ -137,19 +137,25 @@ def category(lg) -> str:
     return getattr(lg, "category", None) or "domestic"
 
 
+# Championnats africains (24/12/2026) : leur propre rubrique, divisions comprises
+AFRICA_LEAGUES = {"CMR", "NGA", "MAR", "MAR2", "SEN", "CIV", "GHA", "EGY", "ALG", "ALG2", "TUN", "RSA", "KEN", "ZAM"}
+
+
 def league_sections() -> list[tuple[str, list]]:
     """Les plus suivis (5 premiers championnats), coupes d'Europe, coupes nationales, autres championnats, coupes
     des autres continents, divisions inférieures, féminin."""
     domestic = [lg for lg in LEAGUES if category(lg) == "domestic" and getattr(lg, "tier", 1) == 1]
-    lower = [lg for lg in LEAGUES if category(lg) in ("domestic", "world") and getattr(lg, "tier", 1) != 1]
+    lower = [lg for lg in LEAGUES if category(lg) in ("domestic", "world") and getattr(lg, "tier", 1) != 1
+             and lg.code not in AFRICA_LEAGUES]
     europe = [lg for lg in LEAGUES if category(lg) == "europe"]
     national = [lg for lg in LEAGUES if category(lg) == "national"]
     continental = [lg for lg in LEAGUES if category(lg) == "continental"]
     women = [lg for lg in LEAGUES if category(lg) == "women"]
+    africa = [lg for lg in LEAGUES if category(lg) == "world" and lg.code in AFRICA_LEAGUES]
     other = [lg for lg in LEAGUES if category(lg) not in ("domestic", "europe", "national", "continental", "women")
-             and lg not in lower]
+             and lg not in lower and lg not in africa]
     return [("popular", domestic[:5]), ("europe", europe), ("national", national), ("others", domestic[5:] + other),
-            ("continental", continental), ("lower", lower), ("women", women)]
+            ("africa", africa), ("continental", continental), ("lower", lower), ("women", women)]
 
 
 def _section_of() -> dict[str, str]:

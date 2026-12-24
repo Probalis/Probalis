@@ -25,7 +25,11 @@ export const SLUGS = [
   // Ajoutés le 24/12/2026 : divisions et coupes de tous les pays suivis
   'sco.2', 'sco.3', 'sco.4', 'eng.trophy', 'sco.cis', 'sco.challenge', 'ksa.kings.cup', 'bra.copa_do_brazil',
   'bra.supercopa_do_brazil', 'arg.copa', 'arg.trofeo_de_la_campeones', 'arg.supercopa.internacional', 'mex.campeon',
-  'usa.open', 'ned.2', 'tur.2', 'bra.2', 'bra.3', 'arg.2', 'mex.2', 'usa.usl.1', 'ita.3'
+  'usa.open', 'ned.2', 'tur.2', 'bra.2', 'bra.3', 'arg.2', 'mex.2', 'usa.usl.1', 'ita.3',
+  // 24/12/2026 : autres pays et Afrique
+  'aut.1', 'sui.1', 'den.1', 'nor.1', 'swe.1', 'rou.1', 'irl.1', 'fin.1', 'jpn.1', 'chn.1', 'rus.1', 'aus.1', 'chi.1', 'aut.2', 'sui.2', 'den.2', 'nor.2', 'swe.2', 'rsa.1', 'nga.1', 'gha.1', 'ken.1', 'zam.1',
+  // ESPN seul
+  'uru.1', 'col.1', 'per.1', 'par.1', 'ecu.1', 'ven.1', 'bol.1', 'hon.1', 'crc.1', 'gua.1', 'slv.1', 'ind.1', 'arg.3', 'usa.usl.l1', 'bra.camp.paulista', 'bra.camp.carioca', 'bra.camp.gaucho', 'bra.camp.mineiro', 'usa.nwsl', 'aus.w.1', 'mex.w.1', 'ned.w.1', 'usa.w.usl.1', 'can.w.nsl'
 ];
 const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const PATH = /^\/live\/(sb|ev)\/([a-z0-9._]{3,32})\/(\d{5,12})\.json$/;

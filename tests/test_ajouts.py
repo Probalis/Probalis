@@ -8,7 +8,7 @@ from probalis.site.build import league_sections
 
 def test_codes_numeros_et_adresses_uniques():
     for attr in ("code", "tsdb_id", "slug"):
-        dup = [k for k, n in Counter(getattr(lg, attr) for lg in LEAGUES).items() if n > 1]
+        dup = [k for k, n in Counter(getattr(lg, attr) for lg in LEAGUES).items() if n > 1 and k != 0]
         assert not dup, (attr, dup)
 
 
@@ -61,3 +61,51 @@ def test_division_en_preparation_ne_bloque_pas_le_calcul(monkeypatch, capsys):
     pipeline._run_linked("world", lambda lgs, today, verbose: Fake(), [BY_CODE["D3"]], None, matches, report,
                          info, True)
     assert "en préparation" in capsys.readouterr().out and matches == []
+
+
+def test_rubrique_afrique_et_confiance_faible():
+    from probalis.football import coupes
+    sec = dict(league_sections())
+    africa = {lg.code for lg in sec["africa"]}
+    assert {"CMR", "NGA", "MAR", "MAR2", "EGY", "RSA"} <= africa
+    assert not africa & {lg.code for k, lgs in sec.items() if k != "africa" for lg in lgs}
+    assert coupes.confidence_cap(BY_CODE["CMR"], "high", ("CMR", "CMR")) == "low"
+    assert {"AUT", "SWZ", "JPN"} <= {lg.code for lg in sec["others"]}
+
+
+def test_cle_payante_thesportsdb(monkeypatch):
+    from probalis.football import fixtures
+    monkeypatch.delenv(fixtures.KEY_ENV, raising=False)
+    assert not fixtures.premium() and fixtures._key() == "123"
+    monkeypatch.setenv(fixtures.KEY_ENV, "cle-de-test")
+    assert fixtures.premium()
+    seen = []
+    monkeypatch.setattr(linked, "season_events", lambda lid, s, past_season: seen.append(s) or [{"idEvent": s}])
+    out = linked.league_events(BY_CODE["D3"], ["2026-2027", "2025-2026"], "2026-2027", 18)
+    assert seen == ["2026-2027", "2025-2026"] and len(out) == 2   # une demande par saison
+    assert "cle-de-test" not in str(fixtures._cache_path("eventsseason", {"id": 1, "s": "2026"}))
+
+
+def test_championnat_espn_seul(monkeypatch):
+    """Un championnat ESPN seul : matchs rendus au format TheSportsDB, numéros préfixés « e »."""
+    from datetime import date
+    from probalis.football import espn, espn_saison, fixtures
+    lg = BY_CODE["COL"]
+    assert espn_saison.is_espn(lg) and lg.tsdb_id == 0
+    ev = {"id": "1", "date": "2026-11-14T20:30Z", "competitions": [{
+        "status": {"type": {"name": "STATUS_FULL_TIME", "completed": True}},
+        "competitors": [{"homeAway": "home", "score": {"displayValue": "2"}, "team": {"id": "10", "displayName": "Millonarios"}},
+                        {"homeAway": "away", "score": {"displayValue": "0"}, "team": {"id": "11", "displayName": "Alianza FC"}}]}]}
+    nxt = {"id": "2", "date": "2026-12-27T20:30Z", "competitions": [{
+        "status": {"type": {"name": "STATUS_SCHEDULED"}},
+        "competitors": [{"homeAway": "home", "team": {"id": "11", "displayName": "Alianza FC"}},
+                        {"homeAway": "away", "team": {"id": "10", "displayName": "Millonarios"}}]}]}
+    monkeypatch.setattr(espn_saison, "teams", lambda slug: ["10", "11"])
+    monkeypatch.setattr(espn_saison, "_team_schedule", lambda slug, tid, year, past: [ev] if year else [nxt])
+    out = espn_saison.season_events(lg, 2026, date(2026, 12, 24))
+    assert len(out) == 2
+    e = out[0]
+    assert (e["idHomeTeam"], e["idAwayTeam"], fixtures.score(e), e["strSeason"]) == ("e10", "e11", (2, 0), "2026")
+    up = fixtures.upcoming_fixtures(lg, date(2026, 12, 24), date(2026, 12, 31), out)
+    assert [(f.home_tsdb, f.away_tsdb) for f in up] == [("Alianza FC", "Millonarios")]
+    assert linked._current_season(lg, date(2026, 12, 24)) == ("2026", None)
