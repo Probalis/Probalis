@@ -18,7 +18,7 @@ from .fixtures import Fixture
 # (nom affiché dans le rapport et la fiche, fonction)
 SOURCES = (
     ("oddsapi", lambda code, fx, now, verbose: oddsapi.odds_for(code, fx, now, verbose)),
-    ("bsd", lambda code, fx, now, verbose: bsd.odds_for(fx, now, verbose)),
+    ("bsd", lambda code, fx, now, verbose: bsd.odds_for(fx, now, verbose, code=code)),
 )
 
 

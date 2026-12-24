@@ -84,8 +84,12 @@ class Client:
         except urllib.error.HTTPError as e:
             if e.code in (401, 402, 403, 429):   # clé refusée, offre insuffisante, quota du jour épuisé
                 self.state["stopped"] = True
-                if self.verbose:
-                    print(f"  Cotes BSD : demande refusée (erreur {e.code}), relais suspendu pour aujourd'hui")
+            if self.verbose:
+                try:
+                    detail = e.read().decode("utf-8", "replace")[:200].replace("\n", " ")
+                except Exception:  # noqa: BLE001
+                    detail = ""
+                print(f"  Cotes BSD : demande {path} refusée (erreur {e.code}) {detail}")
             self.stopped = True
             raise Stop(str(e.code)) from e
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
@@ -182,7 +186,8 @@ def pair(fixtures: list[Fixture], events: list[dict]) -> dict[str, tuple[dict, b
     return out
 
 
-def odds_for(fixtures: list[Fixture], now: datetime | None = None, verbose: bool = True, getter=_get) -> dict[str, dict]:
+def odds_for(fixtures: list[Fixture], now: datetime | None = None, verbose: bool = True, getter=_get,
+             code: str = "") -> dict[str, dict]:
     """Cotes BSD des matchs donnés (ceux qu'aucune autre source n'a cotés). Vide sans clé."""
     now = now or datetime.now(timezone.utc)
     want = [f for f in fixtures if -2 <= _hours(f.kickoff_utc, now) <= AHEAD_H]
@@ -193,7 +198,9 @@ def odds_for(fixtures: list[Fixture], now: datetime | None = None, verbose: bool
         return {}
     cache = _read(ODDS, {})
     out: dict[str, dict] = {}
-    for fid, (e, flipped) in pair(want, upcoming(client)).items():
+    events = upcoming(client)
+    pairs = pair(want, events)
+    for fid, (e, flipped) in pairs.items():
         k = str(e["id"])
         c = cache.get(k) or {}
         at = _ts(c.get("at"))
@@ -212,4 +219,7 @@ def odds_for(fixtures: list[Fixture], now: datetime | None = None, verbose: bool
     # cache allégé : on ne garde que les cotes de moins de KEEP_H
     cache = {k: v for k, v in cache.items() if (t := _ts(v.get("at"))) and _hours(now, t) <= KEEP_H}
     _write(ODDS, cache)
+    if verbose:   # compte rendu : sans lui, impossible de savoir pourquoi un match reste sans cotes
+        print(f"  Cotes BSD {code} : {len(want)} matchs à coter, {len(events)} matchs dans la liste BSD, "
+              f"{len(pairs)} reliés, {len(out)} cotés (demandes du jour : {client.state['used']})")
     return out
