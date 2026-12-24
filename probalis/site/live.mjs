@@ -356,7 +356,10 @@ export async function onRequest(ctx) {
   };
   let data;
   try {
-    const res = await fetch(r.url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    // TheSportsDB garde ses réponses jusqu'à 4 min dans son cache (vu le 24/12/2026 : 3 min 33 de retard) : la minute
+    // en cours dans l'adresse donne le score du moment, au plus une demande par match et par minute (notre cache : 30 s)
+    const src = r.slug === 'ts' ? r.url + '&m=' + Math.floor(Date.now() / 60e3) : r.url;
+    const res = await fetch(src, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
     // Match ou jour inconnu d'ESPN : gardé 10 min aussi, pour ne pas lui renvoyer la même demande à chaque visite
     if (res.status === 404 || res.status === 400) return keep(reply('{}', 404, 600));
     if (!res.ok) return reply('{}', 502, 0);
