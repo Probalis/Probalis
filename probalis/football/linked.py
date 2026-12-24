@@ -106,7 +106,9 @@ def warm_current(leagues, today: date) -> None:
         if _budget["left"] <= 0:
             return
         current, nxt = _current_season(lg, today)
-        if len(league_events(lg, [current], current, nxt)) < 60:   # saison à peine commencée (ou trêve) : celle d'avant
+        ev = league_events(lg, [current], current, nxt)
+        teams = {e.get(k) for e in ev for k in ("idHomeTeam", "idAwayTeam") if e.get(k)}
+        if not teams or 2 * len(ev) / len(teams) < 20:   # moins de 20 matchs par équipe (Afrique à mi-saison…) : celle d'avant
             league_events(lg, [_prev(current, 1)], current, None)
 
 
