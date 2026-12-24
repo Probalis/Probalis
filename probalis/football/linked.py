@@ -18,7 +18,7 @@ from datetime import date
 from . import espn_saison, fixtures
 from .data import MatchRow, load_extra, load_history
 from .fixtures import match_names, next_event, round_events, score, season_events
-from .leagues import BY_CODE, LEAGUES, League, is_neutral, season_codes
+from .leagues import BY_CODE, LEAGUES, League, is_neutral, season_codes, season_names
 from .model import Game, LinkedModel, fit_linked
 
 CUP_ROUNDS = (1, 2, 3, 4, 5, 6, 7, 8, 32, 16, 125, 150, 200, 400)  # numérotation TheSportsDB des tours
@@ -57,7 +57,7 @@ def _season_start(season: str) -> int:
 
 def _prev(season: str, k: int) -> str:
     y = _season_start(season) - k
-    return f"{y}-{y + 1}"
+    return str(y) if "-" not in season else f"{y}-{y + 1}"   # « 2026 » : année civile (Brésil, Corée, Norvège…)
 
 
 def _current_season(lg: League, today: date) -> tuple[str, int | None]:
@@ -65,8 +65,7 @@ def _current_season(lg: League, today: date) -> tuple[str, int | None]:
     if espn_saison.is_espn(lg):
         return espn_saison.season_name(lg, espn_saison.season_year(lg, today)), None
     e = next_event(lg.tsdb_id)
-    y = today.year if today.month >= 7 else today.year - 1
-    season = (e or {}).get("strSeason") or f"{y}-{y + 1}"
+    season = season_names(lg, today, 1, (e or {}).get("strSeason"))[0]   # « 2026 » si année civile
     try:
         nxt = int((e or {}).get("intRound"))
     except (TypeError, ValueError):
@@ -107,7 +106,8 @@ def warm_current(leagues, today: date) -> None:
         if _budget["left"] <= 0:
             return
         current, nxt = _current_season(lg, today)
-        league_events(lg, [current], current, nxt)
+        if len(league_events(lg, [current], current, nxt)) < 60:   # saison à peine commencée (ou trêve) : celle d'avant
+            league_events(lg, [_prev(current, 1)], current, None)
 
 
 def league_events(lg: League, seasons: list[str], current: str, next_round: int | None) -> list[dict]:
