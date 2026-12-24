@@ -141,12 +141,13 @@ def league_sections() -> list[tuple[str, list]]:
     """Les plus suivis (5 premiers championnats), coupes d'Europe, coupes nationales, autres championnats, coupes
     des autres continents, divisions inférieures, féminin."""
     domestic = [lg for lg in LEAGUES if category(lg) == "domestic" and getattr(lg, "tier", 1) == 1]
-    lower = [lg for lg in LEAGUES if category(lg) == "domestic" and getattr(lg, "tier", 1) != 1]
+    lower = [lg for lg in LEAGUES if category(lg) in ("domestic", "world") and getattr(lg, "tier", 1) != 1]
     europe = [lg for lg in LEAGUES if category(lg) == "europe"]
     national = [lg for lg in LEAGUES if category(lg) == "national"]
     continental = [lg for lg in LEAGUES if category(lg) == "continental"]
     women = [lg for lg in LEAGUES if category(lg) == "women"]
-    other = [lg for lg in LEAGUES if category(lg) not in ("domestic", "europe", "national", "continental", "women")]
+    other = [lg for lg in LEAGUES if category(lg) not in ("domestic", "europe", "national", "continental", "women")
+             and lg not in lower]
     return [("popular", domestic[:5]), ("europe", europe), ("national", national), ("others", domestic[5:] + other),
             ("continental", continental), ("lower", lower), ("women", women)]
 

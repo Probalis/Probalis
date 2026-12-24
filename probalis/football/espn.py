@@ -42,6 +42,13 @@ SLUGS = {
     "KNVB": "ned.cup", "TACA": "por.taca.portugal", "SCOC": "sco.tennents", "AFCCL": "afc.champions",
     "CAFCL": "caf.champions", "CAFCC": "caf.confed", "LIB": "conmebol.libertadores",
     "SUD": "conmebol.sudamericana",
+    # Ajoutés le 24/12/2026 (liste officielle ESPN vérifiée le même jour)
+    "SC1": "sco.2", "SC2": "sco.3", "SC3": "sco.4", "EFLT": "eng.trophy", "SLC": "sco.cis",
+    "SCC": "sco.challenge", "KSC": "ksa.kings.cup", "CDB": "bra.copa_do_brazil", "SCB": "bra.supercopa_do_brazil",
+    "CARG": "arg.copa", "TCAR": "arg.trofeo_de_la_campeones", "SCAR": "arg.supercopa.internacional",
+    "CDCM": "mex.campeon", "USOC": "usa.open",
+    "N2": "ned.2", "T2": "tur.2", "BRA2": "bra.2", "BRA3": "bra.3", "ARG2": "arg.2", "MEX2": "mex.2",
+    "USL": "usa.usl.1", "I3A": "ita.3",
 }
 WINDOW = (-3, 2)                     # jours reliés autour d'aujourd'hui (matchs passés affichés, matchs proches)
 KICKOFF_GAP = timedelta(hours=3)     # écart d'heure de coup d'envoi toléré (heure changée, données en retard)

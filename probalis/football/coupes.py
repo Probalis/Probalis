@@ -46,6 +46,10 @@ NATIONAL_SOURCES = {
     "england": ("E0", "E1", "E2", "E3", "EC"), "spain": ("SP1", "SP2"), "france": ("F1", "F2"),
     "italy": ("I1", "I2"), "germany": ("D1", "D2"), "netherlands": ("N1",), "portugal": ("P1",),
     "scotland": ("SC0", "SC1", "SC2", "SC3"),
+    # 24/12/2026 : pays dont on ajoute les coupes (fichiers « new » de football-data, ou TheSportsDB seul pour
+    # l'Arabie saoudite : mêmes numéros d'équipe que la coupe)
+    "belgium": ("B1",), "turkey": ("T1",), "greece": ("G1",), "brazil": ("BRA",), "argentina": ("ARG",),
+    "mexico": ("MEX",), "usa": ("USA",), "saudi arabia": ("SA",),
 }
 # Championnats qui situent les clubs des coupes des autres continents : pays -> (source, code)
 CONTINENT_SOURCES = {
@@ -214,6 +218,22 @@ def _teams(events: list[dict]) -> dict[str, str]:
     return names
 
 
+def _tsdb_league(lg: League, today: date, games: list[Game], group_of: dict[str, str]) -> set[str]:
+    """Championnat suivi par TheSportsDB seul (Ligue saoudienne…) : ses matchs, clubs nommés par leur numéro."""
+    nxt = next_event(lg.tsdb_id)
+    seasons = season_names(lg, today, 2, (nxt or {}).get("strSeason"))
+    try:
+        nr = int((nxt or {}).get("intRound"))
+    except (TypeError, ValueError):
+        nr = None
+    ev = league_events(lg, seasons, seasons[0], nr)
+    games += _games_from_events(ev, lambda t: f"t{t}" if t else None, "dom")
+    ids = set(_teams(ev))
+    for t in ids:
+        group_of[f"t{t}"] = lg.code
+    return ids
+
+
 def national_data(cups: list[League], today: date, events: list[dict] | None = None) -> LinkedData:
     """Matchs (toutes les divisions suivies du pays + ses coupes) et correspondance des clubs."""
     country = country_key(cups[0].country_en) or "?"
@@ -222,9 +242,18 @@ def national_data(cups: list[League], today: date, events: list[dict] | None = N
     group_of: dict[str, str] = {}
     last_div: dict[str, tuple[date, str]] = {}
     fd_names: set[str] = set()
+    tsdb_ids: set[str] = set()   # clubs d'un championnat suivi par TheSportsDB seul (numéro de la coupe)
     for code in NATIONAL_SOURCES.get(country, ()):
-        for m in load_history(code, season_codes(start, N_SEASONS)):
-            if (today - m.date).days > N_SEASONS * 365:
+        src = BY_CODE.get(code)
+        if src is not None and src.category == "world":
+            tsdb_ids |= _tsdb_league(src, today, games, group_of)
+            continue
+        if src is not None and src.category == "extra":
+            rows = load_extra(code)
+        else:
+            rows = load_history(code, season_codes(start, N_SEASONS))
+        for m in rows:
+            if not m.played or (today - m.date).days > N_SEASONS * 365:
                 continue
             games.append(Game(m.date, f"{country}|{m.home}", f"{country}|{m.away}", m.fthg, m.ftag, "dom",
                               comp=code))
@@ -244,7 +273,9 @@ def national_data(cups: list[League], today: date, events: list[dict] | None = N
     unmatched: list[str] = []
     for tid, name in names.items():
         fd = mapping.get(name)
-        if fd:
+        if tid in tsdb_ids:
+            node_of_id[tid] = f"t{tid}"
+        elif fd:
             node_of_id[tid] = f"{country}|{fd}"
         else:
             node_of_id[tid] = f"t{tid}"

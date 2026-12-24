@@ -21,10 +21,14 @@ export const SLUGS = [
   'sco.1', 'gre.1', 'ger.2', 'ita.2', 'bra.1', 'arg.1', 'usa.1', 'mex.1', 'uefa.super_cup', 'eng.fa',
   'eng.league_cup', 'eng.charity', 'esp.copa_del_rey', 'esp.super_cup', 'fra.coupe_de_france', 'fra.super_cup',
   'ita.coppa_italia', 'ita.super_cup', 'ger.dfb_pokal', 'ger.super_cup', 'ned.cup', 'por.taca.portugal',
-  'sco.tennents', 'afc.champions', 'caf.champions', 'caf.confed', 'conmebol.libertadores', 'conmebol.sudamericana'
+  'sco.tennents', 'afc.champions', 'caf.champions', 'caf.confed', 'conmebol.libertadores', 'conmebol.sudamericana',
+  // Ajoutés le 24/12/2026 : divisions et coupes de tous les pays suivis
+  'sco.2', 'sco.3', 'sco.4', 'eng.trophy', 'sco.cis', 'sco.challenge', 'ksa.kings.cup', 'bra.copa_do_brazil',
+  'bra.supercopa_do_brazil', 'arg.copa', 'arg.trofeo_de_la_campeones', 'arg.supercopa.internacional', 'mex.campeon',
+  'usa.open', 'ned.2', 'tur.2', 'bra.2', 'bra.3', 'arg.2', 'mex.2', 'usa.usl.1', 'ita.3'
 ];
 const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
-const PATH = /^\/live\/(sb|ev)\/([a-z0-9._]{3,24})\/(\d{5,12})\.json$/;
+const PATH = /^\/live\/(sb|ev)\/([a-z0-9._]{3,32})\/(\d{5,12})\.json$/;
 // Basket (23/12/2026) : NBA et NCAA chez ESPN (tous les matchs d'un jour), EuroLeague et EuroCup sur le site de l'EuroLeague
 export const BK_ESPN = { nba: 'nba', ncaa: 'mens-college-basketball' };
 const BK_QUERY = { ncaa: '&groups=50&limit=500' };

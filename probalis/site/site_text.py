@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..basket.leagues import LEAGUES as BK_LEAGUES
 from ..football.leagues import LEAGUES
 
-N = len(LEAGUES)  # compétitions de foot suivies (53 le 04/12/2026)
+N = len(LEAGUES)  # compétitions de foot suivies (53 le 04/12/2026, 96 le 24/12/2026)
 NB = len(BK_LEAGUES)  # basket (23/12/2026) : NBA, EuroLeague, EuroCup, NCAA
 
 SITE = {
@@ -148,8 +148,8 @@ SITE = {
 
         "comp_h2": f"{N} compétitions suivies.",
         "comp_lead": "Les grands championnats et leurs divisions inférieures, l'Écosse, la Grèce, le Brésil, l'Argentine, la MLS, "
-                     "la Liga MX et la Ligue saoudienne, les coupes d'Europe, les coupes nationales (FA Cup, Coupe du Roi, Coupe "
-                     "de France, Coupe d'Italie, DFB-Pokal…), les Ligues des champions d'Asie et d'Afrique, la Copa Libertadores "
+                     "la Liga MX et la Ligue saoudienne, les 3es divisions (3. Liga, National, Serie C, Primera Federación…), les coupes "
+                     "d'Europe, toutes les coupes et supercoupes de ces pays (FA Cup, Coupe du Roi saoudienne, Coupe du Brésil…), les Ligues des champions d'Asie et d'Afrique, la Copa Libertadores "
                      "et le football féminin. Les paris du jour gardent seulement les matchs les plus fiables : le football "
                      "féminin, les coupes africaines et les matchs de coupe face à un club amateur ont leur analyse, mais "
                      "n'entrent pas dans les listes. Nouveau : le basket, avec la NBA, l'EuroLeague, l'EuroCup et la NCAA "
@@ -416,8 +416,8 @@ SITE = {
 
         "comp_h2": f"{N} competitions covered.",
         "comp_lead": "The big leagues and their lower divisions, Scotland, Greece, Brazil, Argentina, MLS, Liga MX and the Saudi "
-                     "Pro League, the European cups, the domestic cups (FA Cup, Copa del Rey, Coupe de France, Coppa Italia, "
-                     "DFB-Pokal…), the Asian and African Champions Leagues, the Copa Libertadores and women's football. Today's "
+                     "Pro League, third tiers (3. Liga, National, Serie C, Primera Federación…), the European cups, every "
+                     "cup and super cup of these countries (FA Cup, Saudi King's Cup, Copa do Brasil…), the Asian and African Champions Leagues, the Copa Libertadores and women's football. Today's "
                      "bets only keep the most reliable matches: women's football, the African cups and cup ties against an "
                      "amateur club get their analysis but stay out of the lists. New: basketball, with the NBA, the "
                      "EuroLeague, the EuroCup and the NCAA (US college): winner, handicap, total points, each team's "

@@ -16,12 +16,15 @@ from . import completer, controle, coupes, form
 from .fixtures import Fixture, finished, league_badge, league_rounds, match_names, upcoming_fixtures
 from .leagues import BY_CODE, LEAGUES, League, current_season_start, is_neutral, season_codes
 from .linked import DOMESTIC_SOURCES, Linked, country_key, men_cups, women, world
+from .linked import reset_budget as linked_reset_budget
 from . import relais
 from .predict import Prediction, confidence, predict, predict_from_rates
 
 # Fenêtre glissante : chaque lancement analyse les matchs d'aujourd'hui jusqu'à J+8
 # (le 19, du 19 au 27 ; le 20, du 20 au 28, etc.).
 HORIZON_DAYS = 8
+# Championnat suivi par TheSportsDB seul : pas d'analyse avant 12 matchs par équipe en moyenne (championnat ajouté)
+MIN_WORLD_GAMES = 12
 
 
 def slugify(s: str) -> str:
@@ -231,6 +234,12 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
     (football/oddsapi.py), l'analyse est calée sur les cotes comme en championnat (même règle : engine.market_rates
     puis mix) ; sans cotes, elle vient du modèle seul et la confiance est plafonnée à « moyenne ».
     """
+    if lg.category == "world" and not lg.cup:
+        own = [g for g in linked.games if g.comp == lg.code]
+        n_games, teams = len(own), {t for g in own for t in (g.home, g.away)}
+        if not teams or 2 * n_games / len(teams) < MIN_WORLD_GAMES:   # en chargement (linked.NEW_ROUNDS_PER_RUN)
+            report["leagues"][lg.code] = f"en préparation ({n_games} matchs chargés)"
+            return [], _badge(lg, [])
     if lg.category in ("national", "continental"):
         events = coupes.cup_events(lg, today, 1)
     else:
@@ -332,6 +341,7 @@ def run(today: date | None = None, leagues: tuple[League, ...] = LEAGUES, verbos
     today = today or date.today()
     start = current_season_start(today)
     seasons = season_codes(start, 4)
+    linked_reset_budget()   # journées jamais demandées à TheSportsDB : plafond par calcul (championnats ajoutés)
     odds_rows = load_upcoming_odds()
     matches, report = [], {"unmatched": [], "leagues": {}}
     league_info: dict[str, dict] = {}

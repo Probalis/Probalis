@@ -15,6 +15,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 
+from . import fixtures
 from .data import MatchRow, load_extra, load_history
 from .fixtures import match_names, next_event, round_events, score, season_events
 from .leagues import BY_CODE, LEAGUES, League, is_neutral, season_codes
@@ -81,14 +82,30 @@ def cup_events(lg: League, seasons: list[str], current: str) -> list[dict]:
     return out
 
 
+# Journées jamais demandées à TheSportsDB, par calcul : un championnat ajouté (plus de 70 journées à lire, 6,5 s
+# chacune) se charge sur plusieurs calculs au lieu de dépasser la durée permise (75 minutes). Environ 27 minutes.
+NEW_ROUNDS_PER_RUN = 250
+_budget = {"left": NEW_ROUNDS_PER_RUN}
+
+
+def reset_budget(n: int = NEW_ROUNDS_PER_RUN) -> None:
+    _budget["left"] = n
+
+
 def league_events(lg: League, seasons: list[str], current: str, next_round: int | None) -> list[dict]:
-    """Matchs d'un championnat : journées 1, 2, 3… jusqu'à la fin (saison passée) ou la journée en cours."""
+    """Matchs d'un championnat : journées 1, 2, 3… jusqu'à la fin (saison passée) ou la journée en cours.
+    Une journée jamais demandée consomme le budget du calcul ; budget épuisé : la suite au prochain calcul."""
     out = []
     for s in seasons:
         past = s != current
         last = MAX_ROUNDS if past or next_round is None else min(next_round, MAX_ROUNDS)
         empty = 0
         for r in range(1, last + 1):
+            path = fixtures._cache_path("eventsround", {"id": lg.tsdb_id, "r": r, "s": s})  # noqa: SLF001
+            if not path.exists():
+                if _budget["left"] <= 0:
+                    break
+                _budget["left"] -= 1
             ev = round_events(lg.tsdb_id, s, r, past_season=past)
             out += ev
             empty = 0 if ev else empty + 1
@@ -274,6 +291,7 @@ def tsdb_data(leagues: list[League], today: date) -> LinkedData:
     group_of: dict[str, str] = {}
     display: dict[str, str] = {}
     cup_ev: list[dict] = []
+    later: list[tuple[League, str]] = []
     for lg in leagues:
         current, nxt = _current_season(lg, today)
         if lg.cup:
@@ -281,7 +299,8 @@ def tsdb_data(leagues: list[League], today: date) -> LinkedData:
             cup_ev += ev
             games += _games_from_events(ev, lambda t: f"t{t}" if t else None, "cup")
         else:
-            ev = league_events(lg, [current, _prev(current, 1)], current, nxt)
+            ev = league_events(lg, [current], current, nxt)
+            later.append((lg, current))
             games += _games_from_events(ev, lambda t: f"t{t}" if t else None, "dom")
             for e in ev:
                 for side in ("Home", "Away"):
@@ -289,6 +308,15 @@ def tsdb_data(leagues: list[League], today: date) -> LinkedData:
                     if tid:
                         group_of[f"t{tid}"] = lg.code
                         display[f"t{tid}"] = e.get(f"str{side}Team") or ""
+    for lg, current in later:   # saisons d'avant ensuite : le budget sert d'abord aux saisons en cours
+        ev = league_events(lg, [_prev(current, 1)], current, None)
+        games += _games_from_events(ev, lambda t: f"t{t}" if t else None, "dom")
+        for e in ev:
+            for side in ("Home", "Away"):
+                tid = e.get(f"id{side}Team")
+                if tid:
+                    group_of.setdefault(f"t{tid}", lg.code)
+                    display.setdefault(f"t{tid}", e.get(f"str{side}Team") or "")
     country_of, names = _team_countries(cup_ev)
     for tid, name in names.items():
         node = f"t{tid}"

@@ -20,7 +20,7 @@ for (const bad of ['/live/sb/chn.1/20261122.json', '/live/ev/eng.1/12ab.json', '
   '/live/ev/eng.1/401915380', '/live/ev/../401915380.json', '/live/xx/eng.1/20261122.json', '/lk/fr/free.json']) {
   assert.equal(route(bad), null, bad);
 }
-assert.equal(SLUGS.length, 51);
+assert.equal(SLUGS.length, 73);
 // Noms ESPN avec tiret bas (coupes nationales) acceptés
 assert.equal(route('/live/sb/esp.copa_del_rey/20261216.json').url,
   'https://site.api.espn.com/apis/site/v2/sports/soccer/esp.copa_del_rey/scoreboard?dates=20261216');
