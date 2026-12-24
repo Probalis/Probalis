@@ -132,3 +132,36 @@ def test_reglement_championnat_espn_seul(monkeypatch):
     box.update({"st": "post", "sn": "STATUS_FULL_TIME", "reg": [2, 1]})
     history.settle(hist, ko + timedelta(hours=3), lookups=0)
     assert mt["score"] == [2, 1] and "live" not in mt
+
+
+def test_direct_bsd_relie_les_matchs(tmp_path, monkeypatch):
+    """Direct complet de BSD (25/12/2026) : nos matchs du Maroc reliés aux numéros BSD, par les noms et l'horaire."""
+    from datetime import datetime, timezone
+    from probalis.football import bsd
+    monkeypatch.setattr(bsd, "DIR", tmp_path)
+    monkeypatch.setattr(bsd, "STATE", tmp_path / "quota.json")
+    monkeypatch.setenv(bsd.KEY_ENV, "cle-de-test")
+    now = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+    calls = []
+
+    def getter(path, params, key):
+        calls.append((path, params.get("league_id")))
+        return {"results": [{"id": 657397, "home_team": "Raja Club Athletic", "away_team": "Wydad Casablanca",
+                             "event_date": "2026-12-24T18:00:00+00:00"},
+                            {"id": 657398, "home_team": "FAR Rabat", "away_team": "RS Berkane",
+                             "event_date": "2026-12-25T18:00:00+00:00"}]}
+
+    matches = [
+        {"id": "2533001", "league": "MAR", "kickoff": "2026-12-24T18:00:00+00:00",
+         "home": {"name": "Raja Club Athletic"}, "away": {"name": "Wydad Casablanca"}},
+        {"id": "2533002", "league": "MAR", "kickoff": "2026-12-25T18:00:00+00:00",   # annoncé à l'envers : laissé
+         "home": {"name": "RS Berkane"}, "away": {"name": "FAR Rabat"}},
+        {"id": "2533003", "league": "ENG", "kickoff": "2026-12-24T18:00:00+00:00",
+         "home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}},
+    ]
+    assert bsd.live_refs(matches, now, verbose=False, getter=getter) == {"2533001": 657397}
+    assert calls == [("/events/", 53)]
+    bsd.live_refs(matches, now, verbose=False, getter=getter)   # liste gardée 6 h : pas de nouvelle demande
+    assert len(calls) == 1
+    monkeypatch.delenv(bsd.KEY_ENV)
+    assert bsd.live_refs(matches, now, verbose=False, getter=getter) == {}

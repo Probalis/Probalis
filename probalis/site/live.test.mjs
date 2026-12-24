@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compactScoreboard, compactSummary, compactTsdb, onRequest, route, tsState, ttl, SLUGS } from './live.mjs';
+import { bsEvents, bsLineups, bsState, bsStats, compactBsd, compactScoreboard, compactSummary, compactTsdb, onRequest, route, tsState, ttl, SLUGS } from './live.mjs';
 
 const FIX = new URL('../../tests/fixtures/', import.meta.url);
 const load = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(name, FIX)), 'utf-8'));
@@ -167,4 +167,90 @@ console.log('Relais du direct : tous les tests réussis');
   assert.equal(tsState(e, Date.parse('2026-12-24T19:00:00Z')).s, 'in');
   assert.equal(tsState(e, Date.parse('2026-12-24T21:00:00Z')).sn, 'STATUS_FULL_TIME');
   console.log('relais TheSportsDB (oubli du « FT ») : ok');
+}
+
+// Direct complet de BSD (25/12/2026) : formes tirées d'une vraie réponse (Raja 3-2 Wydad, Botola Pro, 24/12/2026)
+{
+  const r = route('/live/ev/bs/657397t2533345.json');
+  assert.deepEqual([r.kind, r.id, r.bid, r.tid], ['bsev', '657397t2533345', '657397', '2533345']);
+  assert.equal(route('/live/sb/bs/657397t2533345.json').kind, 'bssb');
+  assert.equal(route('/live/sb/bs/657397.json'), null);
+  const ev = { id: 657397, status: 'finished', period: 'FT', current_minute: 90, event_date: '2026-12-24T18:00:00+00:00',
+    home_score: 3, away_score: 2, penalty_shootout: null, extra_time_score: null };
+  assert.deepEqual(bsState(ev), { s: 'post', sn: 'STATUS_FULL_TIME', cl: null, d: null, sc: [3, 2] });
+  const ko = Date.parse('2026-12-24T18:00:00Z');
+  assert.deepEqual(bsState({ ...ev, status: '2nd_half', period: '2H', current_minute: 67 }, ko + 3600e3).cl, "67'");
+  assert.equal(bsState({ ...ev, status: '2nd_half', current_minute: 93 }, ko + 7000e3).cl, "90'+3'");
+  assert.equal(bsState({ ...ev, status: '1st_half', current_minute: 47 }, ko + 2900e3).cl, "45'+2'");
+  assert.equal(bsState({ ...ev, status: 'halftime', period: 'HT' }, ko + 3000e3).sn, 'STATUS_HALFTIME');
+  assert.equal(bsState({ ...ev, status: '2nd_half' }, ko + 4 * 3600e3).sn, 'STATUS_FULL_TIME');   // fin oubliée
+  assert.equal(bsState({ ...ev, status: 'notstarted', period: '', home_score: null, away_score: null }).s, 'pre');
+  assert.equal(bsState({ ...ev, status: 'postponed' }).sn, 'STATUS_POSTPONED');
+  assert.equal(bsState({ ...ev, penalty_shootout: { home: 4, away: 3 } }).sn, 'STATUS_FINAL_PEN');
+  const inc = { incidents: [
+    { text: 'FT', type: 'period', minute: 90 },
+    { type: 'goal', minute: 90, player: 'A. E. Amloud', is_home: true, goal_type: 'penalty', added_time: 1 },
+    { type: 'card', minute: 89, player: 'C. Salaheddine', is_home: false, card_type: 'yellow', added_time: null },
+    { type: 'substitution', minute: 88, is_home: true, player_in: 'O. Chraibi', player_out: 'A. Ennafati', player_in_id: 49983, player_out_id: 49692 },
+    { type: 'penalty_missed', minute: 86, player: 'Y. Jabrane', reason: 'miss', is_home: false },
+    { type: 'card', minute: 61, player: 'Unknown', is_home: true, card_type: 'yellow' },
+    { type: 'card', minute: 30, player: 'X', is_home: true, card_type: 'red', rescinded: true },
+    { type: 'goal', minute: 12, player: 'B. Benoun', is_home: false, goal_type: 'own' }
+  ] };
+  const e = bsEvents(inc);
+  assert.deepEqual(e.map((x) => x.k), ['b', 'j', 'pm', 'c', 'j', 'b']);
+  assert.deepEqual(e[0], { m: "12'", p: 1, e: 'a', k: 'b', n: ['B. Benoun'], x: 'csc' });
+  assert.deepEqual(e[3].n, ['O. Chraibi', 'A. Ennafati']);
+  assert.deepEqual(e[1].n, []);
+  assert.deepEqual(e[5], { m: "90'+1'", p: 2, e: 'h', k: 'b', n: ['A. E. Amloud'], x: 'pen' });
+  const stats = { stats: { home: { red_cards: 0, yellow_cards: 5, ball_possession: null }, away: { red_cards: 0, yellow_cards: 2, ball_possession: null } } };
+  assert.deepEqual(bsStats(stats), [['yellowCards', '5', '2'], ['redCards', '0', '0']]);
+  const lu = { lineup_status: 'confirmed', lineups: {
+    home: { formation: '4-2-3-1', players: [{ id: 49692, name: 'Adam Ennafati', position: 'M', jersey_number: 77 }],
+      substitutes: [{ id: 49983, name: 'Othmane Chraibi', position: 'M', jersey_number: 19 }] },
+    away: { formation: '4-3-3', players: [{ id: 1, name: 'Y', position: 'G', jersey_number: 1 }], substitutes: [] } } };
+  const l = bsLineups(lu, inc);
+  assert.deepEqual(l.h, { f: '4-2-3-1', xi: [['77', 'Adam Ennafati', 'M', 1]], sub: [['19', 'Othmane Chraibi', 'M', 2]] });
+  assert.equal(bsLineups({ ...lu, lineup_status: 'predicted' }, inc), null);
+  const sb = compactBsd({ kind: 'bssb', id: '657397t2533345' }, ev, null, null, null, 1);
+  assert.deepEqual(sb.ev['657397t2533345'].sc, [3, 2]);
+  const one = compactBsd({ kind: 'bsev', id: '657397t2533345' }, ev, inc, stats, lu, 1);
+  assert.equal(one.ev.length, 6);
+  assert.ok(one.lu && one.st.length === 2);
+  console.log('relais BSD : ok');
+}
+// Chaque cas a sa propre adresse : le faux cache des tests plus haut garde les réponses.
+// Sans clé BSD dans Cloudflare : le relais repasse au score de TheSportsDB, rangé sous le numéro demandé
+{
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (u) => {
+    seen.push(String(u));
+    return new Response(JSON.stringify({ events: [{ idEvent: '2533345', strStatus: 'FT', intHomeScore: '3', intAwayScore: '0' }] }), { status: 200 });
+  };
+  try {
+    const res = await onRequest({ request: new Request('https://x.dev/live/sb/bs/657397t2533345.json'), env: {} });
+    const d = await res.json();
+    assert.deepEqual(d.ev['657397t2533345'].sc, [3, 0]);
+    assert.ok(seen.length === 1 && seen[0].includes('thesportsdb'));
+    // Avec une clé : BSD d'abord
+    seen.length = 0;
+    globalThis.fetch = async (u, o) => {
+      seen.push(String(u));
+      assert.ok(o.headers.Authorization.startsWith('Token '));
+      return new Response(JSON.stringify({ id: 657397, status: 'finished', home_score: 3, away_score: 2 }), { status: 200 });
+    };
+    const r2 = await onRequest({ request: new Request('https://x.dev/live/sb/bs/657397t2533346.json'), env: { PROBALIS_BSD_TOKEN: 'k' } });
+    assert.deepEqual((await r2.json()).ev['657397t2533346'].sc, [3, 2]);
+    assert.ok(seen[0].startsWith('https://sports.bzzoiro.com/api/v2/events/657397/'));
+    // BSD refuse (quota) : retour à TheSportsDB
+    globalThis.fetch = async (u) => String(u).includes('bzzoiro') ? new Response('{}', { status: 429 })
+      : new Response(JSON.stringify({ events: [{ idEvent: '2533345', strStatus: '2H', intHomeScore: '1', intAwayScore: '0' }] }), { status: 200 });
+    const r3 = await onRequest({ request: new Request('https://x.dev/live/ev/bs/657399t2533345.json'), env: { PROBALIS_BSD_TOKEN: 'k' } });
+    const d3 = await r3.json();
+    assert.deepEqual([d3.s, d3.sc], ['in', [1, 0]]);
+  } finally {
+    globalThis.fetch = real;
+  }
+  console.log('relais BSD (repli sur TheSportsDB) : ok');
 }

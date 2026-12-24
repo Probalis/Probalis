@@ -3761,7 +3761,7 @@
         var ko = new Date(c.dataset.ko).getTime();
         if (c._lvEnd || !r || isNaN(ko) || !c.isConnected) return;
         if (now < ko - 2 * MIN) { next = Math.min(next, ko - 2 * MIN); return; }
-        var k = r.slug === 'ts' ? 'ts/' + r.id : r.slug + '/' + r.day;   // TheSportsDB : un fichier par match
+        var k = r.slug === 'ts' || r.slug === 'bs' ? r.slug + '/' + r.id : r.slug + '/' + r.day;   // TheSportsDB, BSD : un fichier par match
         (groups[k] = groups[k] || []).push([c, r]);
       });
       var keys = Object.keys(groups);

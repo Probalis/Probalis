@@ -22,7 +22,7 @@ from markupsafe import Markup, escape
 
 from ..core import mot
 from ..core import verdicts as vd
-from ..football import espn
+from ..football import bsd, espn
 from ..football.fixtures import normalize
 from ..football.engine import load_params
 from ..football.leagues import BY_CODE, LEAGUES
@@ -1690,6 +1690,11 @@ def build(data: dict) -> Path:
     past = past_matches(hist, now, slugs)
     links = slugs | {e["matches"][mid]["slug"] for e, mid, _ in past}
     sim = _simulation()
+    try:   # direct complet chez BSD (Maroc, Tunisie, Pologne, Corée) : numéros BSD des matchs, pour live.mjs
+        bsd_refs = bsd.live_refs(data["matches"])
+    except Exception as e:  # noqa: BLE001
+        bsd_refs = {}
+        print(f"Direct BSD : matchs non reliés ({type(e).__name__}: {e}).")
     odds_api = any(m.get("odds_src") in ("oddsapi", "bsd") for m in data["matches"])  # mention de la source des cotes
     for lang in i18n.LANGS:
         t = i18n.UI[lang]
@@ -1697,7 +1702,8 @@ def build(data: dict) -> Path:
         for v in views:
             v["espn"] = "/".join(refs[v["id"]]) if v["id"] in refs else None
             if not v["espn"] and str(v["id"]).isdigit():   # pas chez ESPN : score du moment de TheSportsDB (live.mjs)
-                v["espn"] = f"ts/{v['id']}/0"
+                # BSD d'abord (direct complet) ; le relais repasse à TheSportsDB si BSD ne répond pas
+                v["espn"] = f"bs/{bsd_refs[str(v['id'])]}t{v['id']}/0" if str(v["id"]) in bsd_refs else f"ts/{v['id']}/0"
         common = {"lang": lang, "t": t, "other_lang": "en" if lang == "fr" else "fr", "version": version,
                   "generated": generated, "generated_iso": data["generated_at"], "js": i18n.js_strings(lang),
                   "cfg": cfg, "site": site, "free_markets": sorted(config.FREE_MARKETS),

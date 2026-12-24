@@ -38,6 +38,9 @@ const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const PATH = /^\/live\/(sb|ev)\/([a-z0-9._]{3,32})\/(\d{5,12})\.json$/;
 const TS_PATH = /^\/live\/(sb|ev)\/ts\/(\d{4,10})\.json$/;
 const TSDB = 'https://www.thesportsdb.com/api/v1/json/123/lookupevent.php?id=';
+// Direct complet de BSD (Maroc, Tunisie, Pologne, Corée ; 25/12/2026) : /live/(sb|ev)/bs/<n° BSD>t<n° TheSportsDB>.json
+const BS_PATH = /^\/live\/(sb|ev)\/bs\/(\d{3,10})t(\d{4,10})\.json$/;
+const BSD = 'https://sports.bzzoiro.com/api/v2/';
 // Basket (23/12/2026) : NBA et NCAA chez ESPN (tous les matchs d'un jour), EuroLeague et EuroCup sur le site de l'EuroLeague
 export const BK_ESPN = { nba: 'nba', ncaa: 'mens-college-basketball' };
 const BK_QUERY = { ncaa: '&groups=50&limit=500' };
@@ -67,6 +70,8 @@ export const route = (pathname) => {
     return { kind: 'bke', slug: lg, id, url: 'https://live.euroleague.net/api/Header?gamecode=' + (+e[3]) + '&seasoncode=' +
       (e[1] === '1' ? 'E' : 'U') + e[2] };
   }
+  const bs = BS_PATH.exec(pathname);
+  if (bs) return { kind: 'bs' + bs[1], slug: 'bs', id: bs[2] + 't' + bs[3], bid: bs[2], tid: bs[3], url: TSDB + bs[3] };
   const t = TS_PATH.exec(pathname);
   if (t) return { kind: 'ts' + t[1], slug: 'ts', id: t[2], url: TSDB + t[2] };
   const m = PATH.exec(pathname);
@@ -125,6 +130,96 @@ export const compactTsdb = (data, id, kind, now = Date.now()) => {
   const e = ((data && data.events) || []).find((x) => String(x.idEvent) === String(id)) || null;
   const st = tsState(e, now);
   return kind === 'tssb' ? { t: now, ev: { [id]: st } } : { t: now, ...st, ev: [], st: [], lu: null };
+};
+
+// ---------- Matchs suivis par BSD (Bzzoiro Sports Data) ----------
+// Champs lus le 25/12/2026 sur de vraies réponses (Raja 3-2 Wydad, Botola Pro) : status, period, current_minute,
+// home_score, away_score, event_date, penalty_shootout, extra_time_score ; incidents, stats, lineups.
+const BS_IN = new Set(['inprogress', '1st_half', '2nd_half', 'extratime', 'penalties', 'live']);
+const BS_BAD = { postponed: 'STATUS_POSTPONED', cancelled: 'STATUS_CANCELED', canceled: 'STATUS_CANCELED',
+  abandoned: 'STATUS_ABANDONED', delayed: 'STATUS_DELAYED', suspended: 'STATUS_SUSPENDED', interrupted: 'STATUS_SUSPENDED' };
+export const bsState = (e, now = Date.now()) => {
+  let code = String((e && e.status) || '').trim().toLowerCase();
+  const per = String((e && e.period) || '').trim().toUpperCase();
+  const ko = Date.parse((e && e.event_date) || '');
+  const sc = e && int(e.home_score) != null && int(e.away_score) != null ? [int(e.home_score), int(e.away_score)] : null;
+  if ((BS_IN.has(code) || code === 'halftime') && ko && now - ko > 3 * 3600e3) code = 'finished';  // fin oubliée
+  if (BS_BAD[code]) {
+    const sn = BS_BAD[code];
+    return { s: sn === 'STATUS_DELAYED' || sn === 'STATUS_SUSPENDED' ? 'in' : 'post', sn, cl: null, d: null, sc };
+  }
+  if (code === 'halftime' || (BS_IN.has(code) && per === 'HT')) return { s: 'in', sn: 'STATUS_HALFTIME', cl: null, d: null, sc };
+  if (BS_IN.has(code)) {
+    const m = int(e.current_minute);
+    const cl = m == null ? null : code === '1st_half' && m > 45 ? `45'+${m - 45}'` : code === '2nd_half' && m > 90 ? `90'+${m - 90}'` : m + "'";
+    return { s: 'in', sn: 'STATUS_IN_PROGRESS', cl, d: null, sc };
+  }
+  if (code === 'finished' || code === 'aet' || code === 'ended' || per === 'FT' || per === 'AET' || per === 'AP') {
+    const sn = e.penalty_shootout || per === 'AP' ? 'STATUS_FINAL_PEN' : e.extra_time_score || code === 'aet' || per === 'AET'
+      ? 'STATUS_FINAL_AET' : 'STATUS_FULL_TIME';
+    return { s: 'post', sn, cl: null, d: null, sc };
+  }
+  return { s: 'pre', sn: 'STATUS_SCHEDULED', cl: null, d: null, sc: null };
+};
+
+const who2 = (x) => (x && x !== 'Unknown' ? String(x) : null);
+// Temps forts au format de l'appli (voir events() plus bas), dans l'ordre du match
+export const bsEvents = (inc) => {
+  const list = ((inc && inc.incidents) || []).map((k, i) => ({ k, i, mn: int(k.minute) || 0, ad: int(k.added_time) || 0 }));
+  list.sort((a, b) => a.mn - b.mn || a.ad - b.ad || b.i - a.i);   // BSD donne le plus récent d'abord
+  const out = [];
+  for (const { k, mn, ad } of list) {
+    const base = { m: ad ? `${mn}'+${ad}'` : mn + "'", p: mn <= 45 ? 1 : mn <= 90 ? 2 : mn <= 105 ? 3 : 4,
+      e: k.is_home === true ? 'h' : k.is_home === false ? 'a' : null };
+    const type = String(k.type || '');
+    if (type === 'goal') {
+      const gt = String(k.goal_type || '').toLowerCase();
+      const own = gt.includes('own');
+      out.push({ ...base, k: 'b', n: [who2(k.player), own ? null : who2(k.assist || k.assist_name)].filter(Boolean),
+        x: own ? 'csc' : gt.includes('pen') ? 'pen' : '' });
+    } else if (type === 'card' && !k.rescinded) {
+      const ct = String(k.card_type || '').toLowerCase();
+      out.push({ ...base, k: /yellow.?red|second/.test(ct) ? 'jr' : ct.includes('red') ? 'r' : 'j', n: [who2(k.player)].filter(Boolean) });
+    } else if (type === 'substitution') {
+      out.push({ ...base, k: 'c', n: [who2(k.player_in), who2(k.player_out)] });   // [entre, sort]
+    } else if (type === 'penalty_missed' && mn <= 120) {
+      out.push({ ...base, k: 'pm', n: [who2(k.player)].filter(Boolean), x: k.reason === 'saved' ? 'arr' : '' });
+    }
+  }
+  return out;
+};
+
+// Statistiques BSD -> noms ESPN (l'appli les traduit) ; une valeur inconnue est null chez BSD : la ligne est sautée
+const BS_STATS = [['ball_possession', 'possessionPct'], ['total_shots', 'totalShots'], ['shots_on_target', 'shotsOnTarget'],
+  ['corner_kicks', 'wonCorners'], ['fouls', 'foulsCommitted'], ['yellow_cards', 'yellowCards'], ['red_cards', 'redCards'],
+  ['offsides', 'offsides']];
+export const bsStats = (data) => {
+  const h = data && data.stats && data.stats.home;
+  const a = data && data.stats && data.stats.away;
+  if (!h || !a) return [];
+  return BS_STATS.filter(([k]) => h[k] != null && a[k] != null).map(([k, n]) => [n, String(h[k]), String(a[k])]);
+};
+
+export const bsLineups = (data, inc) => {
+  const lu = data && data.lineup_status === 'confirmed' && data.lineups;
+  if (!lu || !lu.home || !lu.away) return null;
+  const subs = ((inc && inc.incidents) || []).filter((k) => k.type === 'substitution');
+  const side = (t, home) => {
+    const ins = new Set(subs.filter((k) => k.is_home === home).map((k) => k.player_in_id));
+    const outs = new Set(subs.filter((k) => k.is_home === home).map((k) => k.player_out_id));
+    const slim = (p) => [p.jersey_number != null ? String(p.jersey_number) : '', p.name || p.short_name || '', p.position || '',
+      outs.has(p.id) ? 1 : ins.has(p.id) ? 2 : 0];
+    return { f: t.formation || '', xi: (t.players || []).map(slim), sub: (t.substitutes || []).map(slim) };
+  };
+  const out = { h: side(lu.home, true), a: side(lu.away, false) };
+  return out.h.xi.length && out.a.xi.length ? out : null;
+};
+
+// Un match BSD : { t, ev: { id: état } } (liste) ou { t, s, sn, cl, d, sc, ev, st, lu } (fiche)
+export const compactBsd = (r, event, inc, stats, lu, now = Date.now()) => {
+  const st = bsState(event, now);
+  if (r.kind === 'bssb') return { t: now, ev: { [r.id]: st } };
+  return { t: now, ...st, ev: bsEvents(inc), st: bsStats(stats), lu: bsLineups(lu, inc) };
 };
 
 // ---------- Basket ----------
@@ -335,6 +430,46 @@ const reply = (body, status, maxAge) => new Response(body, {
   }
 });
 
+// Réponse TheSportsDB rangée sous le numéro demandé (« bs/…t… » quand c'est le relais de BSD)
+const rekey = (out, r) => (r.tid && out.ev && !Array.isArray(out.ev) ? { ...out, ev: { [r.id]: out.ev[r.tid] } } : out);
+
+// Une demande à BSD, gardée dans le cache de Cloudflare (life : durée de garde selon la réponse). Économie de la limite
+// gratuite (7 500 demandes par jour, dont environ 200 pour les cotes) : match en cours, 50 s pour l'état et les
+// temps forts, 4 min pour les statistiques, 10 min pour les compositions ; match fini, 1 h.
+const bsdGet = async (path, key, url, cache, ctx, life) => {
+  const ck = new Request(url.origin + '/live/_bsd/' + path, { method: 'GET' });
+  if (cache) {
+    const hit = await cache.match(ck);
+    if (hit) return hit.json();
+  }
+  const res = await fetch(BSD + path, { headers: { 'User-Agent': UA, Accept: 'application/json', Authorization: 'Token ' + key } });
+  if (!res.ok) throw new Error('BSD ' + res.status);
+  const data = await res.json();
+  if (cache) {
+    const put = cache.put(ck, reply(JSON.stringify(data), 200, life(data)));
+    if (ctx.waitUntil) ctx.waitUntil(put); else await put;
+  }
+  return data;
+};
+const bsdMatch = async (r, ctx, url, cache) => {
+  const key = String((ctx.env && ctx.env.PROBALIS_BSD_TOKEN) || '').trim();
+  if (!key) return null;
+  const get = (path, life) => bsdGet(path, key, url, cache, ctx, life);
+  const event = await get(`events/${r.bid}/`, (d) => ({ in: 50, post: 3600 })[bsState(d).s] || 120);
+  if (!event || String(event.id) !== r.bid) return null;
+  const now = Date.now();
+  const st = bsState(event, now);
+  if (r.kind === 'bssb') return compactBsd(r, event, null, null, null, now);
+  const done = st.s === 'post' ? 3600 : 0;
+  const soft = (p) => p.catch(() => null);   // une partie manquante n'empêche pas le reste
+  const [inc, stats, lu] = await Promise.all([
+    st.s === 'pre' ? null : soft(get(`events/${r.bid}/incidents/`, () => done || 50)),
+    st.s === 'pre' ? null : soft(get(`events/${r.bid}/stats/`, () => done || 240)),
+    soft(get(`events/${r.bid}/lineups/`, () => done || 600))
+  ]);
+  return compactBsd(r, event, inc, stats, lu, now);
+};
+
 export async function onRequest(ctx) {
   const { request } = ctx;
   if (request.method !== 'GET' && request.method !== 'HEAD') return reply('{}', 405, 0);
@@ -354,11 +489,16 @@ export async function onRequest(ctx) {
     }
     return request.method === 'HEAD' ? new Response(null, { status: res.status, headers: res.headers }) : res;
   };
+  if (r.slug === 'bs') {
+    const out = await bsdMatch(r, ctx, url, cache).catch(() => null);
+    if (out) return keep(reply(JSON.stringify(out), 200, ttl(r.kind === 'bsev' ? [out.s] : Object.values(out.ev).map((e) => e.s))));
+    r.kind = r.kind === 'bssb' ? 'tssb' : 'tsev';   // BSD muet (clé absente, quota, panne) : score de TheSportsDB
+  }
   let data;
   try {
     // TheSportsDB garde ses réponses jusqu'à 4 min dans son cache (vu le 24/12/2026 : 3 min 33 de retard) : la minute
     // en cours dans l'adresse donne le score du moment, au plus une demande par match et par minute (notre cache : 30 s)
-    const src = r.slug === 'ts' ? r.url + '&m=' + Math.floor(Date.now() / 60e3) : r.url;
+    const src = r.slug === 'ts' || r.slug === 'bs' ? r.url + '&m=' + Math.floor(Date.now() / 60e3) : r.url;
     const res = await fetch(src, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
     // Match ou jour inconnu d'ESPN : gardé 10 min aussi, pour ne pas lui renvoyer la même demande à chaque visite
     if (res.status === 404 || res.status === 400) return keep(reply('{}', 404, 600));
@@ -367,7 +507,7 @@ export async function onRequest(ctx) {
   } catch (e) {
     return reply('{}', 502, 0);
   }
-  const out = r.kind === 'tssb' || r.kind === 'tsev' ? compactTsdb(data, r.id, r.kind)
+  const out = r.kind === 'tssb' || r.kind === 'tsev' ? rekey(compactTsdb(data, r.tid || r.id, r.kind), r)
     : r.kind === 'sb' ? compactScoreboard(data) : r.kind === 'bks' ? compactBasket(data)
     : r.kind === 'bke' ? compactEuroleague(data, r.id) : compactSummary(data);
   const states = r.kind === 'ev' || r.kind === 'tsev' ? [out.s] : Object.values(out.ev).map((e) => e.s);

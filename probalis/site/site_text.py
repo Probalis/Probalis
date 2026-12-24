@@ -212,7 +212,7 @@ SITE = {
         # Sources citées dans la FAQ ; The Odds API seulement quand ses cotes sont vraiment utilisées.
         "data_src": "football-data.co.uk, de TheSportsDB, d'ESPN (match en direct, corners et cartons ; résultats et "
                     "cotes de la NBA et de la NCAA) et du site officiel de l'EuroLeague (EuroLeague et EuroCup)",
-        "data_src_api": "football-data.co.uk, de TheSportsDB, de The Odds API et de BSD (cotes des coupes, de l'EuroLeague et des matchs absents des fichiers), d'ESPN "
+        "data_src_api": "football-data.co.uk, de TheSportsDB, de The Odds API et de BSD (cotes des coupes, de l'EuroLeague et des matchs absents des fichiers ; match en direct au Maroc, en Tunisie, en Pologne et en Corée du Sud), d'ESPN "
                         "(match en direct, corners et cartons ; résultats et cotes de la NBA et de la NCAA) et du site officiel de "
                         "l'EuroLeague (EuroLeague et EuroCup)",
         "faq": [
@@ -480,7 +480,7 @@ SITE = {
         "faq_h2": "Frequently asked questions",
         "data_src": "football-data.co.uk, TheSportsDB, ESPN (live match, corners and cards; NBA and NCAA results and "
                     "odds) and the official EuroLeague site (EuroLeague and EuroCup)",
-        "data_src_api": "football-data.co.uk, TheSportsDB, The Odds API and BSD (odds for cups, the EuroLeague and matches missing from the files), ESPN (live match, "
+        "data_src_api": "football-data.co.uk, TheSportsDB, The Odds API and BSD (odds for cups, the EuroLeague and matches missing from the files; live match in Morocco, Tunisia, Poland and South Korea), ESPN (live match, "
                         "corners and cards; NBA and NCAA results and odds) and the official EuroLeague site (EuroLeague and "
                         "EuroCup)",
         "faq": [

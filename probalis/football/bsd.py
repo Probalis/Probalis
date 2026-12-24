@@ -8,6 +8,9 @@
 - Économie : une liste des matchs à venir (quelques pages, gardée 6 h), puis une demande par match retenu, seulement
   dans les 3 jours avant le coup d'envoi, au plus toutes les 6 h ; plafond quotidien DAILY_CAP bien sous la limite.
 - La clé n'est jamais écrite dans un message ni dans le cache.
+- Direct complet (25/12/2026) : pour les championnats de LIVE_LEAGUES (absents d'ESPN), live_refs() relie nos matchs
+  aux matchs BSD ; le relais du direct (probalis/site/live.mjs) lit ensuite score, minute, buts, cartons,
+  remplacements, statistiques et compositions chez BSD, avec la même clé enregistrée dans Cloudflare Pages.
 """
 from __future__ import annotations
 
@@ -27,7 +30,7 @@ AHEAD_H = 72            # cotes demandées seulement pour un match dans les 3 jo
 LIST_FRESH_H = 6        # liste des matchs à venir redemandée au plus toutes les 6 h
 ODDS_FRESH_H = 6        # cotes d'un match redemandées au plus toutes les 6 h
 KEEP_H = 30             # cotes gardées au plus 30 h sans nouvel appel
-DAILY_CAP = 5000        # demandes par jour (limite de l'offre gratuite : 7 500)
+DAILY_CAP = 2500        # demandes par jour du calcul (offre gratuite : 7 500) ; le reste pour le direct (live.mjs)
 MAX_PAGES = 40          # 200 matchs par page : 8 000 matchs au plus dans la liste
 MATCH_WINDOW_H = 6      # écart d'horaire toléré entre BSD et TheSportsDB
 DIR = CACHE / "bsd"
@@ -222,4 +225,54 @@ def odds_for(fixtures: list[Fixture], now: datetime | None = None, verbose: bool
     if verbose:   # compte rendu : sans lui, impossible de savoir pourquoi un match reste sans cotes
         print(f"  Cotes BSD {code} : {len(want)} matchs à coter, {len(events)} matchs dans la liste BSD, "
               f"{len(pairs)} reliés, {len(out)} cotés (demandes du jour : {client.state['used']})")
+    return out
+
+
+# Championnats suivis en direct complet chez BSD (numéros BSD lus le 25/12/2026 sur /leagues/?country=…)
+LIVE_LEAGUES = {"MAR": 53, "TUN": 47, "POL": 25, "KOR": 50}
+LIVE_FRESH_H = 6        # liste des matchs d'un championnat redemandée au plus toutes les 6 h
+
+
+class _Fx:
+    """Ce que pair() lit d'un match (même forme que fixtures.Fixture)."""
+
+    def __init__(self, m: dict):
+        self.event_id, self.kickoff_utc = str(m["id"]), _ts(m["kickoff"])
+        self.home_tsdb, self.away_tsdb = m["home"]["name"], m["away"]["name"]
+
+
+def live_refs(matches: list[dict], now: datetime | None = None, verbose: bool = True, getter=_get) -> dict[str, int]:
+    """Numéro TheSportsDB -> numéro du match BSD, pour les matchs des championnats de LIVE_LEAGUES. Vide sans clé."""
+    now = now or datetime.now(timezone.utc)
+    if not _key():
+        return {}
+    by_lg: dict[str, list[_Fx]] = {}
+    for m in matches:
+        if m.get("league") in LIVE_LEAGUES and str(m.get("id", "")).isdigit():
+            f = _Fx(m)
+            if f.kickoff_utc and -30 <= _hours(f.kickoff_utc, now) <= 24 * 9:
+                by_lg.setdefault(m["league"], []).append(f)
+    client, out = Client(now, getter, verbose), {}
+    for code, fx in by_lg.items():
+        path = DIR / f"live-{LIVE_LEAGUES[code]}.json"
+        cached = _read(path, {})
+        at = _ts(cached.get("at"))
+        events = cached.get("events") or []
+        if not at or _hours(now, at) >= LIVE_FRESH_H:
+            try:
+                page = client.get("/events/", {"league_id": LIVE_LEAGUES[code], "limit": 200,
+                                               "date_from": (now - timedelta(days=2)).date().isoformat(),
+                                               "date_to": (now + timedelta(days=10)).date().isoformat()})
+                events = [{"id": e["id"], "home": e["home_team"], "away": e["away_team"], "ko": ko.isoformat()}
+                          for e in page.get("results") or []
+                          if e.get("id") and e.get("home_team") and e.get("away_team") and (ko := _ts(e.get("event_date")))]
+                _write(path, {"at": now.isoformat(timespec="seconds"), "events": events})
+            except Stop:
+                pass
+        for fid, (e, flipped) in pair(fx, events).items():
+            if not flipped:      # annoncé à l'envers : score inversé, on reste sur TheSportsDB
+                out[fid] = int(e["id"])
+        if verbose:
+            n = sum(1 for f in fx if f.event_id in out)
+            print(f"  Direct BSD {code} : {n} matchs sur {len(fx)} reliés à BSD")
     return out
