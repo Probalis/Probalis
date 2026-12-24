@@ -1,0 +1,50 @@
+# Direct complet de BSD (25/12/2026) : contrôle à la main (« Run workflow ») de la forme des réponses du direct de
+# BSD (noms des champs), avec la clé du secret GitHub PROBALIS_BSD_TOKEN, jamais affichée.
+name: Contrôle du direct BSD
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROBALIS_BSD_TOKEN: ${{ secrets.PROBALIS_BSD_TOKEN }}
+    steps:
+      - name: Contrôle du direct BSD (forme des réponses)
+        shell: python
+        run: |
+          import json, os, urllib.request
+          K = os.environ["PROBALIS_BSD_TOKEN"].strip()
+          B = "https://sports.bzzoiro.com/api/v2"
+          def get(p):
+              r = urllib.request.Request(B + p, headers={"Authorization": "Token " + K, "Accept": "application/json", "User-Agent": "Probalis/0.1"})
+              try:
+                  with urllib.request.urlopen(r, timeout=30) as f:
+                      return json.loads(f.read().decode())
+              except Exception as e:
+                  print("ERREUR", p, e); return None
+          def show(p, d, n=2500):
+              print("=====", p); print(json.dumps(d, ensure_ascii=False)[:n])
+          live = get("/events/live/")
+          res = (live or {}).get("results") or (live if isinstance(live, list) else [])
+          print("matchs en direct :", len(res))
+          show("/events/live/ (2 premiers)", res[:2], 4000)
+          for c in ("Morocco", "Tunisia", "Poland", "South Korea", "Korea Republic"):
+              show("/leagues/?country=" + c, get("/leagues/?country=" + c.replace(" ", "%20")), 1500)
+          fin = get("/events/?status=finished&limit=1")
+          fr = (fin or {}).get("results") or []
+          ids = [e.get("id") for e in res[:1]] + [e.get("id") for e in fr[:1]]
+          for i in ids:
+              if not i: continue
+              show(f"/events/{i}/", get(f"/events/{i}/"), 3000)
+              show(f"/events/{i}/incidents/", get(f"/events/{i}/incidents/"), 3000)
+              show(f"/events/{i}/stats/", get(f"/events/{i}/stats/"), 2000)
+              show(f"/events/{i}/lineups/", get(f"/events/{i}/lineups/"), 2500)
+          up = get("/events/?status=upcoming&limit=1")
+          show("/events/?status=upcoming", up, 1500)
+
