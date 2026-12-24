@@ -330,8 +330,11 @@ def _run_linked(name: str, builder, lgs: list[League], today: date, matches: lis
     for lg in lgs:
         ms, league_info[lg.code] = _linked_matches(lg, linked, today, report, league_models)
         matches += ms
-        if verbose:
-            n_odds = report["leagues"][lg.code].get("odds") or 0
+        rep = report["leagues"][lg.code]
+        if verbose and isinstance(rep, str):   # championnat ajouté, encore en chargement
+            print(f"  {lg.code:>5} {lg.name_fr:<28} {rep}")
+        elif verbose:
+            n_odds = rep.get("odds") or 0
             extra = f", dont {n_odds} calés sur les cotes" if n_odds else ""
             print(f"  {lg.code:>5} {lg.name_fr:<28} {len(ms)}/{report['leagues'][lg.code]['fixtures']} matchs analysés"
                   f"{extra}")

@@ -44,3 +44,20 @@ def test_chargement_etale_sur_plusieurs_calculs(monkeypatch, tmp_path):
     linked.reset_budget(5)   # calcul suivant : les 5 premières journées sont en cache, gratuites
     assert len(linked.league_events(lg, ["2026-2027"], "2026-2027", 18)) == 10
     assert calls == list(range(1, 6)) + list(range(1, 11))   # 1 à 5 relues dans le cache, 6 à 10 nouvelles
+
+
+def test_division_en_preparation_ne_bloque_pas_le_calcul(monkeypatch, capsys):
+    from probalis.football import pipeline
+
+    class Fake:
+        report, games, names = {}, [], {}
+
+    def fake_matches(lg, linked, today, report, league_models=None):
+        report["leagues"][lg.code] = "en préparation (40 matchs chargés)"
+        return [], {}
+
+    monkeypatch.setattr(pipeline, "_linked_matches", fake_matches)
+    report, info, matches = {"leagues": {}}, {}, []
+    pipeline._run_linked("world", lambda lgs, today, verbose: Fake(), [BY_CODE["D3"]], None, matches, report,
+                         info, True)
+    assert "en préparation" in capsys.readouterr().out and matches == []
