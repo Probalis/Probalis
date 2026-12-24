@@ -29,7 +29,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 75     # le tout premier lancement (cache vide) a duré 55 minutes ; les suivants sont bien plus courts
+    timeout-minutes: 100    # 182 compétitions : jusqu'à 67 min le 24/12/2026 (premiers chargements ESPN et TheSportsDB)
     env:
       PYTHONIOENCODING: utf-8
       PYTHONUNBUFFERED: "1"   # messages du calcul affichés en direct dans l'onglet Actions
