@@ -10,6 +10,9 @@
    - /live/bk/<eul|euc>/<n°>.json : basket, un match d'EuroLeague ou d'EuroCup (site de l'EuroLeague ; n° = 8, 1 pour
      l'EuroLeague ou 2 pour l'EuroCup, la saison, le n° du match sur 4 chiffres : « 8120260187 »).
      Basket : { t, ev: { n° : { s, sn, cl, d, per, sc, q } } } (q : points de chaque quart-temps, ou mi-temps en NCAA).
+   - /live/sb/ts/<n°>.json et /live/ev/ts/<n°>.json : un match qu'ESPN ne suit pas (Maroc, Égypte, Corée…, 24/12/2026),
+     état et score de TheSportsDB (clé gratuite « 123 » : pas de minute, de temps forts ni de compositions) ;
+     n° = n° TheSportsDB du match. sb : { t, ev: { n° : état } } ; ev : état, avec ev, st et lu vides.
    Seuls nos championnats sont acceptés (SLUGS, mêmes noms que probalis/football/espn.py, vérifié par les tests).
    Tests : node probalis/site/live.test.mjs (lancés aussi par tests/test_espn.py). */
 
@@ -33,6 +36,8 @@ export const SLUGS = [
 ];
 const API = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const PATH = /^\/live\/(sb|ev)\/([a-z0-9._]{3,32})\/(\d{5,12})\.json$/;
+const TS_PATH = /^\/live\/(sb|ev)\/ts\/(\d{4,10})\.json$/;
+const TSDB = 'https://www.thesportsdb.com/api/v1/json/123/lookupevent.php?id=';
 // Basket (23/12/2026) : NBA et NCAA chez ESPN (tous les matchs d'un jour), EuroLeague et EuroCup sur le site de l'EuroLeague
 export const BK_ESPN = { nba: 'nba', ncaa: 'mens-college-basketball' };
 const BK_QUERY = { ncaa: '&groups=50&limit=500' };
@@ -62,6 +67,8 @@ export const route = (pathname) => {
     return { kind: 'bke', slug: lg, id, url: 'https://live.euroleague.net/api/Header?gamecode=' + (+e[3]) + '&seasoncode=' +
       (e[1] === '1' ? 'E' : 'U') + e[2] };
   }
+  const t = TS_PATH.exec(pathname);
+  if (t) return { kind: 'ts' + t[1], slug: 'ts', id: t[2], url: TSDB + t[2] };
   const m = PATH.exec(pathname);
   if (!m || !SLUGS.includes(m[2])) return null;
   if (m[1] === 'sb' && !/^\d{8}$/.test(m[3])) return null;
@@ -92,6 +99,32 @@ export const compactScoreboard = (data, now = Date.now()) => {
     ev[String(e.id)] = { ...st, sc: side.home && side.away ? [int(side.home.score), int(side.away.score)] : null };
   }
   return { t: now, ev };
+};
+
+// ---------- Matchs suivis par TheSportsDB seul ----------
+// Statuts TheSportsDB -> état au format ESPN (s : pre, in, post ; sn : nom du statut ESPN que l'appli connaît).
+const TS_IN = new Set(['1H', '2H', 'ET', 'P', 'BT', 'LIVE', 'INT']);
+const TS_POST = { FT: 'STATUS_FULL_TIME', 'MATCH FINISHED': 'STATUS_FULL_TIME', AET: 'STATUS_FINAL_AET', PEN: 'STATUS_FINAL_PEN',
+  AP: 'STATUS_FINAL_PEN' };
+const TS_BAD = { PST: 'STATUS_POSTPONED', POSTPONED: 'STATUS_POSTPONED', CANC: 'STATUS_CANCELED', CANCELLED: 'STATUS_CANCELED',
+  ABD: 'STATUS_ABANDONED', ABANDONED: 'STATUS_ABANDONED', SUSP: 'STATUS_SUSPENDED', AWD: 'STATUS_FORFEIT', WO: 'STATUS_FORFEIT' };
+export const tsState = (e, now = Date.now()) => {
+  let code = String((e && e.strStatus) || '').trim().toUpperCase();
+  // Encore « en cours » plus de 3 h après le coup d'envoi : TheSportsDB a oublié de le passer à « FT »
+  const ko = Date.parse(String((e && e.strTimestamp) || '').replace(/(T\d\d:\d\d(:\d\d)?)$/, '$1Z'));
+  if ((TS_IN.has(code) || code === 'HT') && ko && now - ko > 3 * 3600e3) code = 'FT';
+  const sc = e && int(e.intHomeScore) != null && int(e.intAwayScore) != null ? [int(e.intHomeScore), int(e.intAwayScore)] : null;
+  const prog = int(e && e.strProgress);
+  if (TS_BAD[code]) return { s: TS_BAD[code] === 'STATUS_SUSPENDED' ? 'in' : 'post', sn: TS_BAD[code], cl: null, d: null, sc };
+  if (code === 'HT') return { s: 'in', sn: 'STATUS_HALFTIME', cl: null, d: null, sc };
+  if (TS_IN.has(code)) return { s: 'in', sn: 'STATUS_IN_PROGRESS', cl: prog ? prog + "'" : null, d: null, sc };
+  if (TS_POST[code]) return { s: 'post', sn: TS_POST[code], cl: null, d: null, sc };
+  return { s: 'pre', sn: 'STATUS_SCHEDULED', cl: null, d: null, sc: null };
+};
+export const compactTsdb = (data, id, kind, now = Date.now()) => {
+  const e = ((data && data.events) || []).find((x) => String(x.idEvent) === String(id)) || null;
+  const st = tsState(e, now);
+  return kind === 'tssb' ? { t: now, ev: { [id]: st } } : { t: now, ...st, ev: [], st: [], lu: null };
 };
 
 // ---------- Basket ----------
@@ -331,8 +364,9 @@ export async function onRequest(ctx) {
   } catch (e) {
     return reply('{}', 502, 0);
   }
-  const out = r.kind === 'sb' ? compactScoreboard(data) : r.kind === 'bks' ? compactBasket(data)
+  const out = r.kind === 'tssb' || r.kind === 'tsev' ? compactTsdb(data, r.id, r.kind)
+    : r.kind === 'sb' ? compactScoreboard(data) : r.kind === 'bks' ? compactBasket(data)
     : r.kind === 'bke' ? compactEuroleague(data, r.id) : compactSummary(data);
-  const states = r.kind === 'ev' ? [out.s] : Object.values(out.ev).map((e) => e.s);
+  const states = r.kind === 'ev' || r.kind === 'tsev' ? [out.s] : Object.values(out.ev).map((e) => e.s);
   return keep(reply(JSON.stringify(out), 200, ttl(states)));
 }

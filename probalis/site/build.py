@@ -1696,6 +1696,8 @@ def build(data: dict) -> Path:
         views = [_match_view(m, lang, info, sections, live) for m in data["matches"] if m["league"] in BY_CODE]
         for v in views:
             v["espn"] = "/".join(refs[v["id"]]) if v["id"] in refs else None
+            if not v["espn"] and str(v["id"]).isdigit():   # pas chez ESPN : score du moment de TheSportsDB (live.mjs)
+                v["espn"] = f"ts/{v['id']}/0"
         common = {"lang": lang, "t": t, "other_lang": "en" if lang == "fr" else "fr", "version": version,
                   "generated": generated, "generated_iso": data["generated_at"], "js": i18n.js_strings(lang),
                   "cfg": cfg, "site": site, "free_markets": sorted(config.FREE_MARKETS),

@@ -1208,6 +1208,8 @@ _LIVE = {
         "lv_src": "Score, temps forts, statistiques et compositions : ESPN, mis à jour chaque minute pendant le match.",
         "bk_lv_src": "Score : ESPN, mis à jour chaque minute pendant le match.",
         "bk_lv_src_el": "Score : site de l'EuroLeague, mis à jour chaque minute pendant le match.",
+        "lv_src_ts": "Score et mi-temps : TheSportsDB, mis à jour chaque minute pendant le match. Pas de temps forts, "
+                     "statistiques ni compositions pour ce championnat.",
     },
     "en": {
         "tab_match": "Match", "lv_title": "The match", "lv_events": "Key events", "lv_stats": "Stats",
@@ -1215,6 +1217,8 @@ _LIVE = {
         "lv_src": "Score, key events, stats and line-ups: ESPN, updated every minute during the match.",
         "bk_lv_src": "Score: ESPN, updated every minute during the match.",
         "bk_lv_src_el": "Score: EuroLeague website, updated every minute during the match.",
+        "lv_src_ts": "Score and half-time: TheSportsDB, updated every minute during the match. No key events, stats or "
+                     "line-ups for this league.",
     },
 }
 

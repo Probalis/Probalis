@@ -12,7 +12,7 @@
 
 {# Cloche d'un match (app.js, Bells) : seulement pour les matchs suivis en direct (ESPN ; basket : m.bk, 23/12/2026),
    sinon aucune alerte ne partirait #}
-{% macro bell(m, t, cls='') %}{% set lv = m.espn or m.bk %}{% if lv %}<button class="bell js-only{% if cls %} {{ cls }}{% endif %}" type="button" data-bell="{{ lv.split('/')[1] }}" data-h="{{ m.home.name }}" data-a="{{ m.away.name }}" data-lg="{{ m.league }}" aria-pressed="false" aria-label="{{ t.bell_on_label.format(m=m.home.name ~ ' – ' ~ m.away.name) }}" title="{{ t.bell_title }}">{{ icon('bell-plus', 22, 1.8) }}{{ icon('bell-on', 22, 1.8) }}</button>{% endif %}{% endmacro %}
+{% macro bell(m, t, cls='') %}{% set lv = (m.espn if m.espn and not m.espn.startswith('ts/') else none) or m.bk %}{% if lv %}<button class="bell js-only{% if cls %} {{ cls }}{% endif %}" type="button" data-bell="{{ lv.split('/')[1] }}" data-h="{{ m.home.name }}" data-a="{{ m.away.name }}" data-lg="{{ m.league }}" aria-pressed="false" aria-label="{{ t.bell_on_label.format(m=m.home.name ~ ' – ' ~ m.away.name) }}" title="{{ t.bell_title }}">{{ icon('bell-plus', 22, 1.8) }}{{ icon('bell-on', 22, 1.8) }}</button>{% endif %}{% endmacro %}
 
 {# Une ligne de la liste : heure, équipes, cotes, « Voir les paris » et cloche. Aucun pourcentage (12/12/2026) : les
    gens choisissaient d'après eux sans ouvrir le match. #}
@@ -42,7 +42,7 @@
     <button type="button" role="tab" data-lv="lu" aria-selected="false">{{ t.lv_lineups }}</button>
   </div>
   <div class="lv-body" aria-live="polite"><p class="lv-msg">{{ t.lv_loading }}</p></div>
-  <p class="note lv-src">{{ t.lv_src }}</p>
+  <p class="note lv-src">{{ t.lv_src_ts if m.espn.startswith('ts/') else t.lv_src }}</p>
 </section>{% endmacro %}
 
 {# Emplacement de publicité discret (pub maison pour l'instant), masqué pour les membres Premium #}

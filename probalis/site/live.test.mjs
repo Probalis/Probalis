@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compactScoreboard, compactSummary, onRequest, route, ttl, SLUGS } from './live.mjs';
+import { compactScoreboard, compactSummary, compactTsdb, onRequest, route, tsState, ttl, SLUGS } from './live.mjs';
 
 const FIX = new URL('../../tests/fixtures/', import.meta.url);
 const load = (name) => JSON.parse(readFileSync(fileURLToPath(new URL(name, FIX)), 'utf-8'));
@@ -141,4 +141,30 @@ console.log('Relais du direct : tous les tests réussis');
   const ht = compactEuroleague(live.replace('"05:32"', '"00:00"'), '8120260187', 1).ev['8120260187'];
   assert.equal(ht.sn, 'STATUS_HALFTIME');
   console.log('relais du basket : ok');
+}
+
+// Matchs qu'ESPN ne suit pas : état et score de TheSportsDB (24/12/2026)
+{
+  const r = route('/live/sb/ts/2533345.json');
+  assert.equal(r.kind, 'tssb');
+  assert.equal(r.url, 'https://www.thesportsdb.com/api/v1/json/123/lookupevent.php?id=2533345');
+  assert.equal(route('/live/ev/ts/2533345.json').kind, 'tsev');
+  assert.equal(route('/live/ev/ts/abc.json'), null);
+  assert.deepEqual(tsState({ strStatus: '2H', intHomeScore: '3', intAwayScore: '0', strProgress: '67' }),
+    { s: 'in', sn: 'STATUS_IN_PROGRESS', cl: "67'", d: null, sc: [3, 0] });
+  assert.equal(tsState({ strStatus: 'HT', intHomeScore: '1', intAwayScore: '1' }).sn, 'STATUS_HALFTIME');
+  assert.equal(tsState({ strStatus: 'Match Finished', intHomeScore: '2', intAwayScore: '1' }).s, 'post');
+  assert.equal(tsState({ strStatus: 'PST' }).sn, 'STATUS_POSTPONED');
+  assert.equal(tsState({ strStatus: 'NS', intHomeScore: null }).s, 'pre');
+  const data = { events: [{ idEvent: '2533345', strStatus: 'FT', intHomeScore: '3', intAwayScore: '0' }] };
+  assert.deepEqual(compactTsdb(data, '2533345', 'tssb', 1).ev['2533345'].sc, [3, 0]);
+  const one = compactTsdb(data, '2533345', 'tsev', 1);
+  assert.deepEqual([one.s, one.ev, one.st, one.lu], ['post', [], [], null]);
+  console.log('relais TheSportsDB : ok');
+}
+{
+  const e = { strStatus: '2H', intHomeScore: '1', intAwayScore: '0', strTimestamp: '2026-12-24T17:30:00' };
+  assert.equal(tsState(e, Date.parse('2026-12-24T19:00:00Z')).s, 'in');
+  assert.equal(tsState(e, Date.parse('2026-12-24T21:00:00Z')).sn, 'STATUS_FULL_TIME');
+  console.log('relais TheSportsDB (oubli du « FT ») : ok');
 }
