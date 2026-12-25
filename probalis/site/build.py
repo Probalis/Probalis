@@ -778,12 +778,15 @@ def _forme(hist: dict, today: str, lang: str, sport: str = "foot") -> dict | Non
     t = i18n.UI[lang]
     pre = "" if sport == "foot" else "bk_"
     td = date.fromisoformat(today)
-    days, i = [], 0
+    days, empty, i = [], [], 0
     for k in range(7, 0, -1):
         d = td - timedelta(days=k)
         e = (hist.get("days") or {}).get(d.isoformat()) or {}
         lst = [c for c in (e.get("tiers") or {}).get("safe", []) if c.get("res") in ("won", "lost")]
         if not lst:
+            # jour sans pari réglé : dit en clair sous les points (25/12/2026 : « il n'y a pas la journée d'hier »)
+            if not any(c.get("res") not in ("won", "lost") for c in (e.get("tiers") or {}).get("safe", [])):
+                empty.append(d)
             continue
         dots = []
         for c in lst:
@@ -800,9 +803,11 @@ def _forme(hist: dict, today: str, lang: str, sport: str = "foot") -> dict | Non
     key = ("forme_above" if diff >= 0.02 else "forme_near" if diff > -0.02
            else "forme_below" if diff > -0.10 else "forme_far_below")
     r = i18n.pct(rate, lang)
-    a, b = days[0], days[-1]
-    cap = (t[pre + "forme_cap1"].format(a=a["label"]) if a is b
-           else t[pre + "forme_cap"].format(a=a["label"], b=b["label"])).replace("..", ".")
+    # Toujours les 7 jours entiers jusqu'à hier, même quand le premier ou le dernier n'a pas de pari
+    cap = t[pre + "forme_cap"].format(a=i18n.day_med(td - timedelta(days=7), lang),
+                                      b=i18n.day_med(td - timedelta(days=1), lang)).replace("..", ".")
+    if empty:
+        cap += " " + t["forme_none"].format(d=i18n.join_and([i18n.day_med(d, lang) for d in empty], lang))
     return {"won": won, "n": n, "rate": t["forme_rate"].format(r=r), "verdict": t[key].format(a=i18n.pct(ann, lang)),
             "cap": cap, "aria": t["forme_aria"].format(won=won, n=n, r=r), "days": days}
 

@@ -25,6 +25,10 @@ from .predict import Prediction, confidence, predict, predict_from_rates
 HORIZON_DAYS = 8
 # Championnat suivi par TheSportsDB seul : pas d'analyse avant 12 matchs par équipe en moyenne (championnat ajouté)
 MIN_WORLD_GAMES = 12
+# Exception voulue par le porteur du projet (25/12/2026, « fais le calcul avec les 7… uniquement pour ça ») : l'Elite One
+# camerounaise, dont TheSportsDB n'a que la saison en cours, est calculée dès 7 matchs par équipe (confiance toujours
+# « faible » comme toute l'Afrique : jamais dans les paris du jour)
+MIN_GAMES_BY_LEAGUE = {"CMR": 7}
 
 
 def slugify(s: str) -> str:
@@ -240,7 +244,7 @@ def _linked_matches(lg: League, linked: Linked, today: date, report: dict,
     if lg.category == "world" and not lg.cup:
         own = [g for g in linked.games if g.comp == lg.code]
         n_games, teams = len(own), {t for g in own for t in (g.home, g.away)}
-        if not teams or 2 * n_games / len(teams) < MIN_WORLD_GAMES:   # en chargement (linked.NEW_ROUNDS_PER_RUN)
+        if not teams or 2 * n_games / len(teams) < MIN_GAMES_BY_LEAGUE.get(lg.code, MIN_WORLD_GAMES):   # en chargement (linked.NEW_ROUNDS_PER_RUN)
             report["leagues"][lg.code] = f"en préparation ({n_games} matchs chargés)"
             return [], _badge(lg, [])
     if lg.category in ("national", "continental"):

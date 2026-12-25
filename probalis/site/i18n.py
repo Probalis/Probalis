@@ -222,6 +222,13 @@ def weekday_short(d, lang: str) -> str:
 def day_med(d, lang: str) -> str:
     return f"{_WEEKDAYS[lang][d.weekday()]} {d.day} {_MONTHS[lang][d.month - 1]}"
 
+
+def join_and(items: list[str], lang: str) -> str:
+    """« a, b et c » (fr) / « a, b and c » (en)."""
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + (" et " if lang == "fr" else " and ") + items[-1]
+
 GROUP_ORDER = ("main", "goals", "teams", "corners", "halves", "handicaps", "scores", "combos")
 
 
@@ -1621,6 +1628,7 @@ _HOME3 = {
         "forme_below": "un peu sous nos {a} annoncés", "forme_far_below": "sous nos {a} annoncés",
         "forme_cap": "Un point par pari « Prudent » du foot, du {a} au {b}.",
         "forme_cap1": "Un point par pari « Prudent » du foot, le {a}.",
+        "forme_none": "Aucun pari le {d} (trop peu de matchs fiables).",
         "forme_aria": "{won} paris gagnés sur {n}, {r} réussis",
         "next_match": "Prochain match", "all_matches": "Tous les matchs",
         "tix_title": "Les paris du jour", "tix_title_bk": "Les plus sûrs du jour",
@@ -1635,6 +1643,7 @@ _HOME3 = {
         "forme_below": "a little under our {a} forecast", "forme_far_below": "under our {a} forecast",
         "forme_cap": "One dot per “Safe” football bet, from {a} to {b}.",
         "forme_cap1": "One dot per “Safe” football bet, on {a}.",
+        "forme_none": "No bet on {d} (too few reliable matches).",
         "forme_aria": "{won} bets won out of {n}, {r} won",
         "next_match": "Next match", "all_matches": "All matches",
         "tix_title": "Today's bets", "tix_title_bk": "Today's safest",
