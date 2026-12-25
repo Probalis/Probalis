@@ -48,3 +48,9 @@ jobs:
           up = get("/events/?status=upcoming&limit=1")
           show("/events/?status=upcoming", up, 1500)
 
+          # Tunisie (25/12/2026) : matchs de la Ligue 1 tunisienne annoncés par BSD sur 40 jours, pour la liaison.
+          import datetime as _d
+          t0 = _d.date.today()
+          tun = get(f"/events/?league_id=47&limit=200&date_from={t0 - _d.timedelta(days=3)}&date_to={t0 + _d.timedelta(days=40)}")
+          for e in sorted((tun or {}).get("results") or [], key=lambda e: e.get("event_date") or ""):
+              print("TUN", e.get("id"), e.get("event_date"), e.get("status"), e.get("home_team"), "-", e.get("away_team"))
