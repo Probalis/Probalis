@@ -71,6 +71,7 @@ jobs:
         run: python -m pytest -q
 
       - name: Reprendre les données déjà téléchargées
+        id: reprise
         uses: actions/cache/restore@v4
         with:
           path: data/cache
@@ -78,6 +79,7 @@ jobs:
           restore-keys: donnees-
 
       - name: Calculer les analyses et générer le site
+        id: calcul
         run: python -m probalis build
 
       # Vidéo du jour (23/12/2026) : fabriquée une fois par jour, au premier calcul à partir de 6 h (heure du Cameroun),
@@ -88,8 +90,11 @@ jobs:
         timeout-minutes: 25
         run: python -m probalis video
 
+      # 25/12/2026 : seulement si les données ont été reprises et le calcul lancé. Un lancement arrêté aux tests
+      # gardait sinon un dossier presque vide (360 Ko au lieu de 111 Mo), que le lancement suivant reprenait :
+      # tout était retéléchargé et le calcul dépassait les 100 minutes.
       - name: Garder les données pour le prochain lancement
-        if: always()
+        if: always() && steps.reprise.outcome == 'success' && steps.calcul.outcome != 'skipped'
         uses: actions/cache/save@v4
         with:
           path: data/cache
