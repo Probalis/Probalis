@@ -85,9 +85,15 @@ jobs:
       # Vidéo du jour (23/12/2026) : fabriquée une fois par jour, au premier calcul à partir de 6 h (heure du Cameroun),
       # gardée dans data/cache/video/ et recopiée dans public/video/ à chaque calcul (Probalis Office, rubrique « Vidéo »).
       # Une vidéo ratée n'empêche jamais la mise en ligne du site.
+      # Depuis le 25/12/2026 : une voix (Piper, modèle CC-BY gardé dans data/cache/voix par le cache ci-dessous) ;
+      # vidéo plus longue (≈ 1 min 30 à 30 images/s), d'où les 40 minutes.
+      # 25/12/2026 : voix ElevenLabs si le secret ELEVENLABS_API_KEY existe (sinon, ou en cas d'échec, Piper) ; les
+      # phrases déjà dites sont gardées dans data/cache/voix-elevenlabs par le même cache.
       - name: Vidéo du jour
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 40
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: python -m probalis video
 
       # 25/12/2026 : seulement si les données ont été reprises et le calcul lancé. Un lancement arrêté aux tests

@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Probalis · vidéo du jour</title>
-{#- Vidéo du jour (23/12/2026) : une page de 1080 × 1920 dont chaque image est calculée à partir du temps seul
-    (window.__seek(t)), sans aucune animation CSS qui tournerait d'elle-même : la même seconde donne toujours la même
+{#- Vidéo du jour (refaite le 25/12/2026) : une page de 1080 × 1920 dont chaque image est calculée à partir du temps
+    seul (window.__seek(t)), sans animation CSS qui tournerait d'elle-même : la même seconde donne toujours la même
     image. Chrome sans écran la photographie image par image (capture.mjs), ffmpeg en fait le MP4.
+    Direction : « tableau d'affichage de nuit » : fond bleu nuit de la marque, chiffres en Anton, vert réservé à la
+    chance et aux choix gagnés, sous-titres en gros (le mot dit passe en vert), une jauge du logo par match.
     Zones sûres TikTok / Reels : rien d'important au-dessus de 190 px, sous 1 500 px, ni à droite de 960 px. -#}
 <style>
 @font-face { font-family: "Plus Jakarta Sans"; font-weight: 400 800; src: url("/assets/fonts/jakarta-latin-ext.woff2") format("woff2");
@@ -15,289 +17,544 @@
 @font-face { font-family: "Anton"; font-weight: 400; src: url("/assets/fonts/anton-latin.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 500 800; src: url("/assets/fonts/jbmono-latin.woff2") format("woff2"); }
 
-:root { --bg: #0F1113; --card: #181B1F; --card-2: #1F2328; --line: #262A30; --ink: #F3F4F6; --ink-2: #9AA3AE;
-  --green: #22C55E; --green-t: #4ADE80; --red: #F87171; --night: #0B1F3A; --n2: #9FB0C6; --n3: #D5DEEA;
+:root { --night: #0B1F3A; --deep: #071427; --panel: #12294B; --panel-2: #183560; --line: rgba(213, 222, 234, .14);
+  --ink: #FFFFFF; --ink-2: #A9B9CF; --ink-3: #7F93AE; --green: #22C55E; --green-t: #4ADE80; --red: #F87171;
   --f: "Plus Jakarta Sans", system-ui, sans-serif; --num: "Anton", Impact, sans-serif; --mono: "JetBrains Mono", monospace; }
 * { box-sizing: border-box; }
-html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--night); }
 body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
-#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+  background: linear-gradient(180deg, #0D2444 0%, var(--night) 38%, var(--deep) 100%); }
 
-/* Fond : deux halos qui dérivent lentement et une trame de points, rien de plus (léger à compresser) */
+/* Fond : un halo vert qui suit la chance, un halo bleu, une trame de points très légère */
 .glow { position: absolute; border-radius: 50%; pointer-events: none; }
-#g1 { width: 1500px; height: 1500px; left: -520px; top: -560px;
-  background: radial-gradient(closest-side, rgba(34, 197, 94, .22), rgba(34, 197, 94, .06) 55%, rgba(34, 197, 94, 0)); }
-#g2 { width: 1700px; height: 1700px; left: 160px; top: 980px;
-  background: radial-gradient(closest-side, rgba(29, 63, 112, .55), rgba(11, 31, 58, .25) 55%, rgba(11, 31, 58, 0)); }
-#grid { position: absolute; left: 0; top: -60px; width: 1080px; height: 2040px; opacity: .55;
-  background-image: radial-gradient(rgba(255, 255, 255, .07) 1.6px, transparent 1.9px); background-size: 48px 48px; }
-#vig { position: absolute; inset: 0; background: radial-gradient(130% 90% at 50% 45%, transparent 60%, rgba(0, 0, 0, .45)); }
+#g1 { width: 1400px; height: 1400px; left: -460px; top: -520px;
+  background: radial-gradient(closest-side, rgba(34, 197, 94, .16), rgba(34, 197, 94, .05) 55%, rgba(34, 197, 94, 0)); }
+#g2 { width: 1600px; height: 1600px; left: 220px; top: 900px;
+  background: radial-gradient(closest-side, rgba(36, 84, 150, .45), rgba(11, 31, 58, .2) 55%, rgba(11, 31, 58, 0)); }
+#grid { position: absolute; left: 0; top: -60px; width: 1080px; height: 2040px; opacity: .5;
+  background-image: radial-gradient(rgba(255, 255, 255, .06) 1.6px, transparent 1.9px); background-size: 48px 48px; }
 
-/* En-tête de marque */
-#brand { position: absolute; left: 84px; top: 196px; width: 876px; height: 60px; display: flex; align-items: center; gap: 14px; }
-#brand svg { width: 50px; height: 55px; }
-.wm { font-weight: 800; font-size: 40px; letter-spacing: -1.2px; }
+/* En-tête : marque, puis l'avancement (un trait par scène, comme les stories) */
+#brand { position: absolute; left: 84px; top: 192px; width: 876px; height: 58px; display: flex; align-items: center; gap: 14px; }
+#brand svg { width: 46px; height: 51px; }
+.wm { font-weight: 800; font-size: 38px; letter-spacing: -1.1px; }
 .wm span { color: var(--green-t); }
-#brand .url { margin-left: auto; font-family: var(--mono); font-weight: 600; font-size: 25px; color: var(--ink-2); }
+#brand .url { margin-left: auto; font-family: var(--mono); font-weight: 600; font-size: 24px; color: var(--ink-2); }
 .lm-trk { stroke: rgba(255, 255, 255, .18); }
 .lm-stem { fill: #FFFFFF; }
+#prog { position: absolute; left: 84px; top: 270px; width: 876px; height: 6px; display: flex; gap: 8px; }
+#prog i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; position: relative; }
+#prog i b { position: absolute; inset: 0; background: #FFFFFF; transform-origin: 0 50%; transform: scaleX(0); }
 
-/* Scènes : colonne de 876 px dans la zone sûre, contenu centré en hauteur */
-.sc { position: absolute; left: 84px; top: 296px; width: 876px; height: 1190px; display: flex; flex-direction: column;
-  justify-content: center; visibility: hidden; transform-origin: 50% 40%; }
-.chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 14px; height: 64px; padding: 0 28px 0 24px;
-  border-radius: 32px; background: var(--card); font-size: 27px; font-weight: 800; letter-spacing: .09em;
-  text-transform: uppercase; color: var(--n3); white-space: nowrap; }
-.chip i { width: 14px; height: 14px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 6px rgba(34, 197, 94, .18); }
+/* Scènes : colonne de 876 px entre l'en-tête et les sous-titres */
+.sc { position: absolute; left: 84px; top: 318px; width: 876px; height: 940px; display: flex; flex-direction: column;
+  justify-content: center; visibility: hidden; }
+.kick { align-self: flex-start; display: inline-flex; align-items: center; gap: 14px; height: 60px; padding: 0 26px 0 22px;
+  border-radius: 30px; background: rgba(255, 255, 255, .08); font-size: 26px; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; color: #D5DEEA; white-space: nowrap; }
+.kick i { width: 13px; height: 13px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 6px rgba(34, 197, 94, .2); }
+.kick .sep { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+.kick .n { font-family: var(--mono); letter-spacing: 0; color: var(--ink-2); }
 .fit { white-space: nowrap; overflow: hidden; text-overflow: clip; }
-/* Trop long même à la taille mini (noms du basket : « Golden State Warriors – Dallas Mavericks ») : sur 2 lignes */
-.fit.wrap2 { white-space: normal; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-
-/* 1. Accroche */
-#hook { top: 280px; height: 1210px; justify-content: center; }
-#hook .chip { margin-bottom: 44px; }
-#hook .deco { position: absolute; left: 420px; top: 860px; width: 1000px; height: 1000px; z-index: -1; }
-.hl { font-weight: 800; font-size: 128px; line-height: 1.04; letter-spacing: -4px; }
-.mask { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+.fit.wrap2 { white-space: normal; line-height: 1.08; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.mask { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
 .mask > span { display: block; }
-.hl.g { color: var(--green-t); }
-.hl-gap { height: 34px; }
-
-/* 2. La preuve */
-.big { display: flex; align-items: center; gap: 26px; margin: 26px 0 30px; }
-.big .n { font-family: var(--num); font-size: 210px; line-height: .86; color: var(--green-t); min-width: 1ch; text-align: center; }
-.big .w { font-size: 60px; font-weight: 800; line-height: 1.06; letter-spacing: -1.5px; }
-.big .w span { display: block; }
-.big .w span + span { color: var(--ink-2); }
-.cards { display: flex; flex-direction: column; gap: var(--gap); }
-.card { position: relative; height: var(--h); display: flex; align-items: center; gap: 22px; padding: 0 24px 0 20px;
-  background: var(--card); border-radius: 28px; }
-.card .ov { position: absolute; inset: 0; border-radius: 28px; opacity: 0; }
-.card.won .ov { box-shadow: inset 0 0 0 3px rgba(74, 222, 128, .6); background: rgba(34, 197, 94, .08); }
-.card.lost .ov { box-shadow: inset 0 0 0 3px rgba(248, 113, 113, .55); background: rgba(248, 113, 113, .06); }
-.ring { position: relative; flex: none; width: var(--rs); height: var(--rs); }
-.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.ring .trk { stroke: rgba(255, 255, 255, .1); }
-.ring .arc { stroke: var(--green); stroke-linecap: round; }
-.ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--num);
-  font-weight: 400; font-size: calc(var(--rs) * 0.33); line-height: 1; letter-spacing: .5px; padding-top: 2px; }
-.ring b small { font-size: .52em; margin-left: 2px; margin-top: .3em; color: var(--ink-2); }
-.card .tx { flex: 1; min-width: 0; position: relative; }
-.card .bet { font-size: 40px; font-weight: 800; letter-spacing: -.8px; line-height: 1.12; }
-.card .mt { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 28px; font-weight: 600; color: var(--ink-2); }
-.card .mt .fit { flex: 0 1 auto; min-width: 0; }
-.card .rs { position: relative; flex: none; display: flex; align-items: center; gap: 18px; }
-.card .sc-n { font-family: var(--num); font-size: 58px; line-height: 1; letter-spacing: 1px; color: var(--ink); }
-.stamp { width: 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-.stamp svg { width: 50px; height: 50px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.stamp.won { background: var(--green); box-shadow: 0 10px 30px rgba(34, 197, 94, .35); }
-.stamp.won svg { stroke: #FFFFFF; stroke-width: 3.4; }
-.stamp.lost { box-shadow: inset 0 0 0 5px var(--red); }
-.stamp.lost svg { stroke: var(--red); stroke-width: 3.2; width: 40px; height: 40px; }
 
 /* Logos d'équipe : pastille blanche (logo foncé) ou bleu nuit (logo clair), initiales sinon */
 .cr { width: var(--s); height: var(--s); flex: none; border-radius: 50%; background: #FFFFFF; display: inline-flex;
-  align-items: center; justify-content: center; overflow: hidden; }
-.cr img { width: 72%; height: 72%; object-fit: contain; }
-.cr.od { background: #1B2E4B; }
-.cr.ni { background: var(--c); color: #FFFFFF; font-family: var(--mono); font-weight: 700; font-size: calc(var(--s) * 0.36); }
+  align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 10px 28px rgba(0, 0, 0, .28); }
+.cr img { width: 70%; height: 70%; object-fit: contain; }
+.cr.od { background: #1B3A66; }
+.cr.ni { background: var(--c); color: #FFFFFF; font-family: var(--mono); font-weight: 700; font-size: calc(var(--s) * 0.34); }
+
+/* Jauge de chance (la jauge du logo) */
+.ring { position: relative; flex: none; width: var(--rs); height: var(--rs); }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .trk { stroke: rgba(255, 255, 255, .12); }
+.ring .arc { stroke: var(--green); stroke-linecap: round; }
+.ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--num);
+  font-weight: 400; font-size: calc(var(--rs) * 0.36); line-height: 1; letter-spacing: .5px; padding-top: 3px; }
+.ring b small { font-size: .5em; margin-left: 3px; margin-top: .32em; color: var(--ink-2); }
+
+/* 1. Accroche : le jour, puis la liste des matchs */
+.hk-t { font-weight: 800; font-size: 136px; line-height: 1.0; letter-spacing: -5px; margin: 34px 0 44px; }
+.hk-t .g { color: var(--green-t); }
+.hk-t.sm { font-size: 104px; letter-spacing: -3.6px; }
+.ml { display: flex; flex-direction: column; gap: 14px; }
+.mr { display: flex; align-items: center; gap: 18px; height: 78px; padding: 0 24px 0 16px; border-radius: 22px; background: rgba(255, 255, 255, .06); }
+.mr .pair { display: flex; }
+.mr .pair .cr + .cr { margin-left: -12px; }
+.mr .tn { flex: 1; min-width: 0; font-size: 32px; font-weight: 700; letter-spacing: -.4px; }
+.mr .sp { font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.mr .tm { font-family: var(--mono); font-size: 32px; font-weight: 700; color: #FFFFFF; }
+
+/* 2. Bilan */
+.big { display: flex; align-items: center; gap: 26px; margin: 22px 0 26px; }
+.big .n { font-family: var(--num); font-size: 200px; line-height: .86; color: var(--green-t); min-width: 1ch; text-align: center; }
+.big .w { font-size: 58px; font-weight: 800; line-height: 1.06; letter-spacing: -1.5px; }
+.big .w span { display: block; }
+.big .w span + span { color: var(--ink-2); }
+.cards { display: flex; flex-direction: column; gap: var(--gap); }
+.card { position: relative; height: var(--h); display: flex; align-items: center; gap: 20px; padding: 0 22px 0 18px;
+  background: var(--panel); border-radius: 26px; }
+.card .ov { position: absolute; inset: 0; border-radius: 26px; opacity: 0; }
+.card .ov.won { box-shadow: inset 0 0 0 3px rgba(74, 222, 128, .6); background: rgba(34, 197, 94, .08); }
+.card .ov.lost { box-shadow: inset 0 0 0 3px rgba(248, 113, 113, .55); background: rgba(248, 113, 113, .06); }
+.card .tx { flex: 1; min-width: 0; position: relative; }
+.card .bet { font-size: 36px; font-weight: 800; letter-spacing: -.7px; line-height: 1.12; }
+.card .mt { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 25px; font-weight: 600; color: var(--ink-2); }
+.card .mt .fit { flex: 0 1 auto; min-width: 0; }
+.card .rs { position: relative; flex: none; display: flex; align-items: center; gap: 16px; }
+.card .sc-n { font-family: var(--num); font-size: 54px; line-height: 1; letter-spacing: 1px; }
+.stamp { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.stamp svg { width: 46px; height: 46px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.stamp.won { background: var(--green); box-shadow: 0 10px 26px rgba(34, 197, 94, .35); }
+.stamp.won svg { stroke: #FFFFFF; stroke-width: 3.4; }
+.stamp.lost { box-shadow: inset 0 0 0 5px var(--red); }
+.stamp.wait { box-shadow: inset 0 0 0 4px rgba(213, 222, 234, .4); }
+.stamp.wait i { font-style: normal; font-size: 40px; font-weight: 800; color: var(--ink-2); margin-top: -12px; }
+.card .tier { display: inline-block; margin-right: 12px; font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--green-t); vertical-align: 4px; }
+.stamp.lost svg { stroke: var(--red); stroke-width: 3.2; width: 36px; height: 36px; }
 
 /* 3. Notre forme */
-.days { display: flex; flex-direction: column; gap: 24px; margin: 4px 0 40px; }
-.day { display: flex; align-items: center; height: 64px; }
-.day .dl { width: 182px; flex: none; font-size: 30px; font-weight: 700; color: var(--ink-2); }
-.dots { display: flex; gap: 20px; }
-.dot { width: 64px; height: 64px; border-radius: 50%; }
-.dot.w { background: var(--green); box-shadow: 0 0 26px rgba(34, 197, 94, .35); }
+.days { display: flex; flex-direction: column; gap: 18px; margin: 0 0 34px; }
+.day { display: flex; align-items: center; height: 58px; }
+.day .dl { width: 160px; flex: none; font-size: 29px; font-weight: 700; color: var(--ink-2); }
+.dots { display: flex; gap: 16px; }
+.dot { width: 56px; height: 56px; border-radius: 50%; }
+.dot.w { background: var(--green); box-shadow: 0 6px 18px rgba(34, 197, 94, .3); }
 .dot.l { box-shadow: inset 0 0 0 6px var(--red); }
-.day .dt { margin-left: auto; font-family: var(--mono); font-weight: 700; font-size: 32px; color: var(--ink); }
+.day .dt { margin-left: auto; font-family: var(--mono); font-weight: 700; font-size: 30px; }
 .day .dt span { color: var(--ink-2); }
-.days.dense { gap: 16px; }
-.days.dense .day { height: 50px; }
-.days.dense .dots { gap: 14px; }
-.days.dense .dot { width: 50px; height: 50px; }
-.bars { display: flex; flex-direction: column; gap: 26px; }
-.bar .bl { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
-.bar .bl span { font-size: 31px; font-weight: 700; color: var(--ink-2); }
-.bar .bl b { font-family: var(--num); font-weight: 400; font-size: 58px; line-height: 1; }
+.days.dense { gap: 12px; }
+.days.dense .day { height: 46px; }
+.days.dense .dots { gap: 11px; }
+.days.dense .dot { width: 46px; height: 46px; }
+.bars { display: flex; flex-direction: column; gap: 24px; }
+.bar .bl { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.bar .bl span { font-size: 30px; font-weight: 700; color: var(--ink-2); }
+.bar .bl b { font-family: var(--num); font-weight: 400; font-size: 56px; line-height: 1; }
 .bar .bl b small { font-size: .55em; color: var(--ink-2); margin-left: 3px; }
-.bar .tr { height: 22px; border-radius: 11px; background: var(--line); overflow: hidden; }
-.bar .fl { height: 100%; border-radius: 11px; background: var(--n3); transform-origin: 0 50%; }
+.bar .tr { height: 20px; border-radius: 10px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.bar .fl { height: 100%; border-radius: 10px; background: #D5DEEA; transform-origin: 0 50%; transform: scaleX(0); }
 .bar.g .fl { background: var(--green); }
 .bar.g .bl b { color: var(--green-t); }
-.verdict { margin-top: 34px; font-size: 36px; font-weight: 700; color: var(--ink); letter-spacing: -.4px; }
 
-/* 4. Les matchs du jour : billets, pari caché */
-.tt { font-size: 76px; font-weight: 800; line-height: 1.04; letter-spacing: -2.4px; margin: 26px 0 12px; }
-.tz { font-size: 28px; font-weight: 700; color: var(--ink-2); margin-bottom: 34px; }
+/* 4. Un match : l'affiche, le choix et sa jauge, puis les raisons */
+.vs { display: flex; align-items: flex-start; margin: 30px 0 30px; }
+.vs .side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.vs .side .nm { width: 100%; font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1.08; }
+.vs .mid { flex: none; width: 196px; display: flex; flex-direction: column; align-items: center; padding-top: 46px; gap: 6px; }
+.vs .mid .tm { font-family: var(--mono); font-size: 52px; font-weight: 800; letter-spacing: -1px; }
+.vs .mid .tz { font-size: 21px; font-weight: 700; color: var(--ink-3); text-align: center; line-height: 1.2; }
+.pk { position: relative; display: flex; align-items: center; gap: 32px; padding: 30px 34px 30px 30px; border-radius: 34px;
+  background: linear-gradient(160deg, var(--panel-2) 0%, var(--panel) 70%); box-shadow: 0 24px 60px rgba(0, 0, 0, .32);
+  overflow: hidden; }
+.pk .hl { position: absolute; inset: 0; border-radius: 34px; box-shadow: inset 0 0 0 3px rgba(74, 222, 128, .55); opacity: 0; }
+.pk .lab { flex: 1; min-width: 0; }
+.pk .tag { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 22px; background: var(--green);
+  color: #062211; font-size: 23px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.pk .bet { margin-top: 16px; font-size: 58px; font-weight: 800; line-height: 1.06; letter-spacing: -1.6px; }
+.pk .ch { margin-top: 10px; font-size: 28px; font-weight: 700; color: var(--ink-2); }
+.pks { display: flex; flex-direction: column; gap: 14px; }
+.pks .pk { padding: 18px 26px 18px 20px; gap: 24px; border-radius: 28px; }
+.pks .pk .tag { height: 36px; font-size: 19px; padding: 0 14px; }
+.pks .pk .bet { margin-top: 8px; font-size: 40px; letter-spacing: -1px; }
+.why { margin-top: 30px; display: flex; flex-direction: column; gap: 16px; }
+.why .wt { font-size: 24px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.wr { display: flex; align-items: flex-start; gap: 18px; font-size: 35px; font-weight: 700; line-height: 1.22; letter-spacing: -.4px; color: #E8EEF6; }
+.wr svg { flex: none; width: 44px; height: 44px; margin-top: 0; padding: 8px; border-radius: 50%; background: rgba(34, 197, 94, .18);
+  fill: none; stroke: var(--green-t); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.m-multi .vs { margin: 22px 0 22px; }
+.m-multi .vs .cr { --s: 120px !important; }
+.m-multi .vs .side .nm { font-size: 34px; }
+.m-multi .vs .mid { padding-top: 30px; }
+.m-multi .why { margin-top: 22px; }
+.m-multi .wr { font-size: 31px; }
+
+/* 4 bis. Matchs du jour, choix caché (hors période de déverrouillage) */
+.tt { font-size: 84px; font-weight: 800; line-height: 1.04; letter-spacing: -2.6px; margin: 26px 0 34px; }
 .tt span { color: var(--green-t); }
-.tix { display: flex; flex-direction: column; gap: 28px; perspective: 1800px; }
-.tk { position: relative; height: var(--h); border-radius: 30px; color: #FFFFFF; transform-origin: 50% 0;
-  background: linear-gradient(165deg, #133059 0%, #0B1F3A 62%);
-  -webkit-mask: radial-gradient(circle 20px at 0 var(--cut), transparent 19.5px, #000 20px) left / 51% 100% no-repeat,
-                radial-gradient(circle 20px at 100% var(--cut), transparent 19.5px, #000 20px) right / 51% 100% no-repeat; }
-.tk .top { position: absolute; left: 32px; right: 30px; top: 24px; height: calc(var(--cut) - 40px); display: flex; gap: 20px; }
-.tk .info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.tk .row1 { display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 800; letter-spacing: .1em;
-  text-transform: uppercase; color: var(--n2); }
-.tk .row1 .lg { flex: 1; min-width: 0; }
-.tk .time { font-family: var(--mono); font-size: 36px; font-weight: 700; letter-spacing: 0; color: #FFFFFF; }
-.tk .teams { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--tg); }
-.tk .team { display: flex; align-items: center; gap: 18px; font-size: var(--tf); font-weight: 800; letter-spacing: -.8px; }
-.tk .team .fit { flex: 1; min-width: 0; }
-.tk .ring { align-self: center; }
-.tk .ring .trk { stroke: rgba(255, 255, 255, .13); }
-.tk .ring .lk { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.tk .ring .lk svg { position: static; width: 46%; height: 46%; transform: none; fill: none; stroke: #FFFFFF; stroke-width: 2;
-  stroke-linecap: round; stroke-linejoin: round; }
-.tk .perf { position: absolute; left: 34px; right: 34px; top: var(--cut); border-top: 3px dashed rgba(255, 255, 255, .2); }
-.tk .bot { position: absolute; left: 32px; right: 32px; top: var(--cut); bottom: 0; display: flex; align-items: center; gap: 18px; }
-.redact { position: relative; flex: none; width: 210px; height: 30px; border-radius: 15px; background: rgba(255, 255, 255, .16); overflow: hidden; }
-.redact i { position: absolute; top: 0; bottom: 0; width: 120px; left: 0;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); }
-.tk .bot svg { flex: none; width: 36px; height: 36px; fill: none; stroke: var(--green-t); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.tk .bot .ht { font-size: var(--hf); font-weight: 700; color: var(--n3); white-space: nowrap; }
-.tk .bot .ht b { color: #FFFFFF; font-weight: 800; }
-
-.lv { display: flex; gap: 20px; margin-top: 28px; }
-.lvc { flex: 1; min-width: 0; height: 150px; border-radius: 26px; background: var(--card); padding: 26px 26px 0;
-  display: flex; flex-direction: column; gap: 22px; }
-.lvn { font-size: 32px; font-weight: 800; letter-spacing: -.6px; }
-.lvh { display: flex; align-items: center; gap: 14px; }
-.lvh .redact { flex: 1; width: auto; height: 26px; }
-.lvh svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--green-t); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lt { display: flex; flex-direction: column; gap: 18px; }
+.lr { display: flex; align-items: center; gap: 20px; padding: 22px 26px; border-radius: 26px; background: var(--panel); }
+.lr .tx { flex: 1; min-width: 0; }
+.lr .tn { font-size: 36px; font-weight: 800; letter-spacing: -.6px; }
+.lr .lg { margin-top: 4px; font-size: 24px; font-weight: 700; color: var(--ink-3); }
+.lr .tm { font-family: var(--mono); font-size: 36px; font-weight: 700; }
+.lockline { margin-top: 30px; display: flex; align-items: center; gap: 18px; height: 96px; padding: 0 30px; border-radius: 48px;
+  background: rgba(34, 197, 94, .12); box-shadow: inset 0 0 0 3px rgba(74, 222, 128, .45); font-size: 34px; font-weight: 700; color: #D5DEEA; }
+.lockline b { color: #FFFFFF; }
+.lockline svg { width: 40px; height: 40px; fill: none; stroke: var(--green-t); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 /* 5. Fin */
-#outro { align-items: center; text-align: center; }
-#outro .mk { width: 230px; height: 252px; }
-#outro .mk .lm-trk { stroke: rgba(255, 255, 255, .16); }
-#outro .wm { font-size: 136px; letter-spacing: -5px; line-height: 1; margin-top: 18px; }
-.motto { margin-top: 38px; font-size: 41px; font-weight: 700; line-height: 1.3; letter-spacing: -.6px; }
+.outro { align-items: center; text-align: center; }
+.outro .mk { width: 200px; height: 220px; }
+.outro .wm { font-size: 124px; letter-spacing: -4.5px; line-height: 1; margin-top: 16px; }
+.motto { margin-top: 30px; font-size: 42px; font-weight: 800; line-height: 1.22; letter-spacing: -.8px; }
 .motto span { display: block; color: var(--ink-2); }
-.cta { margin-top: 64px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
-.cta .ct { font-size: 40px; font-weight: 800; letter-spacing: -.6px; line-height: 1.25; }
-.cta .ct span { color: var(--green-t); }
-.pill { position: relative; height: 104px; padding: 0 48px; border-radius: 52px; background: var(--green); color: #07140C;
-  display: flex; align-items: center; gap: 18px; font-family: var(--mono); font-size: 46px; font-weight: 800; letter-spacing: -.5px; }
-.pill .halo { position: absolute; inset: -14px; border-radius: 66px; box-shadow: 0 0 0 4px rgba(74, 222, 128, .55); }
-.pill svg { width: 40px; height: 40px; fill: none; stroke: #07140C; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.cta .bio { font-size: 29px; font-weight: 700; color: var(--ink-2); }
-.legal { margin-top: 70px; font-size: 30px; font-weight: 700; color: var(--ink-2); letter-spacing: .02em; }
+.pill { position: relative; margin-top: 52px; height: 100px; padding: 0 46px; border-radius: 50px; background: var(--green); color: #062211;
+  display: flex; align-items: center; font-family: var(--mono); font-size: 44px; font-weight: 800; letter-spacing: -.5px; }
+.pill .halo { position: absolute; inset: -14px; border-radius: 64px; box-shadow: 0 0 0 4px rgba(74, 222, 128, .55); }
+.bio { margin-top: 22px; font-size: 30px; font-weight: 700; color: var(--ink-2); }
+.legal { margin-top: 54px; font-size: 30px; font-weight: 700; color: var(--ink-2); letter-spacing: .01em; display: flex; align-items: center; }
 .legal b { display: inline-flex; align-items: center; justify-content: center; height: 46px; padding: 0 14px; margin-right: 14px;
-  border-radius: 10px; box-shadow: inset 0 0 0 3px var(--ink-2); color: var(--ink); font-weight: 800; }
+  border-radius: 10px; box-shadow: inset 0 0 0 3px var(--ink-2); color: #FFFFFF; font-weight: 800; }
+
+/* Nouveauté */
+.nw-t { font-weight: 800; font-size: 120px; line-height: 1.0; letter-spacing: -4.4px; margin-top: 34px; }
+.nw-t .wm2 { color: var(--green-t); }
+.nw-burst { position: absolute; left: 50%; top: 50%; width: 1200px; height: 1200px; margin: -600px 0 0 -600px; z-index: -1; }
+.nw-name { font-weight: 800; font-size: 112px; line-height: 1.02; letter-spacing: -4px; margin: 34px 0 34px; }
+.nw-name.fit.wrap2 { line-height: 1.02; }
+.nw-txt { display: flex; flex-direction: column; gap: 20px; }
+
+
+/* Présentation de l'appli (presentation.py) : un téléphone avec les vraies captures, qui défilent */
+.sc.app { left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+.sc.app .kick { position: absolute; left: 84px; top: 312px; }
+.phone { position: absolute; left: 166px; top: 400px; width: 748px; height: 1620px; border-radius: 84px; padding: 14px;
+  background: linear-gradient(160deg, #1E2A3D 0%, #0A1120 60%, #05080F 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .10), 0 50px 120px rgba(0, 0, 0, .55), inset 0 0 0 2px rgba(255, 255, 255, .06); }
+.scr { position: relative; width: 720px; height: 1592px; border-radius: 70px; overflow: hidden; background: #F3F5F8; }
+.layer { position: absolute; inset: 0; overflow: hidden; }
+.layer .stat { position: absolute; left: 0; right: 0; top: 0; z-index: 2; }
+.layer .pgw { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; }
+.layer .pg { position: absolute; left: 0; top: 0; width: 720px; will-change: transform; }
+.layer .pg img { display: block; width: 720px; }
+.layer .nav { position: absolute; z-index: 3; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .25)); }
+.island { position: absolute; z-index: 9; left: 50%; top: 18px; width: 190px; height: 50px; margin-left: -95px; border-radius: 25px; background: #000; }
+.tap { position: absolute; z-index: 8; width: 0; height: 0; }
+.tap i { position: absolute; left: -42px; top: -42px; width: 84px; height: 84px; border-radius: 50%; }
+.tap .f { background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 4px rgba(11, 31, 58, .55), 0 8px 24px rgba(0, 0, 0, .3); }
+.tap .r { box-shadow: 0 0 0 6px rgba(34, 197, 94, .9); }
+
+.p-hero { align-items: center; text-align: center; }
+.p-hero .mk { width: 230px; height: 252px; }
+.p-hero .wm { font-size: 150px; letter-spacing: -5.5px; line-height: 1; margin-top: 18px; }
+.p-hero .motto { font-size: 56px; letter-spacing: -1.4px; margin-top: 40px; }
+.cnt { display: flex; align-items: baseline; gap: 28px; }
+.cnt .n { font-family: var(--num); font-size: 250px; line-height: .9; color: var(--green-t); }
+.cnt .n.w { color: #FFFFFF; }
+.cnt .l { font-size: 58px; font-weight: 800; line-height: 1.05; letter-spacing: -1.6px; }
+.chips2 { display: flex; flex-wrap: wrap; gap: 14px; margin: 26px 0 64px; }
+.chips2 span { height: 62px; padding: 0 26px; border-radius: 31px; background: rgba(255, 255, 255, .08); display: inline-flex; align-items: center;
+  font-size: 30px; font-weight: 700; color: #E8EEF6; }
+.plan { position: relative; padding: 34px 38px 30px; border-radius: 34px; background: var(--panel); margin-bottom: 26px; }
+.plan.pr { background: linear-gradient(160deg, var(--panel-2) 0%, var(--panel) 75%); box-shadow: inset 0 0 0 3px rgba(74, 222, 128, .55), 0 24px 60px rgba(0, 0, 0, .3); }
+.plan .ph { display: flex; align-items: baseline; gap: 18px; margin-bottom: 18px; }
+.plan .ph b { font-size: 60px; font-weight: 800; letter-spacing: -1.8px; }
+.plan.pr .ph b { color: var(--green-t); }
+.plan .ph span { font-size: 28px; font-weight: 700; color: var(--ink-2); }
+.plan .it { display: flex; align-items: center; gap: 16px; font-size: 33px; font-weight: 700; line-height: 1.5; color: #E8EEF6; }
+.plan .it svg { flex: none; width: 36px; height: 36px; fill: none; stroke: var(--green-t); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.passl { align-self: center; margin-top: 10px; height: 84px; padding: 0 40px; border-radius: 42px; background: var(--green); color: #062211;
+  display: flex; align-items: center; font-size: 34px; font-weight: 800; }
+.steps { display: flex; flex-direction: column; gap: 22px; margin-top: 14px; }
+.step { display: flex; align-items: center; gap: 26px; padding: 26px 30px; border-radius: 30px; background: var(--panel); }
+.step .no { flex: none; width: 76px; height: 76px; border-radius: 50%; background: var(--green); color: #062211; display: flex;
+  align-items: center; justify-content: center; font-family: var(--num); font-size: 44px; }
+.step .tx { font-size: 38px; font-weight: 700; line-height: 1.18; letter-spacing: -.6px; }
+
+
+/* Jours de fête (window.FETES) : neige ou confettis derrière, guirlande en haut, bonnet de Père Noël sur le logo */
+#deco { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.flake { position: absolute; left: 0; top: 0; border-radius: 50%; background: #FFFFFF; filter: blur(.6px); }
+.conf { position: absolute; left: 0; top: 0; border-radius: 3px; }
+#garland { position: absolute; left: 0; top: 0; width: 1080px; height: 200px; overflow: visible; }
+#garland .wire { fill: none; stroke: #0F2A1A; stroke-width: 5; stroke-linecap: round; }
+#garland .cap { fill: #3B4A5E; }
+svg.mk, #brand svg { overflow: visible; }
+.mkw { position: relative; display: inline-flex; }
+.mkw .hat-ov { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fete-t { font-weight: 800; font-size: 132px; line-height: 1.0; letter-spacing: -5px; margin: 34px 0 30px; }
+.fete-t .g { color: var(--green-t); }
+.fete-s { font-size: 44px; font-weight: 700; color: var(--ink-2); letter-spacing: -.6px; }
+.xmas { position: relative; width: 876px; height: 940px; }
+.xmas .xt { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-weight: 800; font-size: 128px; letter-spacing: -5px; line-height: 1; }
+.xmas .xt span { color: #F87171; }
+.xmas .gift { position: absolute; left: 278px; top: 250px; width: 320px; height: 330px; overflow: visible; }
+.xmas .logo { position: absolute; left: 0; right: 0; top: 300px; display: flex; flex-direction: column; align-items: center; }
+.xmas .logo .mk { width: 220px; height: 242px; }
+.xmas .logo .wm { font-size: 140px; letter-spacing: -5px; line-height: 1; margin-top: 14px; }
+.xmas .motto { position: absolute; left: 0; right: 0; top: 780px; text-align: center; font-size: 50px; letter-spacing: -1.2px; margin: 0; }
+
+/* Sous-titres : gros, blancs, cernés ; le mot dit passe en vert */
+#caps { position: absolute; left: 84px; width: 876px; top: 1290px; height: 200px; display: flex; align-items: center; justify-content: center; }
+.cap { position: absolute; left: 0; right: 0; text-align: center; visibility: hidden; font-weight: 800; font-size: 78px; line-height: 1.08;
+  letter-spacing: -1.6px; -webkit-text-stroke: 12px rgba(4, 12, 26, .92); paint-order: stroke fill;
+  text-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
+.cap span { display: inline-block; margin: 0 .12em; transform-origin: 50% 80%; }
+.cap span.on { color: var(--green-t); }
 </style>
 </head>
 <body>
-{%- macro crest(c, s) -%}
-<span class="cr{% if not c.img_lg %} ni{% elif c.dark %} od{% endif %}" style="--s:{{ s }}px;--c:{{ c.color }}">{% if c.img_lg %}<img src="{{ c.img_lg }}" alt="">{% else %}{{ c.initials }}{% endif %}</span>
+{%- macro crest(cr, s) -%}
+<span class="cr{% if not cr.img_lg %} ni{% elif cr.dark %} od{% endif %}" style="--s:{{ s }}px;--c:{{ cr.color }}">{% if cr.img_lg %}<img src="{{ cr.img_lg }}" alt="">{% else %}{{ cr.initials }}{% endif %}</span>
 {%- endmacro -%}
-{%- macro ring(size, v, t, label=None, lock=False) -%}
-{%- set L = 326.73 -%}
-<span class="ring" style="--rs:{{ size }}px"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
-{%- if lock %}<circle class="arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="60 999" data-a="spin" data-t="{{ t }}" data-v="140" style="transform-origin:60px 60px"/>{% else %}<circle class="arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="0 999" data-a="ring" data-t="{{ t }}" data-d=".9" data-v="{{ v }}" data-l="{{ L }}"/>{% endif %}</svg>
-{%- if lock %}<span class="lk"><svg viewBox="0 0 24 24">{{ icons.lock }}</svg></span>{% else %}<b>{{ label }}<small>%</small></b>{% endif %}</span>
+{%- macro ring(size, v, t, label, d=1.0) -%}
+<span class="ring" style="--rs:{{ size }}px"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="52" fill="none" stroke-width="10"/><circle class="arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-dasharray="0 999" data-a="ring" data-t="{{ t }}" data-d="{{ d }}" data-v="{{ v }}" data-l="326.73"/></svg>
+<b><span data-a="count" data-t="{{ t }}" data-d="{{ d }}" data-v="{{ label }}">{{ label }}</span><small>%</small></b></span>
 {%- endmacro -%}
+{%- macro hat() -%}
+<g class="hat" transform="rotate(-10 48 16)"><path d="M23 17 Q31 -13 58 -21 Q84 -28 93 -5 Q82 -13 73 -7 Q64 1 71 17 Z" fill="#DC2626"/>
+<path d="M31 9 Q39 -9 56 -15" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="3" stroke-linecap="round"/>
+<rect x="19" y="9" width="58" height="13" rx="6.5" fill="#F8FAFC"/><circle cx="93" cy="-3" r="7.5" fill="#F8FAFC"/></g>
+{%- endmacro -%}
+{%- set news = c.news if c.news is defined else None -%}
+{%- set noel = deco and deco.hat -%}
 <div id="stage">
-  <div id="g1" class="glow"></div><div id="g2" class="glow"></div><div id="grid"></div><div id="vig"></div>
+  <div id="g1" class="glow"></div><div id="g2" class="glow"></div><div id="grid"></div>
+  {% if deco %}<div id="deco">
+    {% for f in deco.flakes %}<i class="flake" data-a="flake" data-x="{{ f.x }}" data-y="{{ f.y }}" data-v="{{ f.v }}" data-l="{{ f.l }}" data-d="{{ f.d }}" style="width:{{ f.s }}px;height:{{ f.s }}px;opacity:{{ f.o }}"></i>{% endfor %}
+    {% for f in deco.conf %}<i class="conf" data-a="conf" data-x="{{ f.x }}" data-y="{{ f.y }}" data-v="{{ f.v }}" data-l="{{ f.l }}" data-d="{{ f.d }}" data-k="{{ f.r }}" style="width:{{ f.w }}px;height:{{ f.h }}px;background:{{ f.c }}"></i>{% endfor %}
+  </div>{% endif %}
 
-  <div id="brand" data-a="brand" data-t="0" data-v="{{ tl.outro.s }}">{{ mark }}<span class="wm">Proba<span>lis</span></span><span class="url">{{ site }}</span></div>
+  <div id="brand" data-a="brand" data-t="0" data-v="{{ scenes[-1][1].s }}"><span class="mkw">{{ mark }}{% if noel %}<svg class="hat-ov" viewBox="18 14 84 92">{{ hat() }}</svg>{% endif %}</span><span class="wm">Proba<span>lis</span></span><span class="url">{{ site }}</span></div>
+  <div id="prog" data-a="fade" data-t="0.1" data-v="{{ scenes[-1][1].s }}">{% for sc, T in scenes %}<i><b data-a="prog" data-t="{{ T.s }}" data-v="{{ T.e }}"></b></i>{% endfor %}</div>
 
-  {# 1. Accroche #}
-  <section class="sc" id="hook" data-s="{{ tl.hook.s }}" data-e="{{ tl.hook.e }}">
-    <span class="chip" data-a="up" data-t="-0.25" data-d="0.55"><i></i>{{ tx.hook_chip }}</span>
-    <svg class="deco" viewBox="0 0 1000 1000" aria-hidden="true"><circle cx="500" cy="500" r="430" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="44"/><circle cx="500" cy="500" r="430" fill="none" stroke="#22C55E" stroke-opacity=".34" stroke-width="44" stroke-linecap="round" stroke-dasharray="0 9999" data-a="ring" data-t="0.12" data-d="2.1" data-v="0.79" data-l="2701.77" transform="rotate(-90 500 500)"/></svg>
-    <div class="hl"><span class="mask"><span data-a="mask" data-t="-0.62">{{ tx.hook[0] }}</span></span><span class="mask"><span data-a="mask" data-t="-0.5">{{ tx.hook[1] }}</span></span></div>
-    <div class="hl-gap"></div>
-    <div class="hl g"><span class="mask"><span data-a="mask" data-t="{{ tl.hook.l2 }}">{{ tx.hook[2] }}</span></span><span class="mask"><span data-a="mask" data-t="{{ tl.hook.l2 + 0.12 }}">{{ tx.hook[3] }}</span></span></div>
-  </section>
-
-  {# 2. La preuve : les choix « Prudent » du dernier jour réglé, gagnés ou perdus ; le foot puis le basket #}
-  {% macro proof_scene(pr, tp, sid) %}
-  <section class="sc" id="{{ sid }}" data-s="{{ tp.s }}" data-e="{{ tp.e }}">
-    <span class="chip" data-a="up" data-t="{{ tp.s }}"><i></i>{{ pr.chip }}</span>
-    <div class="big" data-a="up" data-t="{{ tp.s + 0.1 }}"><span class="n" data-a="steps" data-steps="{{ tp.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=pr.n) }}</span></span></div>
-    <div class="cards" style="--h:{{ pr.h }}px;--gap:{{ pr.gap }}px">
-      {% for c in pr.picks %}
-      <div class="card" data-a="left" data-t="{{ tp.cards[loop.index0] }}">
-        <span class="ov {{ c.res }}" data-a="show" data-t="{{ tp.stamps[loop.index0] }}"></span>
-        {{ ring(pr.rs, c.p, tp.cards[loop.index0] + 0.1, c.pct_n) }}
-        <div class="tx"><div class="bet fit" data-min="28">{{ c.label }}</div>
-          <div class="mt">{{ crest(c.home_crest, 34) }}<span class="fit" data-min="22" data-wrap="1">{{ c.home }} – {{ c.away }}</span>{{ crest(c.away_crest, 34) }}</div></div>
-        <div class="rs"><span class="sc-n" data-a="up" data-t="{{ tp.stamps[loop.index0] - 0.05 }}" data-d=".35">{{ c.score }}</span>
-          <span class="stamp {{ c.res }}" data-a="stamp" data-t="{{ tp.stamps[loop.index0] }}"><svg viewBox="0 0 24 24">{{ icons.check if c.res == 'won' else icons.x }}</svg></span></div>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-    {% endmacro %}
-  {% if proof %}{{ proof_scene(proof, tl.proof, 'proof') }}{% endif %}
-  {% if proof_bk %}{{ proof_scene(proof_bk, tl.proof_bk, 'proof-bk') }}{% endif %}
-
-  {# 3. Notre forme sur 7 jours #}
-  {% if forme %}
-  <section class="sc" id="forme" data-s="{{ tl.forme.s }}" data-e="{{ tl.forme.e }}">
-    <span class="chip" data-a="up" data-t="{{ tl.forme.s }}"><i></i>{{ tx.forme_chip }}</span>
-    <div class="big" data-a="up" data-t="{{ tl.forme.s + 0.1 }}"><span class="n" data-a="steps" data-steps="{{ tl.forme.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=forme.n) }}</span></span></div>
-    <div class="days{% if forme.dense %} dense{% endif %}">
-      {% for d in forme.days %}
-      <div class="day" data-a="up" data-t="{{ tl.forme.rows[loop.index0] }}" data-d=".45"><span class="dl">{{ d.label }}</span>
-        <span class="dots">{% for lost in d.lost %}<span class="dot {{ 'l' if lost else 'w' }}" data-a="dot" data-t="{{ tl.forme.dots[d.i0 + loop.index0] }}"></span>{% endfor %}</span>
-        <span class="dt" data-a="up" data-t="{{ tl.forme.dots[d.i0 + d.n - 1] + 0.1 }}" data-d=".35">{{ d.won }}<span>/{{ d.n }}</span></span></div>
-      {% endfor %}
-    </div>
-    <div class="bars">
-      <div class="bar" data-a="up" data-t="{{ tl.forme.bars }}" data-d=".45"><div class="bl"><span>{{ tx.announced }}</span><b>{{ forme.ann_n }}<small>%</small></b></div>
-        <div class="tr"><div class="fl" data-a="bar" data-t="{{ tl.forme.bars + 0.15 }}" data-v="{{ forme.ann }}"></div></div></div>
-      <div class="bar g" data-a="up" data-t="{{ tl.forme.bars + 0.3 }}" data-d=".45"><div class="bl"><span>{{ tx.real }}</span><b>{{ forme.rate_n }}<small>%</small></b></div>
-        <div class="tr"><div class="fl" data-a="bar" data-t="{{ tl.forme.bars + 0.45 }}" data-v="{{ forme.rate }}"></div></div></div>
-    </div>
-    <div class="verdict" data-a="up" data-t="{{ tl.forme.verdict }}">{{ forme.verdict }}</div>
-  </section>
-  {% endif %}
-
-  {# 4. Les matchs du jour : le pari reste caché (gratuit avec un compte), comme sur la vitrine #}
-  {% for pg in pages %}
-  {% set T = tl.pages[loop.index0] %}
-  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
-    <span class="chip" data-a="up" data-t="{{ T.s }}"><i></i>{{ pg.chip }}</span>
-    <div class="tt" data-a="up" data-t="{{ T.s + 0.1 }}">{{ pg.title[0] }}<br><span>{{ pg.title[1] }}</span></div>
-    <div class="tz" data-a="up" data-t="{{ T.s + 0.2 }}">{{ tx.tz }}</div>
-    <div class="tix">
-      {% for x in pg.tix %}
-      <div class="tk" style="--h:{{ pg.h }}px;--cut:{{ pg.cut }}px;--tf:{{ pg.tf }}px;--tg:{{ pg.tg }}px;--hf:{{ pg.hf }}px" data-a="flip" data-t="{{ T.tix[loop.index0] }}" data-r="{{ -1.6 if loop.first else 0 }}">
-        <div class="top"><div class="info"><div class="row1"><span class="lg fit" data-min="18">{{ x.league }}</span><span class="time">{{ x.time }}</span></div>
-          <div class="teams"><div class="team">{{ crest(x.home_crest, pg.cs) }}<span class="fit" data-min="26">{{ x.home }}</span></div>
-            <div class="team">{{ crest(x.away_crest, pg.cs) }}<span class="fit" data-min="26">{{ x.away }}</span></div></div></div>
-          {{ ring(pg.rs, 0, T.tix[loop.index0], lock=True) }}</div>
-        <div class="perf"></div>
-        <div class="bot"><span class="redact"><i data-a="sheen" data-t="{{ T.sheen + 0.18 * loop.index0 }}" data-d=".9" data-v="2.2"></i></span>
-          <svg viewBox="0 0 24 24">{{ icons.lock }}</svg><span class="ht fit" data-min="22">{{ x.hidden|safe }}</span></div>
-      </div>
-      {% endfor %}
-    </div>
-    {% if pg.tiers %}
-    <div class="lv">
-      {% for name in pg.tiers %}
-      <div class="lvc" data-a="pop" data-t="{{ T.tiers[loop.index0] }}"><span class="lvn">{{ name }}</span>
-        <span class="lvh"><span class="redact"><i data-a="sheen" data-t="{{ T.sheen + 0.12 * loop.index0 }}" data-d="0.9" data-v="2.2"></i></span><svg viewBox="0 0 24 24">{{ icons.lock }}</svg></span></div>
+  {% for sc, T in scenes %}
+  {% set at = T.at %}
+  {% if sc.kind == 'hook' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}" data-k="hook">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.05 }}"><i></i>{{ today_label }}</span>
+    {% if c.show %}
+    {% set h1, h2 = ("Et aujourd'hui,", "nos choix.") if c.yday else (tx.hook_t1, tx.hook_t2) %}
+    <div class="hk-t{% if c.yday %} sm{% endif %}"><span class="mask"><span data-a="mask" data-t="{{ at.title - 0.1 }}">{{ h1 }}</span></span><span class="mask g"><span data-a="mask" data-t="{{ at.title + 0.25 }}">{{ h2 }}</span></span></div>
+    {% else %}
+    <div class="hk-t sm"><span class="mask"><span data-a="mask" data-t="{{ at.title - 0.1 }}">Ce qu'on avait dit.</span></span><span class="mask g"><span data-a="mask" data-t="{{ at.title + 0.9 }}">Ce qui s'est passé.</span></span></div>
+    {% endif %}
+    {% if c.matches %}
+    <div class="ml">
+      {% for m in c.matches %}
+      <div class="mr" data-a="left" data-t="{{ T.rows[loop.index0] }}"><span class="pair">{{ crest(m.home_crest, 50) }}{{ crest(m.away_crest, 50) }}</span>
+        <span class="tn fit" data-min="22">{{ m.home }} – {{ m.away }}</span><span class="sp">{{ tx[m.sport] }}</span><span class="tm">{{ m.time }}</span></div>
       {% endfor %}
     </div>
     {% endif %}
   </section>
+
+  {% elif sc.kind == 'proof' %}
+  {% set pr = c[sc.key] %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>{{ pr.chip }}</span>
+    <div class="big" data-a="up" data-t="{{ T.s + 0.2 }}"><span class="n" data-a="steps" data-steps="{{ T.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=pr.n) }}</span></span></div>
+    <div class="cards" style="--h:{{ pr.h }}px;--gap:{{ pr.gap }}px">
+      {% for x in pr.picks %}
+      <div class="card" data-a="left" data-t="{{ T.cards[loop.index0] }}">
+        <span class="ov {{ x.res }}" data-a="show" data-t="{{ T.stamps[loop.index0] }}"></span>
+        {{ ring(pr.rs, x.p, T.cards[loop.index0] + 0.1, x.pct_n, 0.8) }}
+        <div class="tx"><div class="bet fit" data-min="24">{% if x.tier %}<span class="tier">{{ x.tier }}</span>{% endif %}{{ x.label }}</div>
+          <div class="mt">{{ crest(x.home_crest, 30) }}<span class="fit" data-min="20" data-wrap="1">{{ x.home }} – {{ x.away }}</span>{{ crest(x.away_crest, 30) }}</div></div>
+        <div class="rs"><span class="sc-n" data-a="up" data-t="{{ T.stamps[loop.index0] - 0.05 }}" data-d=".35">{{ x.score }}</span>
+          <span class="stamp {{ x.res }}" data-a="stamp" data-t="{{ T.stamps[loop.index0] }}">{% if x.res == 'wait' %}<i>…</i>{% else %}<svg viewBox="0 0 24 24">{{ icons.check if x.res == 'won' else icons.x }}</svg>{% endif %}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% elif sc.kind == 'forme' %}
+  {% set f = c.forme %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>{{ tx.forme_chip }}</span>
+    <div class="big" data-a="up" data-t="{{ T.s + 0.2 }}"><span class="n" data-a="steps" data-steps="{{ T.wins|join(',') }}">0</span><span class="w"><span>{{ tx.won }}</span><span>{{ tx.on_n.format(n=f.n) }}</span></span></div>
+    <div class="days{% if f.dense %} dense{% endif %}">
+      {% for d in f.days %}
+      <div class="day" data-a="up" data-t="{{ T.rows[loop.index0] }}" data-d=".45"><span class="dl">{{ d.label }}</span>
+        <span class="dots">{% for lost in d.lost %}<span class="dot {{ 'l' if lost else 'w' }}" data-a="dot" data-t="{{ T.dots[d.i0 + loop.index0] }}"></span>{% endfor %}</span>
+        <span class="dt" data-a="up" data-t="{{ T.dots[d.i0 + d.n - 1] + 0.1 }}" data-d=".35">{{ d.won }}<span>/{{ d.n }}</span></span></div>
+      {% endfor %}
+    </div>
+    <div class="bars">
+      <div class="bar" data-a="up" data-t="{{ at.bars }}" data-d=".45"><div class="bl"><span>{{ tx.announced }}</span><b>{{ f.ann_n }}<small>%</small></b></div>
+        <div class="tr"><div class="fl" data-a="bar" data-t="{{ at.bars + 0.15 }}" data-v="{{ f.ann }}"></div></div></div>
+      <div class="bar g" data-a="up" data-t="{{ at.bars + 0.3 }}" data-d=".45"><div class="bl"><span>{{ tx.real }}</span><b>{{ f.rate_n }}<small>%</small></b></div>
+        <div class="tr"><div class="fl" data-a="bar" data-t="{{ at.bars + 0.45 }}" data-v="{{ f.rate }}"></div></div></div>
+    </div>
+  </section>
+
+  {% elif sc.kind == 'match' %}
+  {% set m = c.matches[sc.i] %}
+  {% set multi = m.picks|length > 1 %}
+  <section class="sc{% if multi %} m-multi{% endif %}" data-s="{{ T.s }}" data-e="{{ T.e }}" data-k="match">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>{{ tx[m.sport] }}<span class="sep"></span><span class="fit" data-min="18" style="max-width:520px">{{ m.league }}</span><span class="sep"></span><span class="n">{{ sc.i + 1 }}/{{ c.matches|length }}</span></span>
+    <div class="vs">
+      <div class="side" data-a="pop" data-t="{{ at.match + 0.05 }}">{{ crest(m.home_crest, 150) }}<span class="nm fit" data-min="28" data-wrap="1">{{ m.home }}</span></div>
+      <div class="mid" data-a="up" data-t="{{ at.match + 0.35 }}"><span class="tm">{{ m.time }}</span><span class="tz">{{ tx.tz }}</span></div>
+      <div class="side" data-a="pop" data-t="{{ at.match + 0.2 }}">{{ crest(m.away_crest, 150) }}<span class="nm fit" data-min="28" data-wrap="1">{{ m.away }}</span></div>
+    </div>
+    {% if multi %}<div class="pks">{% endif %}
+    {% for pk in m.picks %}
+    {% set tb = at['pick' ~ loop.index0] %}
+    <div class="pk" data-a="rise" data-t="{{ tb - 0.15 }}">
+      <span class="hl" data-a="flash" data-t="{{ tb + 0.9 }}"></span>
+      {{ ring(124 if multi else 200, pk.p, tb + 0.1, pk.pct_n, 1.1) }}
+      <div class="lab"><span class="tag">{{ pk.tier }}</span><div class="bet fit" data-min="26" data-wrap="1">{{ pk.label }}</div>{% if not multi %}<div class="ch">{{ pk.pct_n }} % {{ tx.chance }}</div>{% endif %}</div>
+    </div>
+    {% endfor %}
+    {% if multi %}</div>{% endif %}
+    {% if m.why %}
+    <div class="why">
+      {% for j in range(m.why|length) %}{% if ('why' ~ j) in at %}
+      <div class="wr" data-a="wipe" data-t="{{ at['why' ~ j] }}"><svg viewBox="0 0 24 24">{{ icons.check }}</svg><span>{{ m.why[j] }}</span></div>
+      {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  {% elif sc.kind == 'locked' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>{{ tx[sc.sport] }}<span class="sep"></span>{{ today_label }}</span>
+    <div class="tt" data-a="up" data-t="{{ T.s + 0.2 }}">Les matchs<br><span>du jour.</span></div>
+    <div class="lt">
+      {% for i in sc.idx %}{% set m = c.matches[i] %}
+      <div class="lr" data-a="left" data-t="{{ T.rows[loop.index0] }}">{{ crest(m.home_crest, 58) }}{{ crest(m.away_crest, 58) }}
+        <div class="tx"><div class="tn fit" data-min="22" data-wrap="1">{{ m.home }} – {{ m.away }}</div><div class="lg fit" data-min="18">{{ m.league }}</div></div><span class="tm">{{ m.time }}</span></div>
+      {% endfor %}
+    </div>
+    <div class="lockline" data-a="pop" data-t="{{ at.lock }}"><svg viewBox="0 0 24 24">{{ icons.lock }}</svg><span>{{ tx.locked|safe }}</span></div>
+  </section>
+
+  {% elif sc.kind == 'news_hook' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}" data-k="hook">
+    <svg class="nw-burst" viewBox="0 0 1200 1200" aria-hidden="true"><circle cx="600" cy="600" r="470" fill="none" stroke="#22C55E" stroke-opacity=".3" stroke-width="40" stroke-linecap="round" stroke-dasharray="0 9999" data-a="ring" data-t="0.15" data-d="1.4" data-v="0.7" data-l="2953.1" transform="rotate(-90 600 600)"/></svg>
+    <span class="kick" data-a="up" data-t="0.05"><i></i>{{ tx.news_chip }}</span>
+    <div class="nw-t"><span class="mask"><span data-a="mask" data-t="{{ at.title - 0.1 }}">{{ tx.news_t }}</span></span><span class="mask"><span class="wm2" data-a="mask" data-t="{{ at.title + 0.45 }}">Probalis !</span></span></div>
+  </section>
+
+  {% elif sc.kind == 'news_title' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>{{ tx.news_chip }}</span>
+    <div class="nw-name fit" data-min="60" data-wrap="1" data-a="up" data-t="{{ at.name }}">{{ news.title }}</div>
+    <div class="nw-txt">
+      {% for s in news.text %}
+      <div class="wr" data-a="wipe" data-t="{{ at['t' ~ loop.index0] }}"><svg viewBox="0 0 24 24">{{ icons.check }}</svg><span>{{ s }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% elif sc.kind == 'news_matches' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>{{ news.title }}</span>
+    <div class="tt" data-a="up" data-t="{{ at.list }}">Les prochains<br><span>matchs analysés.</span></div>
+    <div class="lt">
+      {% for m in news.matches %}
+      <div class="lr" data-a="left" data-t="{{ T.rows[loop.index0] }}"><div class="tx"><div class="tn fit" data-min="22" data-wrap="1">{{ m.home }} – {{ m.away }}</div>
+        <div class="lg">{{ m.ko.strftime('%d/%m') }} · {{ tx.tz }}</div></div><span class="tm">{{ m.ko.strftime('%H:%M') }}</span></div>
+      {% endfor %}
+    </div>
+  </section>
+
+
+  {% elif sc.kind == 'app' %}
+  {% set base = shots[sc.screens[0]] %}
+  <section class="sc app" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>{{ sc.chip }}<span class="sep"></span><span class="n">{{ sc.n }}/{{ sc.of or 9 }}</span></span>
+    {% set first = loop.first or scenes[loop.index0 - 1][0].kind != 'app' %}
+    <div class="phone"{% if first %} data-a="rise" data-t="{{ T.s + 0.05 }}" data-d=".7"{% endif %}><div class="scr">
+      {% for name in sc.screens %}{% set m = shots[name] %}{% set i = loop.index0 %}
+      {% set sh = (T.shows | selectattr('i', 'equalto', i) | list | first) if i else None %}
+      <div class="layer" style="background:{{ '#071426' if m.theme == 'dark' else '#F3F5F8' }}"{% if sh %} data-a="{{ 'slide' if sh.slide else 'reveal' }}" data-t="{{ sh.t }}" data-x="{{ sh.cx }}" data-y="{{ sh.cy }}"{% endif %}>
+        <div class="stat" style="height:{{ (TOP_STATUS * K)|round(1) }}px;background:{{ '#071426' if m.theme == 'dark' else '#F3F5F8' }}"></div>
+        <div class="pgw" style="top:{{ (TOP_STATUS * K)|round(1) }}px"><div class="pg" data-a="scroll" data-k="{{ K }}" data-stops="{{ T.lstops[i] | tojson }}"><img src="{{ m.src }}" alt=""></div></div>
+        {% if m.nav %}<img class="nav" src="{{ m.nav_src }}" alt="" style="left:{{ (m.nav.x * K)|round(1) }}px;top:{{ ((TOP_STATUS + 892 - m.nav.ybot - m.nav.h) * K)|round(1) }}px;width:{{ (m.nav.w * K)|round(1) }}px;border-radius:{{ (22 * K)|round(1) }}px">{% endif %}
+      </div>
+      {% endfor %}
+      {% for tp in T.taps %}<span class="tap" style="left:{{ tp.cx }}px;top:{{ tp.cy }}px"><i class="r" data-a="ripple" data-t="{{ tp.t }}"></i><i class="f" data-a="press" data-t="{{ tp.t }}"></i></span>{% endfor %}
+      <span class="island"></span>
+    </div></div>
+  </section>
+
+  {% elif sc.kind == 'fete' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}" data-k="hook">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.05 }}"><i></i>{{ c.fete.nom }}</span>
+    <div class="fete-t fit" data-min="70" data-wrap="1" data-a="pop" data-t="{{ at.t - 0.1 }}">{{ c.fete.titre }}</div>
+    <div class="fete-s" data-a="up" data-t="{{ at.t + 0.6 }}">De toute l'équipe Probalis.</div>
+  </section>
+
+  {% elif sc.kind == 'p_intro' and noel %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}" data-k="hook">
+    <div class="xmas">
+      <div class="xt"><span class="mask"><span data-a="mask" data-t="{{ at.xmas - 0.15 }}">Joyeux <span>Noël</span> !</span></span></div>
+      <svg class="gift" viewBox="0 0 320 330" aria-hidden="true">
+        <g data-a="boxout" data-t="{{ T.open }}"><g data-a="pop" data-t="{{ at.xmas + 0.2 }}">
+          <rect x="22" y="130" width="276" height="190" rx="18" fill="#DC2626"/><rect x="22" y="130" width="276" height="30" fill="rgba(0,0,0,.18)"/>
+          <rect x="140" y="130" width="40" height="190" fill="#22C55E"/></g></g>
+        <g data-a="lid" data-t="{{ T.open }}"><g data-a="pop" data-t="{{ at.xmas + 0.3 }}">
+          <path d="M160 92 C120 40 70 50 92 86 C104 104 140 100 160 92 Z M160 92 C200 40 250 50 228 86 C216 104 180 100 160 92 Z" fill="#FACC15"/>
+          <rect x="6" y="88" width="308" height="52" rx="14" fill="#EF4444"/><rect x="138" y="88" width="44" height="52" fill="#22C55E"/>
+          <circle cx="160" cy="92" r="14" fill="#EAB308"/></g></g>
+      </svg>
+      
+      <div class="logo">
+        <svg class="mk" viewBox="18 14 84 92" data-a="pop" data-t="{{ T.open + 0.15 }}"><path class="lm-trk" d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke-width="12" stroke-linecap="round"/>
+          <path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 200" data-a="gauge" data-t="{{ T.open + 0.4 }}" data-v="83.6"/>
+          <rect class="lm-stem" x="30.5" y="20" width="14" height="80" rx="7"/>{{ hat() }}</svg>
+        <span class="wm" data-a="up" data-t="{{ T.open + 0.35 }}">Proba<span>lis</span></span>
+      </div>
+      {% set ml = at.line if at.line is defined else T.open + 0.9 %}<div class="motto"><span class="mask" style="color:#FFFFFF"><span data-a="mask" data-t="{{ ml }}">{{ px.intro_line[0] }}</span></span><span class="mask"><span data-a="mask" data-t="{{ ml + 0.35 }}">{{ px.intro_line[1] }}</span></span></div>
+    </div>
+  </section>
+
+  {% elif sc.kind == 'p_intro' %}
+  <section class="sc p-hero" data-s="{{ T.s }}" data-e="{{ T.e }}" data-k="hook">
+    <svg class="mk" viewBox="18 14 84 92" data-a="pop" data-t="{{ at.name - 0.25 }}"><path class="lm-trk" d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke-width="12" stroke-linecap="round"/>
+      <path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 200" data-a="gauge" data-t="{{ at.name }}" data-v="83.6"/>
+      <rect class="lm-stem" x="30.5" y="20" width="14" height="80" rx="7"/></svg>
+    <span class="wm" data-a="up" data-t="{{ at.name + 0.1 }}">Proba<span>lis</span></span>
+    <div class="motto"><span class="mask" style="color:#FFFFFF"><span data-a="mask" data-t="{{ at.line }}">{{ px.intro_line[0] }}</span></span><span class="mask"><span data-a="mask" data-t="{{ at.line + 0.35 }}">{{ px.intro_line[1] }}</span></span></div>
+  </section>
+
+  {% elif sc.kind == 'p_count' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>Probalis</span>
+    <div class="cnt" style="margin-top:40px" data-a="up" data-t="{{ at.foot - 0.1 }}"><span class="n" data-a="count" data-t="{{ at.foot }}" data-d="1.2" data-v="{{ f.n_foot }}">{{ f.n_foot }}</span><span class="l">{{ px.count_foot[0] }}<br>{{ px.count_foot[1] }}</span></div>
+    <div class="chips2">{% for x in px.foot_eg %}<span data-a="pop" data-t="{{ at.foot + 0.6 + 0.12 * loop.index0 }}">{{ x }}</span>{% endfor %}<span data-a="pop" data-t="{{ at.foot + 0.6 + 0.12 * px.foot_eg|length }}">…</span></div>
+    <div class="cnt" data-a="up" data-t="{{ at.basket - 0.1 }}"><span class="n w" data-a="count" data-t="{{ at.basket }}" data-d=".6" data-v="{{ f.basket|length }}">{{ f.basket|length }}</span><span class="l">{{ px.count_bk[0] }}<br>{{ px.count_bk[1] }}</span></div>
+    <div class="chips2">{% for x in f.basket %}<span data-a="pop" data-t="{{ at.basket + 0.9 + 0.3 * loop.index0 }}">{{ x }}</span>{% endfor %}</div>
+  </section>
+
+  {% elif sc.kind == 'p_price' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <div class="plan" data-a="rise" data-t="{{ at.free - 0.15 }}"><div class="ph"><b>{{ px.free }}</b><span>{{ px.free_sub }}</span></div>
+      {% for x in px.free_items %}<div class="it" data-a="wipe" data-t="{{ at.free + 0.9 + 0.55 * loop.index0 }}"><svg viewBox="0 0 24 24">{{ icons.check }}</svg>{{ x }}</div>{% endfor %}</div>
+    <div class="plan pr" data-a="rise" data-t="{{ at.prem - 0.15 }}"><div class="ph"><b>{{ px.prem }}</b><span>{{ px.prem_sub }}</span></div>
+      {% for x in px.prem_items %}<div class="it" data-a="wipe" data-t="{{ at.prem + 0.8 + 0.45 * loop.index0 }}"><svg viewBox="0 0 24 24">{{ icons.check }}</svg>{{ x }}</div>{% endfor %}</div>
+    <div class="passl" data-a="pop" data-t="{{ at.pass }}">Tu paies une fois · rien ne se renouvelle</div>
+  </section>
+
+  {% elif sc.kind == 'p_install' %}
+  <section class="sc" data-s="{{ T.s }}" data-e="{{ T.e }}">
+    <span class="kick" data-a="up" data-t="{{ T.s + 0.1 }}"><i></i>Installer l'appli</span>
+    <div class="tt"><span class="mask"><span data-a="mask" data-t="{{ at.s1 - 0.1 }}">{{ px.inst_t[0] }}</span></span><span class="mask"><span data-a="mask" style="color:var(--green-t)" data-t="{{ at.s1 + 0.25 }}">{{ px.inst_t[1] }}</span></span></div>
+    <div class="steps">{% for x in px.inst_steps %}{% set tt = at.s1 + 1.0 if loop.index0 == 0 else at.s2 + 0.2 + 1.3 * (loop.index0 - 1) %}
+      <div class="step" data-a="left" data-t="{{ tt }}"><span class="no">{{ loop.index }}</span><span class="tx">{{ x }}</span></div>{% endfor %}</div>
+  </section>
+
+  {% elif sc.kind == 'outro' %}
+  <section class="sc outro" data-s="{{ T.s }}" data-e="{{ T.e }}" data-k="outro">
+    <svg class="mk" viewBox="18 14 84 92" data-a="pop" data-t="{{ T.s + 0.05 }}"><path class="lm-trk" d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke-width="12" stroke-linecap="round"/>
+      <path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 200" data-a="gauge" data-t="{{ T.s + 0.3 }}" data-v="83.6"/>
+      <rect class="lm-stem" x="30.5" y="20" width="14" height="80" rx="7"/>{% if noel %}{{ hat() }}{% endif %}</svg>
+    <span class="wm" data-a="up" data-t="{{ T.s + 0.3 }}">Proba<span>lis</span></span>
+    {% set mt = px.outro if c.pres else (tx.outro_t if c.show or news else tx.outro_locked) %}
+    <div class="motto" data-a="up" data-t="{{ at.cta - 0.05 }}">{{ mt[0] }}<span>{{ mt[1] }}</span></div>
+    <div class="pill" data-a="pop" data-t="{{ at.cta + 0.6 }}"><span class="halo" data-a="pulse" data-t="{{ at.cta + 1.1 }}" data-v="1.2"></span>{{ site }}</div>
+    <div class="bio" data-a="up" data-t="{{ at.cta + 0.9 }}">{{ tx.bio }}</div>
+    {% if at.legal is defined %}<div class="legal" data-a="up" data-t="{{ at.legal }}"><b>18+</b>{{ tx.legal }}</div>{% endif %}
+  </section>
+  {% endif %}
   {% endfor %}
 
-  {# 5. Fin #}
-  <section class="sc" id="outro" data-s="{{ tl.outro.s }}" data-e="{{ tl.outro.e }}">
-    <svg class="mk" viewBox="18 14 84 92" data-a="pop" data-t="{{ tl.outro.s }}"><path class="lm-trk" d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke-width="12" stroke-linecap="round"/>
-      <path d="M37.5 26 H59.5 A24 24 0 0 1 59.5 74 H37.5" fill="none" stroke="#22C55E" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 200" data-a="gauge" data-t="{{ tl.outro.s + 0.25 }}" data-v="83.6"/>
-      <rect class="lm-stem" x="30.5" y="20" width="14" height="80" rx="7"/></svg>
-    <span class="wm" data-a="up" data-t="{{ tl.outro.s + 0.3 }}">Proba<span>lis</span></span>
-    <div class="motto" data-a="up" data-t="{{ tl.outro.s + 0.6 }}">{{ tx.motto[0] }}<span>{{ tx.motto[1] }}</span></div>
-    <div class="cta"><div class="ct" data-a="up" data-t="{{ tl.outro.s + 1.1 }}">{{ tx.cta[0] }}<br><span>{{ tx.cta[1] }}</span></div>
-      <div class="pill" data-a="pop" data-t="{{ tl.outro.s + 1.35 }}"><span class="halo" data-a="pulse" data-t="{{ tl.outro.s + 1.9 }}" data-v="1.2"></span>{{ site }}</div>
-      <div class="bio" data-a="up" data-t="{{ tl.outro.s + 1.6 }}">{{ tx.bio }}</div></div>
-    <div class="legal" data-a="up" data-t="{{ tl.outro.s + 1.9 }}"><b>18+</b>{{ tx.legal }}</div>
-  </section>
+  {% if deco and deco.bulbs %}<svg id="garland" viewBox="0 0 1080 200" aria-hidden="true"><defs><radialGradient id="halo"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <path class="wire" d="{{ deco.wire }}"/>
+    {% for b in deco.bulbs %}<g transform="translate({{ b.x }} {{ b.y }})"><rect class="cap" x="-5" y="-16" width="10" height="9" rx="2"/>
+      <circle r="30" fill="{{ b.c }}" opacity=".0" data-a="bulb" data-d="{{ b.d }}" data-v="0.45"/><ellipse rx="10" ry="13" cy="2" fill="{{ b.c }}" data-a="bulb" data-d="{{ b.d }}" data-v="1"/></g>{% endfor %}
+  </svg>{% endif %}
+
+  <div id="caps">
+    {% for k in caps %}<div class="cap" data-a0="{{ k.a }}" data-b0="{{ k.b }}">{% for w in k.w %}<span data-wa="{{ w.a }}" data-wb="{{ w.b }}">{{ w.t }}</span>{% endfor %}</div>{% endfor %}
+  </div>
 </div>
 <script>
 (function () {
@@ -305,27 +562,47 @@ body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antiali
   var E = {
     oc: function (x) { return 1 - Math.pow(1 - x, 3); },
     oq: function (x) { return 1 - Math.pow(1 - x, 5); },
+    ox: function (x) { return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x); },
     ic: function (x) { return x * x * x; },
     io: function (x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; },
-    ob: function (x) { var c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+    ob: function (x) { var c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
   };
   function cl(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function P(t, a, d) { return cl((t - a) / d); }
   var scenes = [].map.call(document.querySelectorAll('.sc'), function (el) {
-    return { el: el, s: +el.dataset.s, e: +el.dataset.e, last: el.id === 'outro' };
+    return { el: el, s: +el.dataset.s, e: +el.dataset.e, k: el.dataset.k || '' };
   });
   var items = [].map.call(document.querySelectorAll('[data-a]'), function (el) {
     var d = el.dataset;
-    return { el: el, a: d.a, t: +d.t || 0, d: +d.d || 0, v: +d.v || 0, l: +d.l || 0, r: +d.r || 0,
-      steps: d.steps ? d.steps.split(',').filter(Boolean).map(Number) : null, last: -1 };
+    return { el: el, a: d.a, t: +d.t || 0, d: +d.d || 0, v: +d.v || 0, l: +d.l || 0, k: +d.k || 1, x: +d.x || 0, y: +d.y || 0,
+      stops: d.stops ? JSON.parse(d.stops) : null,
+      steps: d.steps ? d.steps.split(',').filter(Boolean).map(Number) : null };
+  });
+  var caps = [].map.call(document.querySelectorAll('.cap'), function (el) {
+    return { el: el, a: +el.dataset.a0, b: +el.dataset.b0, w: [].map.call(el.children, function (s) {
+      return { el: s, a: +s.dataset.wa, b: +s.dataset.wb }; }) };
   });
   function op(el, x) { el.style.opacity = x.toFixed(3); }
   var A = {
-    up: function (o, t) { var p = E.oc(P(t, o.t, o.d || .6)); op(o.el, p); o.el.style.transform = 'translateY(' + ((1 - p) * 54).toFixed(2) + 'px)'; },
-    mask: function (o, t) { var p = E.oq(P(t, o.t, o.d || .75)); o.el.style.transform = 'translateY(' + ((1 - p) * 108).toFixed(2) + '%)'; },
-    left: function (o, t) { var p = E.oc(P(t, o.t, o.d || .55)); op(o.el, Math.min(1, p * 1.6)); o.el.style.transform = 'translateX(' + ((1 - p) * 150).toFixed(2) + 'px)'; },
-    pop: function (o, t) { var p = P(t, o.t, o.d || .55); op(o.el, Math.min(1, p * 3)); o.el.style.transform = 'scale(' + (.55 + 0.45 * E.ob(p)).toFixed(4) + ')'; },
+    up: function (o, t) { var p = E.ox(P(t, o.t, o.d || .6)); op(o.el, p); o.el.style.transform = 'translateY(' + ((1 - p) * 46).toFixed(2) + 'px)'; },
+    fade: function (o, t) { var p = P(t, o.t, .5), q = P(t, o.v - 0.4, .4); op(o.el, p * (1 - q)); },
+    mask: function (o, t) { var p = E.oq(P(t, o.t, o.d || .7)); o.el.style.transform = 'translateY(' + ((1 - p) * 110).toFixed(2) + '%)'; },
+    left: function (o, t) { var p = E.ox(P(t, o.t, o.d || .55)); op(o.el, Math.min(1, p * 1.6)); o.el.style.transform = 'translateX(' + ((1 - p) * 120).toFixed(2) + 'px)'; },
+    rise: function (o, t) {
+      var p = E.ox(P(t, o.t, o.d || .6));
+      op(o.el, Math.min(1, p * 1.8));
+      o.el.style.transform = 'translateY(' + ((1 - p) * 90).toFixed(2) + 'px) scale(' + (.94 + .06 * p).toFixed(4) + ')';
+      o.el.style.filter = p < 1 ? 'blur(' + ((1 - p) * 10).toFixed(2) + 'px)' : 'none';
+    },
+    wipe: function (o, t) {
+      var p = E.oq(P(t, o.t, o.d || .6));
+      op(o.el, Math.min(1, p * 2));
+      o.el.style.clipPath = 'inset(-10px ' + ((1 - p) * 100).toFixed(2) + '% -10px -10px)';
+      o.el.style.transform = 'translateX(' + ((1 - p) * 24).toFixed(2) + 'px)';
+    },
+    pop: function (o, t) { var p = P(t, o.t, o.d || .55); op(o.el, Math.min(1, p * 3)); o.el.style.transform = 'scale(' + (.6 + 0.4 * E.ob(p)).toFixed(4) + ')'; },
     show: function (o, t) { op(o.el, P(t, o.t, o.d || .25)); },
+    flash: function (o, t) { var x = t - o.t; op(o.el, x < 0 ? 0 : x < .15 ? x / .15 : Math.max(.35, 1 - (x - .15) * 1.3)); },
     stamp: function (o, t) {
       var p = P(t, o.t, .42), s = 1 + 1.3 * (1 - E.ob(p));
       op(o.el, Math.min(1, p * 5));
@@ -333,9 +610,10 @@ body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antiali
     },
     dot: function (o, t) { var p = P(t, o.t, .34); op(o.el, Math.min(1, p * 3)); o.el.style.transform = 'scale(' + (p ? E.ob(p) : 0).toFixed(4) + ')'; },
     ring: function (o, t) { var p = E.io(P(t, o.t, o.d || .9)); o.el.setAttribute('stroke-dasharray', (p * o.v * o.l).toFixed(2) + ' 99999'); o.el.style.opacity = p > 0.002 ? 1 : 0; },
+    count: function (o, t) { var p = E.io(P(t, o.t, o.d || .9)); o.el.textContent = Math.round(p * o.v); },
     gauge: function (o, t) { var p = E.io(P(t, o.t, .95)); o.el.setAttribute('stroke-dasharray', (p * o.v).toFixed(2) + ' 200'); },
     bar: function (o, t) { var p = E.io(P(t, o.t, o.d || .9)); o.el.style.transform = 'scaleX(' + (p * o.v).toFixed(4) + ')'; },
-    spin: function (o, t) { o.el.style.transform = 'rotate(' + ((t - o.t) * o.v).toFixed(2) + 'deg)'; },
+    prog: function (o, t) { o.el.style.transform = 'scaleX(' + P(t, o.t, o.v - o.t).toFixed(4) + ')'; },
     steps: function (o, t) {
       var n = 0, last = -9;
       for (var i = 0; i < o.steps.length; i++) { if (o.steps[i] <= t) { n++; last = o.steps[i]; } }
@@ -343,50 +621,108 @@ body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antiali
       var q = P(t, last, .32);
       o.el.style.transform = 'scale(' + (1 + 0.22 * (1 - E.oc(q)) * (last > -9 ? 1 : 0)).toFixed(4) + ')';
     },
-    flip: function (o, t) {
-      var p = P(t, o.t, o.d || .75), k = E.oc(p);
-      op(o.el, Math.min(1, p * 2.4));
-      o.el.style.transform = 'translateY(' + ((1 - k) * 70).toFixed(2) + 'px) rotateX(' + (-78 * (1 - E.ob(p))).toFixed(2) +
-        'deg) rotate(' + (o.r * k).toFixed(3) + 'deg)';
-    },
-    sheen: function (o, t) {
-      var x = t < o.t ? -1 : ((t - o.t) % o.v) / o.d;
-      o.el.style.transform = 'translateX(' + (x < 0 || x > 1 ? -140 : (-140 + 500 * E.io(x))).toFixed(1) + 'px)';
-    },
     pulse: function (o, t) {
       var x = t < o.t ? 1 : ((t - o.t) % o.v) / o.v;
       op(o.el, (1 - x) * 0.9); o.el.style.transform = 'scale(' + (1 + 0.16 * E.oc(x)).toFixed(4) + ')';
     },
-    brand: function (o, t) { var p = E.oc(P(t, o.t, .5)), q = P(t, o.v - 0.45, .4); op(o.el, p * (1 - q)); o.el.style.transform = 'translateY(' + ((1 - p) * -20).toFixed(2) + 'px)'; }
+    brand: function (o, t) { var p = E.oc(P(t, o.t, .5)), q = P(t, o.v - 0.45, .4); op(o.el, p * (1 - q)); o.el.style.transform = 'translateY(' + ((1 - p) * -20).toFixed(2) + 'px)'; },
+    scroll: function (o, t) {  // présentation : la page défile d'un arrêt à l'autre (arrêts calés sur les phrases)
+      var y = 0, prev = 0;
+      for (var i = 0; i < o.stops.length; i++) {
+        var s = o.stops[i];
+        if (t < s[0]) break;
+        y = prev + (s[1] - prev) * E.io(P(t, s[0], Math.min(1.1, .35 + Math.abs(s[1] - prev) / 900)));
+        prev = s[1];
+      }
+      o.el.style.transform = 'translateY(' + (-y * o.k).toFixed(2) + 'px)';
+    },
+    reveal: function (o, t) {  // nouvel écran révélé en cercle depuis le bouton touché (thème clair / sombre, langue)
+      var p = E.io(P(t, o.t, .75));
+      o.el.style.visibility = t < o.t ? 'hidden' : '';  // '' : suit la scène (cachée hors de sa scène)
+      o.el.style.clipPath = 'circle(' + (p * 1900).toFixed(1) + 'px at ' + o.x + 'px ' + o.y + 'px)';
+    },
+    slide: function (o, t) {  // nouvel écran qui arrive de la droite (autre page)
+      var p = E.ox(P(t, o.t, .55));
+      o.el.style.visibility = t < o.t ? 'hidden' : '';  // '' : suit la scène (cachée hors de sa scène)
+      o.el.style.transform = 'translateX(' + ((1 - p) * 720).toFixed(2) + 'px)';
+    },
+    press: function (o, t) {  // le doigt : arrive, appuie, s'en va
+      var x = t - o.t + .3;
+      var a = x < 0 ? 0 : x < .2 ? x / .2 : x < .55 ? 1 : Math.max(0, 1 - (x - .55) / .3);
+      op(o.el, a); o.el.style.transform = 'scale(' + (x < .3 ? 1.15 - .15 * (x / .3) : x < .45 ? .82 : .82 + .18 * P(x, .45, .2)).toFixed(4) + ')';
+    },
+    ripple: function (o, t) { var p = P(t, o.t, .6); op(o.el, p > 0 && p < 1 ? (1 - p) : 0); o.el.style.transform = 'scale(' + (.6 + 1.6 * E.oc(p)).toFixed(4) + ')'; },
+    flake: function (o, t) {  // neige : tombe, se balance, revient en haut
+      var y = (o.y + t * o.v) % 2000 - 40, x = o.x + o.l * Math.sin(t * 0.9 + o.d);
+      o.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    },
+    conf: function (o, t) {  // confettis : tombent en tournant
+      var y = (o.y + t * o.v) % 2000 - 40, x = o.x + o.l * Math.sin(t * 1.3 + o.d);
+      o.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + (o.k * t + o.d * 57).toFixed(1) + 'deg) scaleX(' + Math.cos(t * 3 + o.d).toFixed(3) + ')';
+    },
+    bulb: function (o, t) { var w = .5 + .5 * Math.sin(t * 2.3 + o.d); op(o.el, o.v * (.45 + .55 * w)); },
+    lid: function (o, t) {  // le couvercle du cadeau s'envole
+      var p = E.oc(P(t, o.t, .7));
+      o.el.style.transform = 'translate(' + (p * 120).toFixed(1) + 'px,' + (-p * 240).toFixed(1) + 'px) rotate(' + (p * 38).toFixed(1) + 'deg)';
+      o.el.style.transformOrigin = '160px 110px'; op(o.el, 1 - P(t, o.t + .2, .3));
+    },
+    boxout: function (o, t) { var p = E.oc(P(t, o.t + .1, .55)); op(o.el, 1 - p); o.el.style.transform = 'translateY(' + (p * 140).toFixed(1) + 'px) scale(' + (1 - .25 * p).toFixed(3) + ')'; o.el.style.transformOrigin = '160px 320px'; }
   };
   var g1 = document.getElementById('g1'), g2 = document.getElementById('g2'), grid = document.getElementById('grid');
-  var cuts = scenes.map(function (s) { return s.s; }).filter(function (x) { return x > 0; });
   function background(t) {
-    var flash = 0;
-    cuts.forEach(function (c) { var d = t - c; if (d > -.3 && d < .8) flash = Math.max(flash, d < 0 ? 1 + d / .3 : 1 - d / .8); });
-    g1.style.transform = 'translate(' + (90 * Math.sin(t * 0.31)).toFixed(1) + 'px,' + (70 * Math.cos(t * 0.23)).toFixed(1) + 'px) scale(' + (1 + 0.12 * flash).toFixed(4) + ')';
-    g1.style.opacity = (.85 + 0.15 * flash).toFixed(3);
-    g2.style.transform = 'translate(' + (-80 * Math.sin(t * 0.19)).toFixed(1) + 'px,' + (60 * Math.sin(t * 0.27)).toFixed(1) + 'px)';
-    grid.style.transform = 'translateY(' + (-(t * 12) % 48).toFixed(2) + 'px)';
+    g1.style.transform = 'translate(' + (90 * Math.sin(t * 0.29)).toFixed(1) + 'px,' + (70 * Math.cos(t * 0.21)).toFixed(1) + 'px)';
+    g2.style.transform = 'translate(' + (-80 * Math.sin(t * 0.17)).toFixed(1) + 'px,' + (60 * Math.sin(t * 0.25)).toFixed(1) + 'px)';
+    grid.style.transform = 'translateY(' + (-(t * 10) % 48).toFixed(2) + 'px)';
   }
   function seek(t) {
-    scenes.forEach(function (sc) {
+    scenes.forEach(function (sc, i) {
       var on = t >= sc.s - 1e-4 && t < sc.e;
       sc.el.style.visibility = on ? 'visible' : 'hidden';
       if (!on) return;
-      var k = sc.last ? 0 : E.ic(P(t, sc.e - 0.42, .42));
-      var push = 1 + 0.022 * P(t, sc.s, sc.e - sc.s);
-      op(sc.el, 1 - k);
-      sc.el.style.transform = 'translateY(' + (-80 * k).toFixed(2) + 'px) scale(' + push.toFixed(4) + ')';
+      // Entrée : glisse depuis la droite (comme on passe une carte) ; sortie : part à gauche
+      var pin = i === 0 ? 1 : E.ox(P(t, sc.s, .5));
+      var k = sc.k === 'outro' ? 0 : E.ic(P(t, sc.e - 0.4, .4));
+      op(sc.el, Math.min(pin * 1.4, 1) * (1 - k));
+      sc.el.style.transform = 'translateX(' + ((1 - pin) * 110 - 90 * k).toFixed(2) + 'px)';
     });
     items.forEach(function (o) { A[o.a](o, t); });
+    caps.forEach(function (c) {
+      var on = t >= c.a && t < c.b;
+      c.el.style.visibility = on ? 'visible' : 'hidden';
+      if (!on) return;
+      var p = P(t, c.a, .16);
+      c.el.style.transform = 'scale(' + (.88 + .12 * E.ob(p)).toFixed(4) + ')';
+      op(c.el, Math.min(1, p * 2.5));
+      c.w.forEach(function (w) {
+        var active = t >= w.a - 0.02 && t < w.b;
+        w.el.className = active ? 'on' : '';
+        var q = P(t, w.a - 0.02, .12);
+        w.el.style.transform = active ? 'scale(' + (1 + .08 * (1 - E.oc(q))).toFixed(4) + ')' : '';
+      });
+    });
     background(t);
   }
   function fit() {
     [].forEach.call(document.querySelectorAll('.fit'), function (el) {
       var s = parseFloat(getComputedStyle(el).fontSize), min = +el.dataset.min || 12;
+      if (el.dataset.wrap) {  // d'abord sur une ligne un peu plus petite, sinon sur deux lignes (jamais trois)
+        var s0 = s;
+        while (el.scrollWidth > el.clientWidth + 1 && s > Math.max(min, s0 * 0.86)) { s -= 1; el.style.fontSize = s + 'px'; }
+        if (el.scrollWidth > el.clientWidth + 1) {
+          s = s0; el.style.fontSize = s + 'px';
+          el.style.whiteSpace = 'normal';
+          var lines = function () { return el.getBoundingClientRect().height / (s * 1.08); };
+          el.style.lineHeight = '1.08';
+          while (lines() > 2.3 && s > min) { s -= 1; el.style.fontSize = s + 'px'; }
+          el.classList.add('wrap2');
+        }
+        return;
+      }
       while (el.scrollWidth > el.clientWidth + 1 && s > min) { s -= 1; el.style.fontSize = s + 'px'; }
-      if (el.dataset.wrap && el.scrollWidth > el.clientWidth + 1) el.classList.add('wrap2');
+    });
+    [].forEach.call(document.querySelectorAll('.cap'), function (el) {  // un sous-titre tient sur deux lignes au plus
+      var s = 78;
+      while (el.offsetHeight > 190 && s > 52) { s -= 2; el.style.fontSize = s + 'px'; }
     });
   }
   window.__seek = seek;

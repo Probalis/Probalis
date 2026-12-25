@@ -7,7 +7,8 @@ dependencies = ["numpy", "scipy", "jinja2", "pillow>=11", "cryptography>=44"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
-video = ["imageio-ffmpeg>=0.5"]  # ffmpeg pour la vidéo du jour : pip install -e ".[video]"
+# Vidéo du jour : ffmpeg, et la voix de synthèse Piper (25/12/2026 ; modèle CC-BY 4.0 téléchargé dans data/cache/voix)
+video = ["imageio-ffmpeg>=0.5", "piper-tts>=1.3"]  # pip install -e ".[video]"
 
 [build-system]
 requires = ["setuptools>=68"]

@@ -165,3 +165,31 @@ def test_direct_bsd_relie_les_matchs(tmp_path, monkeypatch):
     assert len(calls) == 1
     monkeypatch.delenv(bsd.KEY_ENV)
     assert bsd.live_refs(matches, now, verbose=False, getter=getter) == {}
+
+
+def test_direct_bsd_journee_reportee(tmp_path, monkeypatch):
+    """Tunisie (25/12/2026) : BSD reporte une journée au 2/1 (l'ancienne date marquée « postponed »), TheSportsDB
+    garde le 29/12. Le match est relié au nouveau numéro BSD, jamais à l'ancien."""
+    from datetime import datetime, timezone
+    from probalis.football import bsd
+    monkeypatch.setattr(bsd, "DIR", tmp_path)
+    monkeypatch.setattr(bsd, "STATE", tmp_path / "quota.json")
+    monkeypatch.setenv(bsd.KEY_ENV, "cle-de-test")
+    now = datetime(2026, 12, 25, 12, tzinfo=timezone.utc)
+
+    def getter(path, params, key):
+        return {"results": [
+            {"id": 657172, "home_team": "JS Omrane", "away_team": "ES Zarzis",
+             "event_date": "2026-12-29T13:00:00+00:00", "status": "postponed"},
+            {"id": 657542, "home_team": "JS Omrane", "away_team": "ES Zarzis",
+             "event_date": "2027-01-02T13:00:00+00:00", "status": "notstarted"},
+            {"id": 657161, "home_team": "Stade Tunisien", "away_team": "JS Omrane",
+             "event_date": "2026-12-25T13:00:00+00:00", "status": "notstarted"}]}
+
+    matches = [
+        {"id": "2653901", "league": "TUN", "kickoff": "2026-12-29T14:00:00+00:00",
+         "home": {"name": "JS El Omrane"}, "away": {"name": "ES Zarzis"}},
+        {"id": "2653806", "league": "TUN", "kickoff": "2026-12-25T14:00:00+00:00",
+         "home": {"name": "Stade Tunisien"}, "away": {"name": "JS El Omrane"}},
+    ]
+    assert bsd.live_refs(matches, now, verbose=False, getter=getter) == {"2653901": 657542, "2653806": 657161}

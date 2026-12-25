@@ -1,6 +1,6 @@
 """Son de la vidéo du jour (23/12/2026) : une petite musique originale à 120 battements par minute et des bruitages
 calés sur l'image (cartes, coches, points, cadenas), tout fabriqué ici avec numpy : aucun fichier, aucun droit
-d'auteur. Sur TikTok, on peut baisser ce son et ajouter une musique de la bibliothèque.
+d'auteur. Depuis le 25/12/2026, la voix (voice.py) passe par-dessus : la musique baisse pendant qu'elle parle. Sur TikTok, on peut baisser ce son et ajouter une musique de la bibliothèque.
 
 events : liste de (nom, temps en s, réglage). Noms : impact, riser, drop, whoosh, swish, win, loss, tick, swell,
 flip, lock, shimmer, logo, pop, end.
@@ -262,7 +262,34 @@ def music(dur: float, start: float, stop: float) -> np.ndarray:
     return drums + tonal
 
 
-def render(events: list[tuple], dur: float, out: Path, groove: tuple[float, float]) -> Path:
+def duck(spans: list[tuple[float, float]], n: int, low: float = 0.35, att: float = 0.08, rel: float = 0.35) -> np.ndarray:
+    """Gain de la musique : 1 hors de la voix, « low » pendant qu'elle parle, avec une descente (att) et une remontée
+    (rel) douces ; les petits silences entre deux phrases ne font pas remonter la musique."""
+    g = np.ones(n)
+    merged: list[list[float]] = []
+    for a, b in sorted(spans):
+        if merged and a - merged[-1][1] < 0.6:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    for a, b in merged:
+        i0, i1 = int((a - att) * SR), int(b * SR)
+        i0c, i1c = max(0, i0), min(n, i1)
+        g[i0c:i1c] = np.minimum(g[i0c:i1c], low)
+        k = np.arange(int(att * SR))
+        j = i0 + k
+        ok = (j >= 0) & (j < n)
+        g[j[ok]] = np.minimum(g[j[ok]], 1 - (1 - low) * (k[ok] / len(k)))
+        k = np.arange(int(rel * SR))
+        j = i1 + k
+        ok = (j >= 0) & (j < n)
+        g[j[ok]] = np.minimum(g[j[ok]], low + (1 - low) * (k[ok] / len(k)))
+    return g
+
+
+def render(events: list[tuple], dur: float, out: Path, groove: tuple[float, float],
+           voice: tuple | None = None) -> Path:
+    """voice : (piste mono à SR, [(début, fin)] des phrases) ; la musique et les bruitages baissent sous la voix."""
     n = int(dur * SR)
     fx = np.zeros((2, n))
     mus = np.zeros((2, n))
@@ -305,7 +332,20 @@ def render(events: list[tuple], dur: float, out: Path, groove: tuple[float, floa
             _add(fx, logo(), at, 0.42)
         elif name == "pop":
             _add(fx, pop(), at, 0.30)
-    mix = mus + fx
+    if voice is not None:
+        vt, spans = voice
+        g = duck(spans, n)
+        mus *= g
+        fx *= 0.55 + 0.45 * g
+        v = np.zeros(n)
+        v[:min(n, len(vt))] = vt[:n]
+        peak = np.max(np.abs(v)) or 1.0
+        v *= 0.9 / peak
+        # voix un peu plus présente : légère compression douce
+        v = np.tanh(v * 1.6) / np.tanh(1.6)
+        mix = mus * 0.62 + fx * 0.8 + np.vstack([v, v]) * 1.0
+    else:
+        mix = mus + fx
     # Fondu de fin, niveau (~ -14 LUFS une fois limité), limiteur doux, crête à -1 dBFS
     fade = int(0.6 * SR)
     mix[:, -fade:] *= np.linspace(1, 0, fade) ** 2

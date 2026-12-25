@@ -179,12 +179,13 @@ ALIASES = {
 }
 
 
-def pair(fixtures: list[Fixture], events: list[dict]) -> dict[str, tuple[dict, bool]]:
-    """Numéro TheSportsDB du match -> (match BSD, à l'envers ?), en reliant les noms et l'horaire."""
+def pair(fixtures: list[Fixture], events: list[dict], window_h: float = MATCH_WINDOW_H) -> dict[str, tuple[dict, bool]]:
+    """Numéro TheSportsDB du match -> (match BSD, à l'envers ?), en reliant les noms et l'horaire (le plus proche d'abord)."""
     out: dict[str, tuple[dict, bool]] = {}
     for f in fixtures:
         fh, fa = ALIASES.get(f.home_tsdb, f.home_tsdb), ALIASES.get(f.away_tsdb, f.away_tsdb)
-        near = [e for e in events if (ko := _ts(e["ko"])) and abs(_hours(f.kickoff_utc, ko)) <= MATCH_WINDOW_H]
+        near = sorted((e for e in events if (ko := _ts(e["ko"])) and abs(_hours(f.kickoff_utc, ko)) <= window_h),
+                      key=lambda e: abs(_hours(f.kickoff_utc, _ts(e["ko"]))))
         if not near:
             continue
         names = match_names([fh, fa], sorted({n for e in near for n in (e["home"], e["away"])}), min_score=0.6)
@@ -275,13 +276,23 @@ def live_refs(matches: list[dict], now: datetime | None = None, verbose: bool = 
                 page = client.get("/events/", {"league_id": LIVE_LEAGUES[code], "limit": 200,
                                                "date_from": (now - timedelta(days=2)).date().isoformat(),
                                                "date_to": (now + timedelta(days=10)).date().isoformat()})
-                events = [{"id": e["id"], "home": e["home_team"], "away": e["away_team"], "ko": ko.isoformat()}
+                events = [{"id": e["id"], "home": e["home_team"], "away": e["away_team"], "ko": ko.isoformat(),
+                           "st": e.get("status") or ""}
                           for e in page.get("results") or []
                           if e.get("id") and e.get("home_team") and e.get("away_team") and (ko := _ts(e.get("event_date")))]
                 _write(path, {"at": now.isoformat(timespec="seconds"), "events": events})
             except Stop:
                 pass
-        for fid, (e, flipped) in pair(fx, events).items():
+        # Journée reportée (25/12/2026, Tunisie) : BSD déplace les matchs à une autre date et marque l'ancienne
+        # « postponed », TheSportsDB garde parfois l'ancienne. D'abord les matchs non reportés à l'horaire, puis la
+        # même affiche à 7 jours près, et enfin seulement l'ancienne date reportée (le direct dira « Reporté »).
+        live = [e for e in events if e.get("st") != "postponed"]
+        found = pair(fx, live)
+        for evs, win in ((live, 24 * 7), (events, MATCH_WINDOW_H)):
+            rest = [f for f in fx if f.event_id not in found]
+            if rest:
+                found.update(pair(rest, evs, window_h=win))
+        for fid, (e, flipped) in found.items():
             if not flipped:      # annoncé à l'envers : score inversé, on reste sur TheSportsDB
                 out[fid] = int(e["id"])
         if verbose:

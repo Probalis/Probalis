@@ -826,7 +826,7 @@ def _video_tix(pdays: list[dict], today: str, soon: datetime, sport: str) -> lis
         if mid in by_mid:
             by_mid[mid]["tiers"].append(k)
             continue
-        x = {"sport": sport, "tiers": [k], "league": m["league_name"], "kickoff": m["kickoff"], "home": m["home"],
+        x = {"sport": sport, "mid": mid, "tiers": [k], "league": m["league_name"], "kickoff": m["kickoff"], "home": m["home"],
              "away": m["away"], "home_crest": m["home_crest"], "away_crest": m["away_crest"]}
         by_mid[mid] = x
         tix.append(x)
@@ -853,7 +853,9 @@ def _video_data(hist: dict, today: str, lang: str, slugs: set, pdays: list[dict]
                 views: list[dict], bdata: dict, now: datetime, bhist: dict | None = None) -> dict:
     """Données de la vidéo du jour (23/12/2026, choix « preuve + mystère ») : les paris « Prudent » du dernier jour
     réglé en entier, notre forme, puis les matchs des tickets du jour SANS leur pari (réservé aux comptes, comme sur
-    la vitrine). Écrit dans data/cache, jamais publié tel quel : la vidéo est fabriquée juste après."""
+    la vitrine). Écrit dans data/cache, jamais publié tel quel : la vidéo est fabriquée juste après.
+    Du 26/12/2026 au 8/1/2027 (probalis/video/window.py), les tickets portent aussi leurs paris et leurs raisons, et
+    « yday » donne le résultat des choix de la vidéo d'hier."""
     proof = _video_proof(hist, today, lang, slugs)
     # Basket (23/12/2026) : son bilan aussi, dans une deuxième scène « preuve » juste après celle du foot
     proof_bk = _video_proof(bhist or {}, today, lang, set(), pv=basket_site.pick_view)
@@ -868,8 +870,86 @@ def _video_data(hist: dict, today: str, lang: str, slugs: set, pdays: list[dict]
         fm["ann"] = sum(x["p"] for x in forme["days"]) / forme["n"]
         fm["days"] = [{"d": x["d"].isoformat(), "won": x["won"], "n": x["n"], "lost": [dt["lost"] for dt in x["dots"]]}
                       for x in forme["days"]]
+    # Vidéo « stats » (25/12/2026, règles TikTok sur les jeux d'argent) : pour chaque match, qui peut gagner (en %) et
+    # les faits de l'analyse (buts ou points attendus, attaque, défense, forme, bilan), jamais le pari.
+    fv = {v["id"]: v for v in views}
+    bv = {v["id"]: v for v in bviews}
+    braw = {m["id"]: m for m in bdata.get("matches") or []}
+    for x in tix:
+        mid = x.get("mid")
+        if x["sport"] == "foot" and mid in fv:
+            v = fv[mid]
+            fo = v.get("form") or {}
+            x["probs"] = {"p1": v["p1"], "px": v["px"], "p2": v["p2"]}
+            x["facts"] = {"xg": v.get("xg"), "factors": v.get("factors") or [],
+                          "form": {"h": [y.get("r") for y in fo.get("home") or []],
+                                   "a": [y.get("r") for y in fo.get("away") or []]}}
+        elif x["sport"] == "basket" and mid in bv:
+            v, m = bv[mid], braw.get(mid) or bv[mid]
+            x["probs"] = {"p1": v["p1"], "p2": v["p2"]}
+            x["facts"] = {"expect": m.get("expect"), "record": {"h": m["home"].get("record"), "a": m["away"].get("record")},
+                          "form": {"h": [y.get("res") for y in m["home"].get("form") or []],
+                                   "a": [y.get("res") for y in m["away"].get("form") or []]}}
+    # Du 26/12/2026 au 8/1/2027 (probalis/video/window.py) : la vidéo dit les pronostics du jour en clair. Chaque
+    # match reçoit ses paris (n° 1 de chaque niveau qu'il porte), leur chance et les faits de l'analyse d'où la vidéo
+    # tire ses raisons (facteurs du moteur, buts attendus, forme ; basket : points attendus, bilan, forme).
+    from ..video.window import unlocked  # noqa: PLC0415
+    if unlocked(today):
+        fview = {v["id"]: v for v in views}
+        bmatch = {m["id"]: m for m in bdata.get("matches") or []}
+
+        def _facts(sport: str, mid: str) -> dict | None:
+            if sport == "foot":
+                m = fview.get(mid)
+                if not m:
+                    return None
+                fo = m.get("form") or {}
+                return {"xg": m.get("xg"), "factors": m.get("factors") or [], "conf": m.get("confidence"),
+                        "form": {"h": [x.get("r") for x in fo.get("home") or []],
+                                 "a": [x.get("r") for x in fo.get("away") or []]},
+                        "why": [w["text"] for w in (m.get("why") or [])[:3]]}
+            m = bmatch.get(mid)
+            if not m:
+                return None
+            return {"expect": m.get("expect"), "record": {"h": m["home"].get("record"), "a": m["away"].get("record")},
+                    "form": {"h": [x.get("res") for x in m["home"].get("form") or []],
+                             "a": [x.get("res") for x in m["away"].get("form") or []]}}
+
+        bp = _paris_days(bhist, today, lang, set(), pv=basket_site.pick_view) if bhist else []
+        for sport, days in (("foot", pdays), ("basket", bp)):
+            for k, e in _tops_today(days, today):
+                mm = e["match"]
+                x = next((t for t in tix if t["sport"] == sport and t["home"] == mm["home"] and t["away"] == mm["away"]
+                          and t["kickoff"] == mm["kickoff"]), None)
+                if x is None:  # match déjà commencé : pas dans la vidéo
+                    continue
+                a = e.get("add") or {}
+                x.setdefault("picks", []).append({"id": e["id"], "tier": k, "label": e["label"], "market": e["market"], "p": e["p"],
+                                                  "pct": e["pct"], "key": a.get("key"), "sel": a.get("sel"),
+                                                  "line": a.get("line")})
+                if "facts" not in x:
+                    x["facts"] = _facts(sport, e["id"].split("|")[0])
+    # « Hier, nous avons fait ceci » (choix du porteur du projet, 25/12/2026) : les choix qu'a montrés la vidéo d'hier
+    # (n° 1 de chaque niveau, foot puis basket) avec leur résultat ; la vidéo garde ceux qu'elle avait vraiment dits
+    # (liste « shown » de data/cache/video/<hier>/jour.json).
+    yday = []
+    yd = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+    if unlocked(yd):
+        for sport, h, pv in (("foot", hist, None), ("basket", bhist or {}, basket_site.pick_view)):
+            e = (h.get("days") or {}).get(yd)
+            if not e:
+                continue
+            v = _day_view(yd, e, lang, slugs if sport == "foot" else set(), pv=pv)
+            for k in picks.TIERS:
+                if not v["tiers"].get(k):
+                    continue
+                c = v["tiers"][k][0]
+                yday.append({"id": c["id"], "sport": sport, "tier": k, "label": c["label"], "pct": c["pct"],
+                             "res": c["res"], "home": c["match"]["home"], "away": c["match"]["away"],
+                             "home_crest": c["match"]["home_crest"], "away_crest": c["match"]["away_crest"],
+                             "score": c["match"].get("score")})
     return {"lang": lang, "today": today, "built": now.isoformat(), "proof": proof, "proof_bk": proof_bk, "forme": fm,
-            "tickets": tix,
+            "tickets": tix, "unlocked": unlocked(today), "yday": {"day": yd, "picks": yday} if yday else None,
             "n_foot": sum(1 for v in views if picks.day_key(v["kickoff"]) == today),
             "n_basket": sum(1 for v in bviews if picks.day_key(v["kickoff"]) == today)}
 
