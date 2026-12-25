@@ -1254,7 +1254,7 @@ html.signed .lock-anon, html:not(.signed) .lock-signed { display: none; }
 .an-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
 .an-grid > div { padding: 10px 12px; border-radius: 14px; background: var(--box); }
 .an-grid small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); line-height: 1.3; }
-.an-grid b { display: block; margin-top: 2px; font-family: var(--font-num); font-size: 19px; font-weight: 700; }
+.an-grid b { display: block; margin-top: 2px; font-family: var(--font-num); font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
 .an-odds { margin-top: 14px; color: var(--ink-2); }
 .wk-box { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; line-height: 1.5; }
 .wk-box p { margin: 0; }

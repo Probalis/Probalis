@@ -180,3 +180,19 @@ def test_app_js_settles_basket_like_python():
         r = bsettle(lg["key"], lg["sel"], lg["line"], g)
         want = "void" if r is None else ("won" if r else "lost")
         assert got == want, (lg, hs, as_, hq, aq)
+
+
+def test_ticket_has_no_match_limit():
+    """Demande du 25/12/2026 : nombre de matchs illimité dans un ticket (appli, générateur et carnet)."""
+    js = (SITE / "static" / "app.js").read_text(encoding="utf-8")
+    assert "MAX_LEGS" not in js and "tk_full" not in js
+    tpl = (SITE / "templates" / "ticket.html").read_text(encoding="utf-8")
+    assert re.search(r'<input id="gg-n"[^>]*inputmode="numeric"', tpl)
+    # La dernière règle posée sur slips.legs ne compte plus les paris
+    rules = [sql for f in sorted((ROOT / "supabase" / "migrations").glob("*.sql"))
+             if "constraint slips_legs_check" in (sql := f.read_text(encoding="utf-8"))]
+    assert "jsonb_array_length(legs) >= 1" in rules[-1] and "between 1 and" not in rules[-1]
+    from probalis.site import i18n
+    for lang in ("fr", "en"):
+        strings = i18n.js_strings(lang)
+        assert strings["tk_times_low"] and strings["tk_explain_low"]

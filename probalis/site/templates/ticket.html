@@ -127,7 +127,7 @@
           <button type="button" data-goal="odds" aria-pressed="false">{{ icon('target', 16, 2.4) }}<span>{{ t.gen_odds }}</span></button>
         </div>
         <div class="gg" data-goal="count">
-          <label class="field">{{ t.count_label }}<select id="gg-n">{% for n in range(2, 11) %}<option value="{{ n }}"{% if n == 3 %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+          <label class="field">{{ t.count_label }}<input id="gg-n" type="text" inputmode="numeric" autocomplete="off" value="3" maxlength="4"></label>
           <h4 class="gf-sub" id="gl-t">{{ t.level_label }}</h4>
           <div class="seg tiers" id="gl-tier" role="group" aria-labelledby="gl-t">
           {% for k in tiers %}

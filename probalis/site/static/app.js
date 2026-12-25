@@ -1878,7 +1878,7 @@
   // Ticket : enregistré sur le téléphone, rempli depuis l'onglet Paris, les pages de match et l'onglet Ticket
   // =====================================================================================================
   var MARGIN = 0.05;     // marge moyenne d'un bookmaker sur un marché classique
-  var MAX_LEGS = 10;
+  var AUTO_LEGS = 10;    // « Cote visée » : essais de 2 à 10 matchs (le ticket, lui, n'a pas de maximum)
   var FREE_LEGS = 3;
   var TIER_RANGE = { safe: [0.68, 0.80], balanced: [0.55, 0.68], bold: [0.36, 0.50] };
   var FAM = { '1x2': 'result', dc: 'dc', dnb: 'result', ou: 'goals', btts: 'btts', tt1: 'team', tt2: 'team', co: 'corners', ca: 'cards',
@@ -1895,6 +1895,7 @@
   };
   var timesTxt = function (p) {
     if (p >= 0.095) return fmt(T.tk_times, { n: Math.max(1, Math.min(9, Math.round(p * 10))) });
+    if (p < 0.005) return T.tk_times_low;  // long ticket : « 1 fois sur 100 » serait bien trop optimiste
     return fmt(T.tk_times100, { n: Math.max(1, Math.round(p * 100)) });
   };
   // « Sur 10 tickets comme celui-ci, environ 2 passent et 8 perdent » : le vrai chiffre du ticket, pas un exemple
@@ -1904,6 +1905,7 @@
       var w = Math.max(1, Math.min(9, Math.round(p * 10))), l = 10 - w;
       return fmt(T.tk_explain10, { w: w, l: l, wv: win(w), lv: l > 1 ? T.tk_loseN : T.tk_lose1 });
     }
+    if (p < 0.005) return T.tk_explain_low;
     var h = Math.max(1, Math.round(p * 100));
     return fmt(T.tk_explain100, { w: h, wv: win(h) });
   };
@@ -1951,7 +1953,6 @@
         toast(fmt(T.tk_replaced, { n: legs.length }));
         return true;
       }
-      if (legs.length >= MAX_LEGS) { toast(T.tk_full); return false; }
       legs.push(leg);
       Coupon.set(legs);
       toast(fmt(T.tk_added, { n: legs.length }));
@@ -1963,7 +1964,7 @@
     },
     load: function (legs) {
       var now = Date.now();
-      Coupon.set(legs.filter(function (l) { return new Date(l.ko).getTime() > now; }).slice(0, MAX_LEGS));
+      Coupon.set(legs.filter(function (l) { return new Date(l.ko).getTime() > now; }));
       toast(T.tk_loaded);
     },
     badge: function () {
@@ -2104,7 +2105,7 @@
       candsOf(m).forEach(function (c) { if (c.p >= 0.4 && c.p <= 0.9 && (!keep || keep(c))) pool.push(c); });
     });
     var chosen = null;
-    for (var k = 2; k <= MAX_LEGS; k++) {
+    for (var k = 2; k <= AUTO_LEGS; k++) {
       var legs = buildCoupon(pool, target, k, conf);
       if (!legs) continue;
       chosen = legs;
@@ -2675,7 +2676,7 @@
       }
     } catch (e) {}
     if (!TIER_RANGE[G.tier]) G.tier = 'safe';
-    if (!(G.n >= 2 && G.n <= MAX_LEGS)) G.n = 3;
+    if (!(G.n >= 2 && G.n % 1 === 0)) G.n = 3;
     if (G.goal !== 'odds') G.goal = 'count';
     if (['foot', 'basket', 'all'].indexOf(G.sp) < 0) G.sp = 'foot';
     var spOk = function (sp) { return G.sp === 'all' || G.sp === sp; };
@@ -2830,7 +2831,13 @@
       G.goal = b.dataset.goal;
       changed();
     });
-    $('#gg-n').addEventListener('change', function (e) { G.n = +e.target.value; changed(); });
+    // Nombre de matchs libre, 2 au moins ; une saisie illisible remet le dernier nombre valable
+    $('#gg-n').addEventListener('change', function (e) {
+      var v = e.target.value.trim(), n = /^\d+$/.test(v) ? +v : 0;
+      if (n >= 2) G.n = n;
+      changed();
+    });
+    $('#gg-n').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); generate(); } });
     $('#gl-tier').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-tier]');
       if (!b) return;

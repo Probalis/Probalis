@@ -173,7 +173,7 @@ SITE = {
         "save_note": "Remises calculées par jour, par rapport au pass 30 jours.",
         "prem_items": ["Tous les matchs, avec le mot de Probalis et leurs paris du match (OUI / NON), recalculés en direct",
                        "Tous les paris de chaque niveau et les coupons du jour",
-                       "Ton coupon analysé jusqu'à 10 matchs", "Le générateur de coupons, sur un ou plusieurs jours",
+                       "Ton coupon analysé, nombre de matchs illimité", "Le générateur de coupons, sur un ou plusieurs jours",
                        "« Pari validé » sur ton téléphone, pour tous les matchs", "Sans pub"],
         "prem_note": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
                      "Le paiement par mobile money et carte ouvre très bientôt.",
@@ -442,7 +442,7 @@ SITE = {
         "save_note": "Discounts worked out per day, compared with the 30-day pass.",
         "prem_items": ["Every match, with Probalis's take and its match picks (YES / NO), recalculated live",
                        "All the bets of each level and today's accumulators",
-                       "Your slip analysed up to 10 matches", "The accumulator generator, over one or more days",
+                       "Your slip analysed, unlimited matches", "The accumulator generator, over one or more days",
                        "“Pick won” on your phone, for every match", "No ads"],
         "prem_note": "A pass, not a subscription: you pay once and nothing renews by itself. "
                      "Mobile money and card payments open very soon.",

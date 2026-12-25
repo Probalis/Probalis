@@ -585,7 +585,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
       <strong>Mon carnet</strong> (depuis le 05/12/2026, gratuit avec un compte, voir plus bas).</li>
     <li><strong>Générateur</strong> : <em>période</em> Aujourd'hui, Demain, 3 jours, 7 jours (aujourd'hui compris) ou « Dates au choix » (du … au …,
       parmi les jours qui ont encore des matchs à venir, jusqu'à J+8) ; sous la période, ses dates et le nombre de matchs retenus. <em>Objectif</em> :
-      « Nombre de matchs » (2 à 10) avec le <em>niveau</em> Prudent / Équilibré / Audacieux (les paris les plus sûrs du niveau, un par match), ou
+      « Nombre de matchs » (2 ou plus, sans maximum depuis le 25/12/2026) avec le <em>niveau</em> Prudent / Équilibré / Audacieux (les paris les plus sûrs du niveau, un par match), ou
       « Cote visée » (de 1,5 à 100, raccourcis 2, 3, 5, 10 ; l'appli prend le moins de matchs possible, car à cote égale moins de matchs = plus
       de chance, d'où pas de niveau dans ce cas). <em>Plus de réglages</em> (repliés, avec un compteur des réglages actifs) : compétitions
       (celles de la période, favoris d'abord ; aucune choisie : toutes), types de pari (Résultat, Buts, Les deux marquent, Une équipe marque,
@@ -597,7 +597,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
       fait défiler.</li>
     <li>Un seul pari par match (deux paris d'un même match sont liés). Choix rangés du plus sûr au moins sûr. Corners et cartons inclus.</li>
     <li>Cote bookmaker <em>estimée</em> = cote juste moins une marge d'environ 5 % par sélection ; jamais présentée comme une vraie cote.</li>
-    <li>Compte gratuit : analyse de « Mon coupon » jusqu'à 3 matchs. Premium : jusqu'à 10 matchs.</li>
+    <li>Compte gratuit : analyse de « Mon coupon » jusqu'à 3 matchs. Premium : nombre de matchs illimité (10 au plus avant le 25/12/2026).</li>
     <li><strong>Mon carnet</strong> (« Mes paris », 05/12/2026, gratuit avec un compte) : sous l'analyse de « Mon coupon », le bouton
       <strong>« Je l'ai joué »</strong> ouvre un petit formulaire (cote obtenue chez le bookmaker, reprise de « Cote totale » si elle est remplie ;
       mise facultative, dans la monnaie du pays du membre) et garde le coupon dans le compte, sur tous ses appareils. Le même coupon n'est pas
@@ -717,7 +717,7 @@ tr:nth-child(even) td { background: #FAFBFC; }
     <tr><th>Sans compte</th><th>Compte gratuit</th><th>Premium</th></tr>
     <tr><td>Liste des matchs, forme et face-à-face, historique, vitrine. Chiffres floutés.</td>
       <td>+ 1 analyse complète par jour, le n° 1 de chaque liste de paris, « Mon coupon » jusqu'à 3 matchs, analyses offertes (parrainage).</td>
-      <td>Tout : toutes les fiches et leurs verdicts, les 5 paris de chaque niveau, les coupons, le Ticket jusqu'à 10 matchs, sans pub.</td></tr>
+      <td>Tout : toutes les fiches et leurs verdicts, les 5 paris de chaque niveau, les coupons, le Ticket sans limite de matchs, sans pub.</td></tr>
   </table>
   <p class="small muted">Les chiffres Premium ne sont pas dans les pages publiques : ils sont servis par le serveur seulement après vérification du compte (voir 5.8).</p>
 
@@ -1292,6 +1292,7 @@ Supabase : connexion Google, base de données (profils, Premium, récompenses), 
     <tr><td><code>supabase/functions/alerts/</code></td><td>Alertes des matchs (cloche, équipes suivies, championnats favoris) : calcul et textes des notifications (<code>core.mjs</code>, tests <code>core.test.mjs</code>), envoi et bouton « Couper ce match » (<code>index.ts</code>)</td></tr>
     <tr><td><code>supabase/</code></td><td>Base de données (migrations SQL) et fonctions serveur (admin, member, notify, checkout…)</td></tr>
     <tr><td><code>supabase/migrations/20261205130000_carnet_paris.sql</code></td><td>Table <code>slips</code> du carnet « Mes paris » (voir 5.6)</td></tr>
+    <tr><td><code>supabase/migrations/20261225120000_carnet_sans_limite.sql</code></td><td>Carnet : plus de maximum de 10 paris par coupon (voir 5.6)</td></tr>
     <tr><td><code>supabase/migrations/20261212120000_cloche_matchs.sql</code></td><td>Cloche par match et réglage « Alertes de mes championnats » (voir 5.4)</td></tr>
     <tr><td><code>functions/lk/</code></td><td>Gardien des chiffres Premium (Cloudflare Pages Function)</td></tr>
     <tr><td><code>probalis/football/espn.py</code></td><td>ESPN : rapprochement de nos matchs, corners et cartons des matchs finis</td></tr>
@@ -2013,6 +2014,9 @@ $env:PYTHONIOENCODING = "utf-8"      # accents corrects dans la console</pre>
     <tr><td>Table <code>slips</code> et envoi</td><td><strong>Fait le 05/12/2026</strong> (« Oui, fais les deux ») : table créée en production
       (<code>npx supabase db query --remote --yes -f supabase/migrations/20261205130000_carnet_paris.sql</code>), droits vérifiés en lecture
       seule, puis code envoyé sur GitHub.</td></tr>
+    <tr><td>Coupons de plus de 10 matchs</td><td><strong>À faire</strong> avant d'envoyer le code du 25/12/2026 : appliquer
+      <code>npx supabase@3.2.0 db query --remote --yes -f supabase/migrations/20261225120000_carnet_sans_limite.sql</code>. Sans elle, la base
+      refuse de garder dans le carnet un coupon de plus de 10 matchs.</td></tr>
     <tr><td>Essai sur le téléphone</td><td>Après le calcul automatique suivant : « Je l'ai joué » sur un vrai coupon, le voir dans « Mon carnet »
       sur un 2e appareil, puis se régler après les matchs (résultats publiés à chaque calcul). <strong>Faiblesse constatée le 22/12/2026, corrigée le même jour</strong> (à mettre en ligne) : un coupon ne se règle que quand son membre ouvre « Mon carnet », avec les scores de <code>data/results.json</code>, qui ne garde que 21 jours (<code>RESULTS_DAYS</code>). Un coupon jamais rouvert dans ce délai reste « en attente » pour toujours (cas réel : coupon du 8/12/2026, réglable jusqu'au 29/12/2026). Correction : la fonction <code>alerts</code> règle aussi les coupons en attente, toutes les 30 minutes (voir 5.6). Mise en ligne : <code>npx supabase@3.2.0 functions deploy alerts</code> (même réglage que d'habitude), puis envoi sur GitHub ; aucune nouvelle colonne, donc pas de migration. Contrôle : la réponse de la fonction (<code>net._http_response</code>) contient <code>"book"</code> toutes les 30 minutes, et le coupon du 8/12/2026 passe à « perdu ».</td></tr>
     <tr><td>Plus tard (version 2)</td><td>Notification « coupon gagné / perdu » (fonction <code>alerts</code>) ; nombre de membres qui
