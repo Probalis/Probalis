@@ -167,16 +167,28 @@ def _swap(mk: dict) -> dict:
     return out
 
 
+# Noms TheSportsDB -> noms BSD trop différents pour être reliés seuls (relevés le 25/12/2026 dans le compte rendu)
+ALIASES = {
+    "Raja Casablanca": "Raja Club Athletic", "FAR Rabat": "AS FAR Rabat", "FUS Rabat": "Fath Union Sport",
+    "IR Tanger": "Ittihad Tanger", "RCA Zemamra": "Renaissance Zemamra", "Widad Temara": "Wydad Sportive Témara",
+    "Moghreb Tétouan": "Moghreb Atlético Tetuán", "Kawkab Marrakech": "Kawkab Athletic Club Marrakech",
+    "Maghreb Fez": "Maghreb Fes", "Amal Tiznit": "Union Sportive Amal Tiznit", "CODM de Meknès": "CODM Meknès",
+    "Espérance de Tunis": "Espérance Sportive De Tunis", "Étoile du Sahel": "Etoile Sportive Du Sahel",
+    "AS Marsa": "Avenir Sportif De La Marsa", "Hammam-Sousse": "ES Hammam-Sousse", "JS El Omrane": "JS Omrane",
+    "Sakiet Eddaïer": "PS Sakiet Eddaïer",
+}
+
+
 def pair(fixtures: list[Fixture], events: list[dict]) -> dict[str, tuple[dict, bool]]:
     """Numéro TheSportsDB du match -> (match BSD, à l'envers ?), en reliant les noms et l'horaire."""
     out: dict[str, tuple[dict, bool]] = {}
     for f in fixtures:
+        fh, fa = ALIASES.get(f.home_tsdb, f.home_tsdb), ALIASES.get(f.away_tsdb, f.away_tsdb)
         near = [e for e in events if (ko := _ts(e["ko"])) and abs(_hours(f.kickoff_utc, ko)) <= MATCH_WINDOW_H]
         if not near:
             continue
-        names = match_names([f.home_tsdb, f.away_tsdb], sorted({n for e in near for n in (e["home"], e["away"])}),
-                            min_score=0.6)
-        h, a = names.get(f.home_tsdb), names.get(f.away_tsdb)
+        names = match_names([fh, fa], sorted({n for e in near for n in (e["home"], e["away"])}), min_score=0.6)
+        h, a = names.get(fh), names.get(fa)
         if not (h and a):
             continue
         for e in near:

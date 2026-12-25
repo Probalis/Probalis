@@ -153,7 +153,7 @@ def test_direct_bsd_relie_les_matchs(tmp_path, monkeypatch):
 
     matches = [
         {"id": "2533001", "league": "MAR", "kickoff": "2026-12-24T18:00:00+00:00",
-         "home": {"name": "Raja Club Athletic"}, "away": {"name": "Wydad Casablanca"}},
+         "home": {"name": "Raja Casablanca"}, "away": {"name": "Wydad Casablanca"}},
         {"id": "2533002", "league": "MAR", "kickoff": "2026-12-25T18:00:00+00:00",   # annoncé à l'envers : laissé
          "home": {"name": "RS Berkane"}, "away": {"name": "FAR Rabat"}},
         {"id": "2533003", "league": "ENG", "kickoff": "2026-12-24T18:00:00+00:00",
