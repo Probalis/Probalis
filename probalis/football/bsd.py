@@ -275,4 +275,8 @@ def live_refs(matches: list[dict], now: datetime | None = None, verbose: bool = 
         if verbose:
             n = sum(1 for f in fx if f.event_id in out)
             print(f"  Direct BSD {code} : {n} matchs sur {len(fx)} reliés à BSD")
+            miss = sorted({x for f in fx if f.event_id not in out for x in (f.home_tsdb, f.away_tsdb)})
+            if miss:   # noms à comparer, pour améliorer la liaison
+                print(f"    non reliés (TheSportsDB) : {', '.join(miss)}")
+                print(f"    noms BSD : {', '.join(sorted({x for e in events for x in (e['home'], e['away'])}))}")
     return out

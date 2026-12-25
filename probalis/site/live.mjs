@@ -499,10 +499,14 @@ export async function onRequest(ctx) {
     // TheSportsDB garde ses réponses jusqu'à 4 min dans son cache (vu le 24/12/2026 : 3 min 33 de retard) : la minute
     // en cours dans l'adresse donne le score du moment, au plus une demande par match et par minute (notre cache : 30 s)
     const src = r.slug === 'ts' || r.slug === 'bs' ? r.url + '&m=' + Math.floor(Date.now() / 60e3) : r.url;
-    const res = await fetch(src, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    const hdr = { headers: { 'User-Agent': UA, Accept: 'application/json' } };
+    let res = await fetch(src, hdr);
+    // TheSportsDB refuse parfois l'adresse avec la minute (vu le 25/12/2026 : erreur depuis Cloudflare) : sa copie
+    // en cache, au pire quelques minutes de retard, vaut mieux que rien
+    if (!res.ok && src !== r.url) res = await fetch(r.url, hdr);
     // Match ou jour inconnu d'ESPN : gardé 10 min aussi, pour ne pas lui renvoyer la même demande à chaque visite
     if (res.status === 404 || res.status === 400) return keep(reply('{}', 404, 600));
-    if (!res.ok) return reply('{}', 502, 0);
+    if (!res.ok) return reply(JSON.stringify({ err: res.status }), 502, 0);   // code de la source, pour comprendre
     data = r.kind === 'bke' ? await res.text() : await res.json();  // EuroLeague : réponse vide avant le match
   } catch (e) {
     return reply('{}', 502, 0);
