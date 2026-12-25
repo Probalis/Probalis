@@ -3,9 +3,13 @@
 Règles (les mêmes pour les matchs à venir, l'historique et la simulation sur 2025/26) :
 - marchés classiques seulement, faciles à trouver chez tous les bookmakers et réglés sur le score final :
   1X2, double chance, plus/moins de 1,5 / 2,5 / 3,5 buts, les deux équipes marquent, une équipe marque (1 ou 2 buts) ;
-- jamais de match à faible confiance ni de football féminin (trop peu de données ; règle gardée même quand
-  The Odds API donne les cotes de la Ligue des champions féminine ou de la Frauen-Bundesliga) ;
-- un seul pari par match dans chaque liste, et pas plus de deux paris du même type parmi les cinq ;
+- jamais de football féminin (trop peu de données ; règle gardée même quand The Odds API donne les cotes de la
+  Ligue des champions féminine ou de la Frauen-Bundesliga) ;
+- matchs à faible confiance admis depuis le 25/12/2026 (« un match peut être en confiance faible, mais il apparaît »),
+  classés un peu après les autres à chance égale ;
+- nombre de paris selon le jour (25/12/2026, 182 compétitions) : 5 au moins, jusqu'à 15 les jours chargés (un pour
+  6 matchs possibles) ; un seul pari par match, au plus 40 % du même type (2 sur 5) et au plus un tiers du même
+  championnat (2 sur 5), pour toucher un peu de tout ;
 - listes par type (filtres de l'onglet Paris, depuis le 27/11/2026) : les cinq plus sûrs d'un seul type de pari, mêmes
   niveaux et mêmes règles, sans la limite de deux par type ;
 - cote « bookmaker » estimée = cote juste moins une marge de 5 % (marge moyenne d'un marché classique).
@@ -20,7 +24,9 @@ from ..football.leagues import BY_CODE
 
 # Jour « Probalis » : heure d'Afrique de l'Ouest et d'Europe centrale en hiver (UTC+1).
 DAY_TZ = timezone(timedelta(hours=1))
-N_PICKS = 5
+N_PICKS = 5          # au moins
+N_MAX = 15           # au plus, les jours chargés
+PER_PICK = 6         # un pari de plus pour 6 matchs possibles
 
 STANDARD = (("1x2", None, ("1", "2")), ("dc", None, ("1X", "X2", "12")),
             ("ou", 1.5, ("over", "under")), ("ou", 2.5, ("over", "under")), ("ou", 3.5, ("over", "under")),
@@ -52,7 +58,7 @@ def book_odds(fair: float) -> float:
 
 def eligible(m: dict) -> bool:
     lg = BY_CODE.get(m["league"])
-    return bool(lg) and lg.category != "women" and m.get("confidence") != "low"
+    return bool(lg) and lg.category != "women"
 
 
 def _find(m: dict, key: str, line) -> dict | None:
@@ -81,30 +87,42 @@ def candidates(m: dict, counts: bool = False) -> list[dict]:
 
 
 def _score(c: dict, m: dict) -> float:
-    """Classement dans un niveau : le plus probable d'abord, un léger bonus aux matchs à confiance élevée."""
-    return c["p"] + (0.015 if m.get("confidence") == "high" else 0.0) - (0.01 if c["sel"] == "12" else 0.0)
+    """Classement dans un niveau : le plus probable d'abord, un léger bonus aux matchs à confiance élevée, un léger
+    retrait à ceux à faible confiance (estimation moins sûre)."""
+    conf = m.get("confidence")
+    return (c["p"] + (0.015 if conf == "high" else -0.02 if conf == "low" else 0.0)
+            - (0.01 if c["sel"] == "12" else 0.0))
 
 
-def tier_picks(matches: list[dict], tier: str, n: int = N_PICKS, after: datetime | None = None,
+def day_size(n_matches: int) -> int:
+    """Nombre de paris d'un niveau pour un jour de n_matches matchs possibles : de N_PICKS à N_MAX."""
+    return max(N_PICKS, min(N_MAX, math.ceil(n_matches / PER_PICK)))
+
+
+def tier_picks(matches: list[dict], tier: str, n: int | None = None, after: datetime | None = None,
                fams: tuple | None = None) -> list[dict]:
-    """Les n paris les plus sûrs d'un niveau (un par match, au plus deux du même type).
-    fams : seulement ces types de pari (un filtre de FILTERS) ; la limite de deux par type ne compte plus."""
+    """Les n paris les plus sûrs d'un niveau (un par match, au plus 40 % du même type et un tiers du même championnat).
+    n : par défaut selon le nombre de matchs possibles du jour (day_size).
+    fams : seulement ces types de pari (un filtre de FILTERS) ; les limites par type et par championnat ne comptent plus."""
     lo, hi = TIERS[tier]
     pool = []
-    for m in matches:
-        if not eligible(m) or (after and datetime.fromisoformat(m["kickoff"]) <= after):
-            continue
+    ok = [m for m in matches if eligible(m) and not (after and datetime.fromisoformat(m["kickoff"]) <= after)]
+    n = n or day_size(len(ok))
+    fam_cap, lg_cap = max(2, math.ceil(n * 0.4)), max(2, math.ceil(n / 3))
+    league = {m["id"]: m.get("league") for m in ok}
+    for m in ok:
         for c in candidates(m):
             if lo <= c["p"] <= hi and (fams is None or FAMILY[c["key"]] in fams):
                 pool.append((_score(c, m), c))
     pool.sort(key=lambda x: -x[0])
-    used, fam, out = set(), {}, []
+    used, fam, lgs, out = set(), {}, {}, []
     for _, c in pool:
-        f = FAMILY[c["key"]]
-        if c["mid"] in used or (fams is None and fam.get(f, 0) >= 2):
+        f, lg = FAMILY[c["key"]], league.get(c["mid"])
+        if c["mid"] in used or (fams is None and (fam.get(f, 0) >= fam_cap or lgs.get(lg, 0) >= lg_cap)):
             continue
         used.add(c["mid"])
         fam[f] = fam.get(f, 0) + 1
+        lgs[lg] = lgs.get(lg, 0) + 1
         out.append(c)
         if len(out) == n:
             break

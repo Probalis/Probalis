@@ -27,7 +27,8 @@ HORIZON_DAYS = 8
 MIN_WORLD_GAMES = 12
 # Exception voulue par le porteur du projet (25/12/2026, « fais le calcul avec les 7… uniquement pour ça ») : l'Elite One
 # camerounaise, dont TheSportsDB n'a que la saison en cours, est calculée dès 7 matchs par équipe (confiance toujours
-# « faible » comme toute l'Afrique : jamais dans les paris du jour)
+# « faible » comme toute l'Afrique). Seulement pour démarrer : dès 12 matchs par équipe, elle est au-dessus des deux
+# seuils et suit la règle normale (« dès que ça arrive à 12, tu relèves ») ; retirer « CMR » d'ici à ce moment-là.
 MIN_GAMES_BY_LEAGUE = {"CMR": 7}
 
 

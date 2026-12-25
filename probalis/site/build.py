@@ -806,8 +806,10 @@ def _forme(hist: dict, today: str, lang: str, sport: str = "foot") -> dict | Non
     # Toujours les 7 jours entiers jusqu'à hier, même quand le premier ou le dernier n'a pas de pari
     cap = t[pre + "forme_cap"].format(a=i18n.day_med(td - timedelta(days=7), lang),
                                       b=i18n.day_med(td - timedelta(days=1), lang)).replace("..", ".")
-    if empty:
+    if len(empty) == 1 or (empty and empty[-1] == td - timedelta(days=1) and len(empty) <= 2):
         cap += " " + t["forme_none"].format(d=i18n.join_and([i18n.day_med(d, lang) for d in empty], lang))
+    elif empty:
+        cap += " " + t["forme_none_n"].format(n=len(empty))
     return {"won": won, "n": n, "rate": t["forme_rate"].format(r=r), "verdict": t[key].format(a=i18n.pct(ann, lang)),
             "cap": cap, "aria": t["forme_aria"].format(won=won, n=n, r=r), "days": days}
 

@@ -97,7 +97,7 @@ SITE = {
                   "86 % si un but tombe à la 20e, « Déjà validé » au deuxième. Et les paris sur les corners et les cartons sont jugés environ 2 h après le match."},
             {"tab": "Onglet Paris", "shot": "bets",
              "h3": "Les plus sûrs du jour, en trois niveaux",
-             "p": "Prudent, Équilibré ou Audacieux : chaque jour, les 5 paris les plus probables de chaque niveau, sur des marchés "
+             "p": "Prudent, Équilibré ou Audacieux : chaque jour, les paris les plus probables de chaque niveau (5, jusqu'à 15 les jours chargés), sur des marchés "
                   "que tous les bookmakers proposent. Tu ne joues que les buts, ou le résultat ? Un filtre te donne les plus sûrs "
                   "de ce type. Plus trois coupons tout prêts, à cote 2, 3 et 5. Pareil pour le basket."},
             {"tab": "Onglet Ticket", "shot": "ticket",
@@ -172,7 +172,7 @@ SITE = {
         "pass_best": "Le plus avantageux",
         "save_note": "Remises calculées par jour, par rapport au pass 30 jours.",
         "prem_items": ["Tous les matchs, avec le mot de Probalis et leurs paris du match (OUI / NON), recalculés en direct",
-                       "Les 5 paris de chaque niveau et les coupons du jour",
+                       "Tous les paris de chaque niveau et les coupons du jour",
                        "Ton coupon analysé jusqu'à 10 matchs", "Le générateur de coupons, sur un ou plusieurs jours",
                        "« Pari validé » sur ton téléphone, pour tous les matchs", "Sans pub"],
         "prem_note": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
@@ -370,7 +370,7 @@ SITE = {
                   "And corners and cards bets are judged about 2 hours after the match."},
             {"tab": "Bets tab", "shot": "bets",
              "h3": "Today's safest bets, in three levels",
-             "p": "Safe, Balanced or Bold: every day, the 5 most likely bets of each level, on markets every bookmaker offers. "
+             "p": "Safe, Balanced or Bold: every day, the most likely bets of each level (5, up to 15 on busy days), on markets every bookmaker offers. "
                   "Only bet on goals, or on the result? A filter gives you the safest of that type. "
                   "Plus three ready-made accumulators, at odds 2, 3 and 5. Same for basketball."},
             {"tab": "Slip tab", "shot": "ticket",
@@ -441,7 +441,7 @@ SITE = {
         "pass_best": "Best value",
         "save_note": "Discounts worked out per day, compared with the 30-day pass.",
         "prem_items": ["Every match, with Probalis's take and its match picks (YES / NO), recalculated live",
-                       "All 5 bets of each level and today's accumulators",
+                       "All the bets of each level and today's accumulators",
                        "Your slip analysed up to 10 matches", "The accumulator generator, over one or more days",
                        "“Pick won” on your phone, for every match", "No ads"],
         "prem_note": "A pass, not a subscription: you pay once and nothing renews by itself. "

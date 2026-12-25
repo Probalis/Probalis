@@ -53,7 +53,21 @@ def test_excluded_matches():
     women = next(lg.code for lg in LEAGUES if lg.category == "women")
     ms = [_match("w", 0.6, league=women), _match("low", 0.6, conf="low"), _match("ok", 0.6)]
     mids = {c["mid"] for t in picks.TIERS for c in picks.tier_picks(ms, t)}
-    assert mids == {"ok"}
+    assert mids == {"ok", "low"}   # confiance faible admise depuis le 25/12/2026 ; le féminin reste exclu
+
+
+def test_more_picks_on_busy_days_and_a_bit_of_everything():
+    """25/12/2026 : de 5 à 15 paris par niveau selon le nombre de matchs, au plus un tiers du même championnat."""
+    assert [picks.day_size(n) for n in (0, 30, 31, 60, 90, 300)] == [5, 5, 6, 10, 15, 15]
+    lgs = [lg.code for lg in LEAGUES if lg.category != "women"][:6]
+    ms = [_match(f"m{i}", 0.62, p_over15=0.72 + 0.001 * i, league=lgs[i % 6]) for i in range(60)]
+    got = picks.tier_picks(ms, "safe")
+    assert 5 < len(got) <= 10   # 10 places ; ici 2 types de pari possibles, 4 de chaque au plus
+    by_lg = {}
+    for c in got:
+        lg = next(m["league"] for m in ms if m["id"] == c["mid"])
+        by_lg[lg] = by_lg.get(lg, 0) + 1
+    assert max(by_lg.values()) <= 4
 
 
 def test_book_odds_margin():

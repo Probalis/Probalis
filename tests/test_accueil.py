@@ -28,7 +28,9 @@ def test_forme_counts_the_7_days_before_today():
     assert (f["won"], f["n"]) == (16, 21)
     assert f["rate"] == "76\u00a0% réussis"
     assert f["verdict"] == "un peu sous nos 80\u00a0% annoncés"  # 76 % contre 80 % annoncés : on le dit
-    assert f["cap"] == "Un point par pari « Prudent » du foot, du Mer. 16 déc. au Dim. 20 déc."
+    # toujours les 7 jours jusqu'à hier, jours sans pari dits en clair (25/12/2026)
+    assert f["cap"] == ("Un point par pari « Prudent » du foot, du Mer. 16 déc. au Mar. 22 déc. "
+                        "Aucun pari le Lun. 21 déc. et Mar. 22 déc. (trop peu de matchs fiables).")
     dots = [d for day in f["days"] for d in day["dots"]]
     assert [d["i"] for d in dots] == list(range(21)) and sum(d["lost"] for d in dots) == 5
 
@@ -36,7 +38,8 @@ def test_forme_counts_the_7_days_before_today():
 def test_forme_honest_verdicts_and_too_few_bets():
     assert build._forme(_hist({"2026-12-22": "VV"}), "2026-12-23", "fr") is None  # moins de 3 paris : rien
     up = build._forme(_hist({"2026-12-22": "VVVVV"}), "2026-12-23", "en")
-    assert up["verdict"] == "above our 80% forecast" and up["cap"] == "One dot per “Safe” football bet, on Tue 22 Dec."
+    assert up["verdict"] == "above our 80% forecast" and up["cap"] == ("One dot per “Safe” football bet, from Wed 16 Dec to Tue 22 Dec. "
+                                                                   "No bet on 6 of these days (too few reliable matches).")
     down = build._forme(_hist({"2026-12-22": "VXXXX"}), "2026-12-23", "fr")
     assert down["verdict"] == "sous nos 80\u00a0% annoncés"
 
