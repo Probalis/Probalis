@@ -17,6 +17,16 @@
   {# ---- Mon coupon ---- #}
   <section class="tk-panel" data-panel="mine" aria-label="{{ t.mode_mine }}">
     <p class="tier-help">{{ t.mode_mine_help }}</p>
+    {# Carnet (26/12/2026) : modification d'un coupon déjà gardé ; les matchs commencés restent tels quels #}
+    <div class="card tk-edit" id="tk-edit" role="status" hidden>
+      <p class="te-head">{{ icon('pencil', 18, 2.2) }}<b id="tk-edit-txt"></b></p>
+      <p class="te-note">{{ t.edit_help }}</p>
+      <p class="te-note" id="tk-edit-kept" hidden></p>
+      <div class="tp-btns">
+        <button class="btn" type="button" id="tk-edit-save">{{ icon('check', 18, 2.4) }}{{ t.edit_save }}</button>
+        <button class="btn ghost" type="button" id="tk-edit-cancel">{{ t.edit_cancel }}</button>
+      </div>
+    </div>
     <div class="tk-legs" id="tk-legs" aria-live="polite"></div>
     <p class="empty" id="tk-empty" hidden>{{ t.mine_empty }}<br><a class="link" href="{{ root }}paris.html">{{ t.bets_h1 }}{{ icon('chev-right', 14, 2.6) }}</a></p>
     <div class="tk-actions">
@@ -58,17 +68,18 @@
       </div>
       <button class="btn" type="button" id="tk-share" hidden>{{ icon('share', 18, 2.2) }}{{ t.share_ticket }}</button>
       {# Carnet « Mes paris » : le coupon joué est gardé dans le compte, avec la cote obtenue et la mise #}
-      <button class="btn ghost" type="button" id="tk-play" aria-controls="tk-play-form" aria-expanded="false">{{ icon('book', 18, 2.2) }}{{ t.play_btn }}</button>
+      <button class="btn ghost" type="button" id="tk-play" aria-controls="tk-play-form" aria-expanded="false">{{ icon('book', 18, 2.2) }}<span>{{ t.play_btn }}</span></button>
       <div class="tk-play" id="tk-play-form" hidden>
-        <h3>{{ t.play_title }}</h3>
+        <h3 id="tk-play-title">{{ t.play_title }}</h3>
         <div class="tp-grid">
           <label class="field">{{ t.play_odds }}<input id="tk-play-odds" type="text" inputmode="decimal" autocomplete="off" maxlength="9"></label>
           <label class="field">{{ t.play_stake }}<span class="tp-stake"><input id="tk-play-stake" type="text" inputmode="decimal" autocomplete="off" maxlength="12"><b id="tk-play-cur"></b></span></label>
         </div>
+        <label class="field tp-name">{{ t.play_name }}<input id="tk-play-name" type="text" autocomplete="off" maxlength="40" placeholder="{{ t.play_name_ph }}"></label>
         <p class="tp-note">{{ t.play_note }}</p>
         <p class="tp-err" id="tk-play-err" role="alert" hidden></p>
         <div class="tp-btns">
-          <button class="btn" type="button" id="tk-play-save">{{ icon('check', 18, 2.4) }}{{ t.play_save }}</button>
+          <button class="btn" type="button" id="tk-play-save">{{ icon('check', 18, 2.4) }}<span>{{ t.play_save }}</span></button>
           <button class="btn ghost" type="button" id="tk-play-cancel">{{ t.play_cancel }}</button>
         </div>
       </div>

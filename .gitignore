@@ -11,3 +11,6 @@ public/
 supabase/.temp/
 .wrangler/
 /functions/
+
+# Vidéos et légendes prêtes à publier (26/12/2026) : gardées sur le PC, pas dans le dépôt
+docs/publication/
