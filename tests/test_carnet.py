@@ -196,3 +196,38 @@ def test_ticket_has_no_match_limit():
     for lang in ("fr", "en"):
         strings = i18n.js_strings(lang)
         assert strings["tk_times_low"] and strings["tk_explain_low"]
+
+
+def test_slip_can_be_edited():
+    """Demande du 26/12/2026 : un coupon gardé dans le carnet peut être modifié (ajouter ou retirer des matchs)."""
+    js = (SITE / "static" / "app.js").read_text(encoding="utf-8")
+    assert "data-edit=" in js and "pb-bk-edit" in js
+    # Les matchs déjà commencés restent ; un coupon réglé ne se modifie plus
+    assert "keep: keep" in js and "T.bk_edit_done" in js
+    tpl = (SITE / "templates" / "ticket.html").read_text(encoding="utf-8")
+    assert 'id="tk-edit"' in tpl and 'id="tk-edit-save"' in tpl and 'id="tk-edit-cancel"' in tpl
+    # La base laisse le membre changer les paris de ses propres coupons
+    sql = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "supabase" / "migrations").glob("*.sql")))
+    assert "grant update (legs) on public.slips to authenticated" in sql
+    from probalis.site import i18n
+    for lang in ("fr", "en"):
+        s, ui = i18n.js_strings(lang), i18n.UI[lang]
+        assert s["bk_edit"] and s["bk_edit_on"] and s["bk_edited"] and ui["edit_save"] and ui["edit_cancel"]
+
+
+def test_carnet_suivi_du_mois():
+    """Demande du 26/12/2026 : filtrer, partager, rejouer, nommer un coupon, et suivre ses paris mois par mois
+    (dépensé, récupéré, bénéfice, rendement, budget, 6 derniers mois, risque du coupon)."""
+    js = (SITE / "static" / "app.js").read_text(encoding="utf-8")
+    for bit in ("data-filter=", "data-share=", "data-replay=", "data-month=", "pb-budget", "bkm-bud-save", "monthHtml"):
+        assert bit in js, bit
+    assert "name" in js.split("var SLIP_COLS = ")[1].split(";")[0]
+    tpl = (SITE / "templates" / "ticket.html").read_text(encoding="utf-8")
+    assert 'id="tk-play-name"' in tpl and 'maxlength="40"' in tpl
+    sql = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "supabase" / "migrations").glob("*.sql")))
+    assert "add column if not exists name text" in sql and "grant insert (name)" in sql and "grant update (name)" in sql
+    from probalis.site import i18n
+    for lang in ("fr", "en"):
+        s = i18n.js_strings(lang)
+        for k in ("bk_m_title", "bk_m_profit", "bk_m_spent", "bk_b_over", "bk_risk_low", "bk_f_won", "bk_replay", "bk_share"):
+            assert s[k], (lang, k)

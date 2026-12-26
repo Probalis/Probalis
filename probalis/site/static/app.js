@@ -387,7 +387,7 @@
       return lib;
     };
     var check = function (r) { if (r && r.error) throw r.error; return r; };
-    var SLIP_COLS = 'id,created_at,legs,odds,stake,cur,res,settled_at';
+    var SLIP_COLS = 'id,created_at,legs,odds,stake,cur,res,settled_at,name';
     var Real = {
       session: function () {
         return sb().then(function (c) {
@@ -2348,6 +2348,17 @@
   var IC_WON = svg('<path d="m5 12 5 5 9-10"/>', 13, 3);
   var IC_VOID = svg('<path d="M6 9.5h12M6 14.5h12"/>', 13, 3);
   var IC_CLOCK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>', 13, 2.6);
+  var IC_EDIT = svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>', 17, 2.2);
+  // Modification d'un coupon du carnet (26/12/2026) : { id, d (joué le), keep (matchs commencés, gardés tels quels),
+  // prev (coupon en cours avant la modification, rendu ensuite), odds, stake, cur }
+  var BkEdit = {
+    get: function () { try { return JSON.parse(local.get('pb-bk-edit') || 'null'); } catch (e) { return null; } },
+    set: function (o) { if (o) local.set('pb-bk-edit', JSON.stringify(o)); else local.del('pb-bk-edit'); }
+  };
+  var IC_SHARE = svg('<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 13v6.5h14V13"/>', 16, 2.2);
+  var IC_REPLAY = svg('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>', 16, 2.2);
+  var IC_PREV = svg('<path d="m15 6-6 6 6 6"/>', 18, 2.6);
+  var IC_NEXT = svg('<path d="m9 6 6 6-6 6"/>', 18, 2.6);
   var IC_TRASH = svg('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/>', 17, 2.2);
   // « 3,40 » ou « 1 000 » -> nombre ; null si vide, NaN si illisible
   var parseNum = function (s) {
@@ -2481,7 +2492,24 @@
         swapEl.hidden = false;
       }, noop);
     };
+    var editEl = $('#tk-edit');
+    var playLbl = $('#tk-play span'), saveLbl = $('#tk-play-save span'), playTitle = $('#tk-play-title');
+    var LBL = { play: playLbl.textContent, save: saveLbl.textContent, title: playTitle.textContent };
+    var renderEdit = function () {
+      var ed = BkEdit.get();
+      editEl.hidden = !ed;
+      playLbl.textContent = ed ? T.bk_edit_title : LBL.play;
+      saveLbl.textContent = ed ? editEl.querySelector('#tk-edit-save').textContent : LBL.save;
+      playTitle.textContent = ed ? T.bk_edit_title : LBL.title;
+      if (!ed) return;
+      $('#tk-edit-txt').textContent = fmt(T.bk_edit_on, { d: F.med.format(new Date(ed.d)) });
+      var kept = $('#tk-edit-kept');
+      kept.hidden = !ed.keep.length;
+      kept.textContent = ed.keep.length ? fmt(T.bk_edit_kept, { n: ed.keep.length }) + ' ' +
+        ed.keep.map(function (l) { return l.h + ' – ' + l.a; }).join(', ') : '';
+    };
     var renderMine = function () {
+      renderEdit();
       var legs = Coupon.get();
       var st = Coupon.stats(legs);
       var weak = legs.length >= 2 ? legs.reduce(function (a, b) { return b.p < a.p ? b : a; }).id : null;
@@ -2527,7 +2555,8 @@
 
     // --- « Je l'ai joué » : le coupon va dans le carnet, avec la cote obtenue et la mise (facultative) ---
     var playBtn = $('#tk-play'), playForm = $('#tk-play-form'), playErr = $('#tk-play-err');
-    var playOdds = $('#tk-play-odds'), playStake = $('#tk-play-stake');
+    var playOdds = $('#tk-play-odds'), playStake = $('#tk-play-stake'), playName = $('#tk-play-name');
+    var nameOf = function () { var v = playName.value.replace(/\s+/g, ' ').trim().slice(0, 40); return v || null; };
     var playOpen = function (on) {
       playForm.hidden = !on;
       playBtn.hidden = on;
@@ -2544,9 +2573,12 @@
       }
       var mine = parseNum(oddsIn.value);
       var legs = Coupon.get();
-      playOdds.value = mine && mine > 1 ? oddsIn.value.trim() : '';
+      var ed = BkEdit.get();
+      playOdds.value = mine && mine > 1 ? oddsIn.value.trim() : ed && ed.odds != null ? String(ed.odds).replace('.', lang === 'fr' ? ',' : '.') : '';
+      if (ed && ed.stake != null && !playStake.value) playStake.value = String(ed.stake);
+      playName.value = ed && ed.name ? ed.name : '';
       playOdds.placeholder = legs.length ? '≈ ' + oddsTxt(Coupon.stats(legs).book) : '';
-      $('#tk-play-cur').textContent = curSym(curOf());
+      $('#tk-play-cur').textContent = curSym(ed && ed.cur ? ed.cur : curOf());
       playOpen(true);
       (playOdds.value ? playStake : playOdds).focus();
     });
@@ -2560,6 +2592,13 @@
       if (stake !== null && !(stake > 0 && stake <= 1e9)) return bad(T.bk_bad_stake, playStake);
       if (stake !== null && odds === null) return bad(T.bk_bad_odds, playOdds);  // sans cote, pas de bilan d'argent
       var save = $('#tk-play-save');
+      var ed = BkEdit.get();
+      if (ed) {
+        save.disabled = true;
+        saveEdit(ed, legs, odds, stake).catch(function () { playErr.textContent = T.bk_err; playErr.hidden = false; })
+          .then(function () { save.disabled = false; });
+        return;
+      }
       save.disabled = true;
       var ids = legs.map(function (l) { return l.id; }).sort().join(',');
       Book.load(true).then(function (rows) {
@@ -2567,10 +2606,13 @@
           return (r.legs || []).map(function (l) { return l.id; }).sort().join(',') === ids;
         });
         if (dup) { toast(T.bk_dup); return; }
-        return Acct.slips.add({ legs: legs.map(legOf), odds: odds === null ? null : Math.round(odds * 100) / 100,
-          stake: stake === null ? null : Math.round(stake * 100) / 100, cur: stake === null ? null : curOf() }).then(function () {
+        var row = { legs: legs.map(legOf), odds: odds === null ? null : Math.round(odds * 100) / 100,
+          stake: stake === null ? null : Math.round(stake * 100) / 100, cur: stake === null ? null : curOf() };
+        if (nameOf()) row.name = nameOf();
+        return Acct.slips.add(row).then(function () {
           Book.forget();
           playStake.value = '';
+          playName.value = '';
           playOpen(false);
           toast(T.bk_saved);
         });
@@ -2578,6 +2620,62 @@
         playErr.textContent = e && e.code === 'slips_full' ? T.bk_full : T.bk_err;
         playErr.hidden = false;
       }).then(function () { save.disabled = false; });
+    });
+
+    // --- Modifier un coupon du carnet (26/12/2026) : les matchs commencés restent, les autres passent par « Mon coupon » ---
+    var endEdit = function (ed) {
+      BkEdit.set(null);
+      Coupon.set(ed && ed.prev ? ed.prev : []);
+      playStake.value = '';
+      playName.value = '';
+      playOpen(false);
+      mode = 'book';
+      showMode();
+    };
+    var saveEdit = function (ed, legs, odds, stake) {
+      var seen = {}, all = [];
+      ed.keep.concat(legs).forEach(function (l) { if (!seen[l.mid]) { seen[l.mid] = 1; all.push(legOf(l)); } });
+      if (!all.length) { toast(T.bk_edit_empty); return Promise.resolve(); }
+      return Book.load(true).then(function (rows) {
+        var r = rows.filter(function (x) { return x.id === ed.id; })[0];
+        if (!r) { toast(T.bk_edit_gone); endEdit(ed); return; }
+        if (r.res) { toast(T.bk_edit_done); endEdit(ed); return; }
+        var o = odds === undefined ? ed.odds : odds, s = stake === undefined ? ed.stake : stake;
+        var patch = { legs: all, odds: o == null ? null : Math.round(o * 100) / 100,
+          stake: s == null ? null : Math.round(s * 100) / 100, cur: s == null ? null : (ed.cur || curOf()) };
+        if (odds !== undefined) patch.name = nameOf();
+        return Acct.slips.set(ed.id, patch).then(function () {
+          Book.forget();
+          toast(T.bk_edited);
+          endEdit(ed);
+        });
+      });
+    };
+    var startEdit = function (id) {
+      Book.load(true).then(function (rows) {
+        var r = rows.filter(function (x) { return x.id === id; })[0];
+        if (!r) { toast(T.bk_edit_gone); return; }
+        if (r.res) { toast(T.bk_edit_done); return; }
+        var now = Date.now(), keep = [], open = [];
+        (r.legs || []).forEach(function (l) { (new Date(l.ko).getTime() > now ? open : keep).push(l); });
+        var cur = BkEdit.get();
+        BkEdit.set({ id: r.id, d: r.created_at, name: r.name || null, keep: keep, prev: cur ? cur.prev : Coupon.get(), odds: r.odds == null ? null : +r.odds,
+          stake: r.stake == null ? null : +r.stake, cur: r.cur || null });
+        oddsIn.value = '';
+        Coupon.set(open);
+        mode = 'mine';
+        showMode();
+        renderMine();
+        editEl.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'auto' : 'smooth' });
+      }, function () { toast(T.bk_load_err); });
+    };
+    $('#tk-edit-cancel').addEventListener('click', function () { endEdit(BkEdit.get()); });
+    // Enregistrer : avec le formulaire de la cote et de la mise (coupon non vide), sinon tout de suite (matchs commencés seuls)
+    $('#tk-edit-save').addEventListener('click', function () {
+      var ed = BkEdit.get();
+      if (!ed) return;
+      if (Coupon.get().length) { if (playForm.hidden) playBtn.click(); playOdds.focus(); return; }
+      saveEdit(ed, [], undefined, undefined).catch(function () { toast(T.bk_err); });
     });
 
     // --- Mon coupon : ajouter un pari depuis la liste des matchs ---
@@ -2889,7 +2987,24 @@
 
     // --- Mon carnet : coupons joués (réglés tout seuls avec les vrais scores) et bilan ---
     var bk = $('#bk');
-    var bkShown = 20, bkBusy = false, bkAgain = false;
+    var bkShown = 20, bkBusy = false, bkAgain = false, bkVs = [];
+    // Filtre de la liste et mois affiché dans « Mon mois » (26/12/2026)
+    var bkFilter = 'all', bkMonth = null;
+    var monthKey = function (d) { d = new Date(d); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); };
+    var monthAdd = function (k, n) { var p = k.split('-'), d = new Date(+p[0], +p[1] - 1 + n, 1); return monthKey(d); };
+    var monthTxt = function (k) {
+      var p = k.split('-');
+      return cap(new Intl.DateTimeFormat(loc, { month: 'long', year: 'numeric' }).format(new Date(+p[0], +p[1] - 1, 1)));
+    };
+    var monthShort = function (k) {
+      var p = k.split('-');
+      return new Intl.DateTimeFormat(loc, { month: 'short' }).format(new Date(+p[0], +p[1] - 1, 1)).replace('.', '');
+    };
+    // Budget du mois : gardé sur ce téléphone, dans la monnaie du membre (jeu responsable)
+    var Budget = {
+      get: function (cur) { try { var o = JSON.parse(local.get('pb-budget') || 'null'); return o && o.cur === cur && o.v > 0 ? o.v : null; } catch (e) { return null; } },
+      set: function (cur, v) { if (v) local.set('pb-budget', JSON.stringify({ cur: cur, v: v })); else local.del('pb-budget'); }
+    };
     var RES_TXT = { won: T.bk_won, lost: T.bk_lost, void: T.bk_void };
     // État de chaque pari et du coupon ; le résultat gardé dans le compte (réglé ou donné à la main) passe en premier
     var slipView = function (r, R) {
@@ -2932,9 +3047,15 @@
     };
     var slipHtml = function (v) {
       var r = v.r, cur = r.cur;
-      var head = '<div class="dc-head"><span class="pk-res ' + (v.res || 'pend') + '">' + esc(RES_TXT[v.res] || T.bk_pending) + '</span>' +
+      var open = v.legs.some(function (x) { return new Date(x.l.ko).getTime() > Date.now(); });
+      var acts = '<div class="sl-acts"><button class="btn ghost" type="button" data-share="' + esc(r.id) + '">' + IC_SHARE + esc(T.bk_share) + '</button>' +
+        (open ? '<button class="btn ghost" type="button" data-replay="' + esc(r.id) + '">' + IC_REPLAY + esc(T.bk_replay) + '</button>' : '') + '</div>';
+      var head = (r.name ? '<p class="sl-name">' + esc(r.name) + '</p>' : '') +
+        '<div class="dc-head"><span class="pk-res ' + (v.res || 'pend') + '">' + esc(RES_TXT[v.res] || T.bk_pending) + '</span>' +
         '<span class="dc-meta">' + esc(fmt(T.bk_played, { d: F.med.format(new Date(r.created_at)) }) + ' · ' +
         (v.legs.length === 1 ? T.tk_1 : fmt(T.tk_n, { n: v.legs.length }))) + '</span>' +
+        (v.res ? '' : '<button class="sl-edit" type="button" data-edit="' + esc(r.id) + '" aria-label="' + esc(T.bk_edit) + '" title="' +
+          esc(T.bk_edit) + '">' + IC_EDIT + '</button>') +
         '<button class="sl-del" type="button" data-del="' + esc(r.id) + '" aria-label="' + esc(T.bk_del) + '" title="' + esc(T.bk_del) + '">' + IC_TRASH + '</button></div>';
       var cell = function (k, val, cls) { return '<span' + (cls ? ' class="' + cls + '"' : '') + '><small>' + esc(k) + '</small><b>' + esc(val) + '</b></span>'; };
       var foot = cell(T.bk_chance, pctTxt(v.p)) + (r.odds != null ? cell(T.bk_odds, oddsTxt(+r.odds)) : '') +
@@ -2944,7 +3065,7 @@
         esc(r.id) + '">' + IC_WON + esc(T.bk_mark_won) + '</button><button class="btn ghost" type="button" data-mark="lost" data-id="' + esc(r.id) + '">' +
         IC_X + esc(T.bk_mark_lost) + '</button></div></div>' : '';
       return '<article class="dcoupon slip ' + (v.res || 'pend') + '">' + head + '<ol class="dc-legs">' + v.legs.map(legLine).join('') + '</ol>' +
-        '<div class="sl-foot">' + foot + '</div>' + manual + '</article>';
+        '<div class="sl-foot">' + foot + '</div>' + manual + acts + '</article>';
     };
     var sumHtml = function (vs) {
       var c = { won: 0, lost: 0, void: 0, pend: 0 }, ann = 0, by = {}, cnt = 0;
@@ -2979,6 +3100,124 @@
       if (Object.keys(by).length) h += '<p class="bk-note">' + esc(T.bk_money_note) + '</p>';
       return h + '</section>';
     };
+    // --- « Mon mois » (26/12/2026) : dépense, gains, bénéfice, rendement, budget, 6 derniers mois, niveau de risque ---
+    // Un coupon compte dans le mois où il a été joué ; l'argent seulement s'il a une mise (dans la monnaie principale)
+    var mainCur = function (vs) {
+      var n = {};
+      vs.forEach(function (v) { if (v.stake !== null && v.r.cur) n[v.r.cur] = (n[v.r.cur] || 0) + 1; });
+      var best = Object.keys(n).sort(function (a, b) { return n[b] - n[a]; })[0];
+      return best || curOf();
+    };
+    var monthStats = function (vs, k, cur) {
+      var o = { n: 0, won: 0, lost: 0, void: 0, pend: 0, staked: 0, back: 0, play: 0, ann: 0, done: 0, best: null, risk: [] };
+      var RISK = [[0.5, 'bk_risk_low'], [0.2, 'bk_risk_mid'], [0, 'bk_risk_high']];
+      RISK.forEach(function (x) { o.risk.push({ k: x[1], min: x[0], n: 0, won: 0, done: 0, staked: 0, back: 0 }); });
+      vs.forEach(function (v) {
+        if (monthKey(v.r.created_at) !== k) return;
+        o.n += 1;
+        o[v.res || 'pend'] += 1;
+        var g = o.risk.filter(function (x) { return v.p >= x.min; })[0];
+        g.n += 1;
+        if (v.res === 'won' || v.res === 'lost') { o.done += 1; o.ann += v.p; g.done += 1; if (v.res === 'won') g.won += 1; }
+        if (v.stake === null || v.r.cur !== cur) return;
+        if (!v.res) { o.play += v.stake; return; }
+        if (v.back === null) return;
+        o.staked += v.stake; o.back += v.back; g.staked += v.stake; g.back += v.back;
+        var gain = v.back - v.stake;
+        if (gain > 0 && (!o.best || gain > o.best.gain)) o.best = { gain: gain, v: v };
+      });
+      return o;
+    };
+    var monthHtml = function (vs) {
+      if (!vs.length) return '';
+      var cur = mainCur(vs), now = monthKey(new Date());
+      if (!bkMonth) bkMonth = now;
+      var first = vs.reduce(function (a, v) { var m = monthKey(v.r.created_at); return m < a ? m : a; }, now);
+      var o = monthStats(vs, bkMonth, cur), pr = o.back - o.staked;
+      var spent = o.staked + o.play;
+      var cell = function (k, val, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + '><small>' + esc(k) + '</small><b>' + val + '</b></div>'; };
+      var sign = function (x) { return (x > 0 ? '+' : '') + cash(x, cur); };
+      var h = '<section class="card bk-month" aria-labelledby="bkm-t"><div class="bkm-nav">' +
+        '<button type="button" class="bkm-go" data-month="-1" aria-label="' + esc(T.bk_m_prev) + '"' + (bkMonth <= first ? ' disabled' : '') + '>' + IC_PREV + '</button>' +
+        '<h2 id="bkm-t">' + esc(T.bk_m_title) + ' · ' + esc(monthTxt(bkMonth)) + '</h2>' +
+        '<button type="button" class="bkm-go" data-month="1" aria-label="' + esc(T.bk_m_next) + '"' + (bkMonth >= now ? ' disabled' : '') + '>' + IC_NEXT + '</button></div>';
+      if (!o.n) return h + '<p class="bk-note">' + esc(T.bk_m_none) + '</p></section>';
+      h += '<div class="bkm-hero ' + (pr > 0 ? 'up' : pr < 0 ? 'down' : '') + '"><small>' + esc(T.bk_m_profit) + '</small><b>' + esc(sign(pr)) + '</b>' +
+        (o.staked ? '<span>' + esc(fmt(T.bk_m_roi, { r: (pr >= 0 ? '+' : '') + pctTxt(pr / o.staked) })) + '</span>' : '') + '</div>';
+      h += '<div class="an-grid three bkm-money">' + cell(T.bk_m_spent, esc(cash(spent, cur))) + cell(T.bk_m_back, esc(cash(o.back, cur))) +
+        cell(T.bk_m_play, esc(cash(o.play, cur))) + '</div>';
+      h += '<p class="bkm-line">' + esc(fmt(T.bk_m_count, { n: o.n, w: o.won, l: o.lost, p: o.pend })) +
+        (o.done ? ' · ' + esc(fmt(T.bk_m_rate, { r: pctTxt(o.won / o.done), a: pctTxt(o.ann / o.done) })) : '') + '</p>';
+      if (o.best) h += '<p class="bkm-line">' + esc(fmt(T.bk_m_best, { g: '+' + cash(o.best.gain, cur), d: F.med.format(new Date(o.best.v.r.created_at)) })) + '</p>';
+      // Budget du mois
+      var bud = Budget.get(cur);
+      h += '<div class="bkm-budget">';
+      if (bud) {
+        var r = spent / bud;
+        h += '<div class="bkm-btop"><span>' + esc(T.bk_b_title) + '</span><b>' + esc(cash(spent, cur) + ' / ' + cash(bud, cur)) + '</b></div>' +
+          '<i class="meter"><i class="' + (r >= 1 ? 'over' : r >= 0.8 ? 'mid' : 'hi') + '" style="width: ' + (Math.min(r, 1) * 100).toFixed(1) + '%"></i></i>' +
+          '<p class="bk-note' + (r >= 1 ? ' bkm-warn' : '') + '">' + esc(r >= 1 ? fmt(T.bk_b_over, { m: cash(spent - bud, cur) }) :
+            r >= 0.8 ? fmt(T.bk_b_near, { m: cash(bud - spent, cur) }) : fmt(T.bk_b_left, { m: cash(bud - spent, cur) })) + '</p>';
+      } else h += '<p class="bk-note">' + esc(T.bk_b_none) + '</p>';
+      h += '<div class="bkm-bform"><label class="field">' + esc(fmt(T.bk_b_label, { c: curSym(cur) })) +
+        '<input id="bkm-bud" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="' + (bud ? esc(String(bud)) : '') + '"></label>' +
+        '<button class="btn ghost" type="button" id="bkm-bud-save" data-cur="' + esc(cur) + '">' + esc(T.bk_b_save) + '</button></div></div>';
+      // 6 derniers mois : bénéfice
+      var ks = [];
+      for (var i = 5; i >= 0; i--) ks.push(monthAdd(now, -i));
+      var prs = ks.map(function (m) { var x = monthStats(vs, m, cur); return x.back - x.staked; });
+      var top = Math.max.apply(null, prs.map(Math.abs)) || 1;
+      h += '<h3 class="bkm-sub">' + esc(T.bk_m_trend) + '</h3><ol class="bkm-bars">' + ks.map(function (m, j) {
+        var x = prs[j], hgt = (Math.abs(x) / top * 46).toFixed(1);
+        var short = Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(1).replace('.', lang === 'fr' ? ',' : '.') + ' M' :
+          Math.abs(x) >= 1e3 ? Math.round(x / 1e3) + ' k' : String(Math.round(x));
+        return '<li class="' + (m === bkMonth ? 'on' : '') + '" title="' + esc(monthTxt(m) + T.colon + sign(x)) + '"><span class="bkm-col">' +
+          (x ? '<i class="' + (x > 0 ? 'up' : 'down') + '" style="height: ' + hgt + '%"></i>' : '') + '</span><b>' +
+          esc(x ? (x > 0 ? '+' : '') + short : '0') + '</b><small>' + esc(monthShort(m)) + '</small></li>';
+      }).join('') + '</ol>';
+      // Par niveau de risque (chance annoncée du coupon)
+      var rows = o.risk.filter(function (g) { return g.n; });
+      if (rows.length) {
+        h += '<h3 class="bkm-sub">' + esc(T.bk_risk_title) + '</h3><ul class="bkm-risk">' + rows.map(function (g) {
+          var gp = g.back - g.staked;
+          return '<li><span><b>' + esc(T[g.k]) + '</b><small>' + esc(fmt(T.bk_risk_line, { n: g.n, w: g.won, d: g.done })) + '</small></span>' +
+            (g.staked ? '<em class="' + (gp > 0 ? 'up' : gp < 0 ? 'down' : '') + '">' + esc(sign(gp)) + '</em>' : '') + '</li>';
+        }).join('') + '</ul>';
+      }
+      return h + '<p class="bk-note">' + esc(T.bk_m_note) + '</p></section>';
+    };
+    var FILTERS = ['all', 'pend', 'won', 'lost', 'void'];
+    var filterHtml = function (vs) {
+      var n = { all: vs.length, pend: 0, won: 0, lost: 0, void: 0 };
+      vs.forEach(function (v) { n[v.res || 'pend'] += 1; });
+      return '<div class="chips bk-filter" role="group" aria-label="' + esc(T.bk_f_label) + '">' + FILTERS.filter(function (f) { return f === 'all' || n[f]; })
+        .map(function (f) {
+          return '<button type="button" class="chip" data-filter="' + f + '" aria-pressed="' + (bkFilter === f) + '">' + esc(T['bk_f_' + f]) + ' · ' + n[f] + '</button>';
+        }).join('') + '</div>';
+    };
+    var shareSlip = function (v) {
+      var r = v.r, mark = { won: '✅', lost: '❌', void: '↩️' };
+      var lines = [r.name ? T.tk_share_head + ' · ' + r.name : T.tk_share_head];
+      v.legs.forEach(function (x, i) { lines.push((mark[x.shown] || '⏳') + ' ' + (i + 1) + '. ' + x.l.h + ' – ' + x.l.a + T.colon + x.l.l); });
+      var tail = [RES_TXT[v.res] || T.bk_pending, fmt(T.tk_share_chance, { p: pctTxt(v.p), f: oddsTxt(1 / v.p) })];
+      if (r.odds != null) tail.push(T.bk_odds + ' ' + oddsTxt(+r.odds));
+      lines.push(tail.join(' · '));
+      lines.push(location.origin + '/' + lang + '/');
+      var text = lines.join('\n');
+      if (navigator.share) navigator.share({ text: text }).catch(noop);
+      else win.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    };
+    var replaySlip = function (v) {
+      var now = Date.now(), open = v.legs.map(function (x) { return x.l; }).filter(function (l) { return new Date(l.ko).getTime() > now; });
+      if (!open.length) { toast(T.bk_replay_none); return; }
+      var mids = {}, legs = [];
+      open.forEach(function (l) { mids[l.mid] = 1; legs.push(legOf(l)); });
+      Coupon.get().forEach(function (l) { if (!mids[l.mid]) legs.push(l); });
+      Coupon.set(legs);
+      toast(fmt(T.bk_replayed, { n: open.length }));
+      mode = 'mine';
+      showMode();
+    };
     var renderBook = function () {
       var st = Acct.get();
       if (!st || !st.user) { bk.innerHTML = ''; return; }
@@ -2994,9 +3233,14 @@
           v.r.res = v.auto;
           Acct.slips.set(v.r.id, { res: v.auto, settled_at: new Date().toISOString() }).catch(noop);
         });
+        bkVs = vs;
         if (!vs.length) { bk.innerHTML = '<p class="empty">' + esc(T.bk_empty) + '</p>'; return; }
-        bk.innerHTML = sumHtml(vs) + '<div class="bk-list">' + vs.slice(0, bkShown).map(slipHtml).join('') + '</div>' +
-          (vs.length > bkShown ? '<button class="btn ghost bk-more" type="button" id="bk-more">' + esc(T.bk_more) + '</button>' : '');
+        var list = vs.filter(function (v) { return bkFilter === 'all' || (v.res || 'pend') === bkFilter; });
+        if (!list.length && bkFilter !== 'all') { bkFilter = 'all'; list = vs; }
+        var keepFocus = doc.activeElement && doc.activeElement.id === 'bkm-bud';
+        bk.innerHTML = monthHtml(vs) + sumHtml(vs) + filterHtml(vs) + '<div class="bk-list">' + list.slice(0, bkShown).map(slipHtml).join('') + '</div>' +
+          (list.length > bkShown ? '<button class="btn ghost bk-more" type="button" id="bk-more">' + esc(T.bk_more) + '</button>' : '');
+        if (keepFocus) bk.querySelector('#bkm-bud').focus();
       }, function () {
         if (alive()) bk.innerHTML = '<p class="empty">' + esc(T.bk_load_err) + '</p>';
       }).then(function () {
@@ -3007,6 +3251,26 @@
     bk.addEventListener('click', function (e) {
       var more = e.target.closest('#bk-more');
       if (more) { bkShown += 20; renderBook(); return; }
+      var byId = function (id) { return bkVs.filter(function (v) { return v.r.id === id; })[0]; };
+      var fb = e.target.closest('[data-filter]');
+      if (fb) { bkFilter = fb.dataset.filter; bkShown = 20; renderBook(); return; }
+      var mb = e.target.closest('[data-month]');
+      if (mb) { bkMonth = monthAdd(bkMonth || monthKey(new Date()), +mb.dataset.month); renderBook(); return; }
+      var sh = e.target.closest('[data-share]');
+      if (sh) { var sv = byId(sh.dataset.share); if (sv) shareSlip(sv); return; }
+      var rp = e.target.closest('[data-replay]');
+      if (rp) { var rv = byId(rp.dataset.replay); if (rv) replaySlip(rv); return; }
+      var bs = e.target.closest('#bkm-bud-save');
+      if (bs) {
+        var bv = parseNum(bk.querySelector('#bkm-bud').value);
+        if (bv !== null && !(bv > 0 && bv <= 1e9)) { toast(T.bk_bad_stake); return; }
+        Budget.set(bs.dataset.cur, bv);
+        toast(bv ? T.bk_b_saved : T.bk_b_cleared);
+        renderBook();
+        return;
+      }
+      var edb = e.target.closest('[data-edit]');
+      if (edb) { startEdit(edb.dataset.edit); return; }
       var del = e.target.closest('[data-del]');
       if (del) {
         if (!win.confirm(T.bk_del_q)) return;
@@ -3019,6 +3283,9 @@
         Acct.slips.set(mk.dataset.id, { res: mk.dataset.mark, settled_at: new Date().toISOString() })
           .then(function () { Book.forget(); renderBook(); }, function () { mk.disabled = false; toast(T.bk_err); });
       }
+    });
+    bk.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.id === 'bkm-bud') { e.preventDefault(); bk.querySelector('#bkm-bud-save').click(); }
     });
     var lockLink = box.querySelector('.book-lock a');
     if (lockLink) lockLink.addEventListener('click', function () { local.set('pb-next', location.pathname); });
