@@ -1726,6 +1726,7 @@ def _site_pages(env: Environment, hist: dict, today: str, slugs: set, sim: dict 
                                      "/logos/*\n  Cache-Control: public, max-age=31536000, immutable\n", encoding="utf-8")
 
 
+GOOGLE_VERIFY = "googledda737b8c4b527af"   # fichier donné par Google Search Console (public, pas un secret)
 SEO_SKIP = ("office/", "app/", "404.html", "lk")   # jamais proposés à Google
 
 
@@ -1750,6 +1751,8 @@ def _write_seo(site_url: str, now: datetime) -> None:
     (PUBLIC / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                         + rows + "</urlset>\n", encoding="utf-8")
+    # Preuve que le site est à nous pour Google Search Console (27/12/2026) : à garder, même après la vérification
+    (PUBLIC / f"{GOOGLE_VERIFY}.html").write_text(f"google-site-verification: {GOOGLE_VERIFY}.html", encoding="utf-8")
     (PUBLIC / "robots.txt").write_text("User-agent: *\nAllow: /\nDisallow: /office/\nDisallow: /data/\n"
                                        "Disallow: /lk\nDisallow: /live/\n\n"
                                        f"Sitemap: {site_url}/sitemap.xml\n", encoding="utf-8")

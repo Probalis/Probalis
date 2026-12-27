@@ -37,4 +37,5 @@ def test_plan_du_site_et_robots(tmp_path, monkeypatch):
     assert "<loc>https://probalis.online/</loc>" in sm and "https://probalis.online/fr/match/a-b.html" in sm
     assert "compte" not in sm and "office" not in sm
     rb = (tmp_path / "robots.txt").read_text(encoding="utf-8")
+    assert (tmp_path / "googledda737b8c4b527af.html").read_text(encoding="utf-8").startswith("google-site-verification:")
     assert "Sitemap: https://probalis.online/sitemap.xml" in rb and "Disallow: /office/" in rb
