@@ -39,3 +39,33 @@ def test_plan_du_site_et_robots(tmp_path, monkeypatch):
     rb = (tmp_path / "robots.txt").read_text(encoding="utf-8")
     assert (tmp_path / "googledda737b8c4b527af.html").read_text(encoding="utf-8").startswith("google-site-verification:")
     assert "Sitemap: https://probalis.online/sitemap.xml" in rb and "Disallow: /office/" in rb
+
+
+def test_page_telecharger(tmp_path, monkeypatch):
+    """Page Télécharger (27/12/2026) : pages FR/EN, profil iPhone, version publiée ; APK seulement s'il existe."""
+    import plistlib
+    from probalis.site import build
+    monkeypatch.setattr(build, "PUBLIC", tmp_path)
+    monkeypatch.setattr(build, "APK", tmp_path / "absent.apk")
+    monkeypatch.setenv("ANDROID_CERT_SHA256", "AA:BB")
+    from jinja2 import Environment, FileSystemLoader, select_autoescape
+    from probalis.site.icons import icon, logo_mark
+    env = Environment(loader=FileSystemLoader(build.HERE / "templates"), autoescape=select_autoescape(["html"]))
+    env.globals.update(icon=icon, logo_mark=logo_mark)
+    build._write_download(env, "https://probalis.online", "v1")
+    fr = (tmp_path / "telecharger" / "index.html").read_text(encoding="utf-8")
+    en = (tmp_path / "download" / "index.html").read_text(encoding="utf-8")
+    assert "Télécharge Probalis" in fr and "Download Probalis" in en
+    assert "probalis.apk" not in fr          # pas encore d'APK : on montre l'installation par Chrome
+    prof = plistlib.loads((tmp_path / "telecharger" / "probalis.mobileconfig").read_bytes())
+    assert prof["PayloadContent"][0]["URL"].startswith("https://probalis.online/app/")
+    import json
+    assert json.loads((tmp_path / "app-version.json").read_text())["code"] >= 1
+    assert "AA:BB" in (tmp_path / ".well-known" / "assetlinks.json").read_text()
+    # Avec un APK : bouton de téléchargement et taille
+    apk = tmp_path / "p.apk"
+    apk.write_bytes(b"0" * 2_000_000)
+    monkeypatch.setattr(build, "APK", apk)
+    build._write_download(env, "https://probalis.online", "v1")
+    fr = (tmp_path / "telecharger" / "index.html").read_text(encoding="utf-8")
+    assert "/telecharger/probalis.apk" in fr and "1,9" in fr

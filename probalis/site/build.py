@@ -1711,11 +1711,12 @@ def _site_pages(env: Environment, hist: dict, today: str, slugs: set, sim: dict 
             qr=Markup(code.replace('aria-label="QR"', f'aria-label="{escape(s["qr_label"])}"')),
             contact=site.get("contact_email"), year=now.year, ld=ld, js=js, shot=_shot_fn(lang), cfg=cfg,
             credit=i18n.UI[lang]["data_credit_api" if odds_api else "data_credit"], odds_api=odds_api,
-            ref=config.referral_view())
+            ref=config.referral_view(), dl_url=DOWNLOAD_PAGES[lang])
         out.write_text(page, encoding="utf-8")
     app_dir = PUBLIC / "app"
     app_dir.mkdir(exist_ok=True)
     (app_dir / "index.html").write_text(env.get_template("launch.html").render(), encoding="utf-8")
+    _write_download(env, site_url, version)
     # Lien d'invitation court, à partager : /i/CODE → page d'invitation (Cloudflare Pages, fichier _redirects)
     (PUBLIC / "_redirects").write_text("/i/:code  /fr/invite.html?c=:code  302\n", encoding="utf-8")
     # Probalis Office (l'appli de l'administrateur) : jamais dans les moteurs de recherche
@@ -1723,7 +1724,99 @@ def _site_pages(env: Environment, hist: dict, today: str, slugs: set, sim: dict 
     (PUBLIC / "_headers").write_text("https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n"
                                      "https://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n"
                                      "/office/*\n  X-Robots-Tag: noindex, nofollow\n"
+                                     "/telecharger/probalis.apk\n  Content-Type: application/vnd.android.package-archive\n"
+                                     "  Content-Disposition: attachment; filename=Probalis.apk\n  Cache-Control: no-cache\n"
+                                     "/telecharger/probalis.mobileconfig\n  Content-Type: application/x-apple-aspen-config\n"
+                                     "/.well-known/assetlinks.json\n  Content-Type: application/json\n"
+                                     "/app-version.json\n  Cache-Control: no-cache\n"
                                      "/logos/*\n  Cache-Control: public, max-age=31536000, immutable\n", encoding="utf-8")
+
+
+APP_VERSION = ROOT / "probalis" / "app_version.json"   # version de l'appli à installer (Android, iPhone, ordinateur)
+APK = ROOT / "data" / "android" / "probalis.apk"          # posé par la construction (dernière « release » android-v*)
+DOWNLOAD_PAGES = {"fr": "/telecharger/", "en": "/download/"}
+
+
+def _mobileconfig(site_url: str) -> str:
+    """Profil iPhone (« web clip ») : pose l'icône Probalis sur l'écran d'accueil, ouverte en plein écran.
+    Méthode permise par Apple (pas une appli signée) ; le profil n'installe rien d'autre et se retire dans Réglages."""
+    import base64
+    icon_b64 = base64.b64encode((ROOT / "brand" / "png" / "apple-touch-icon-180.png").read_bytes()).decode()
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>FullScreen</key><true/>
+      <key>IgnoreManifestScope</key><false/>
+      <key>Icon</key><data>{icon_b64}</data>
+      <key>IsRemovable</key><true/>
+      <key>Label</key><string>Probalis</string>
+      <key>Precomposed</key><true/>
+      <key>URL</key><string>{site_url}/app/?src=ios</string>
+      <key>PayloadType</key><string>com.apple.webClip.managed</string>
+      <key>PayloadVersion</key><integer>1</integer>
+      <key>PayloadIdentifier</key><string>online.probalis.webclip</string>
+      <key>PayloadUUID</key><string>7E0C1B52-2F7A-4C55-9C41-6B1F0E2D9A11</string>
+      <key>PayloadDisplayName</key><string>Probalis</string>
+    </dict>
+  </array>
+  <key>PayloadDisplayName</key><string>Probalis</string>
+  <key>PayloadDescription</key><string>Ajoute l'icône Probalis sur ton écran d'accueil / Adds the Probalis icon to your home screen.</string>
+  <key>PayloadOrganization</key><string>Probalis</string>
+  <key>PayloadIdentifier</key><string>online.probalis.profile</string>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadUUID</key><string>3B6F2C84-8D1E-4A0B-B7E2-5C9A1D4F6E20</string>
+  <key>PayloadVersion</key><integer>1</integer>
+  <key>PayloadRemovalDisallowed</key><false/>
+</dict>
+</plist>
+"""
+
+
+def _write_download(env, site_url: str, version: str) -> None:
+    """Page « Télécharger » (/telecharger/ et /download/), APK, profil iPhone, version publiée et lien appli ↔ site."""
+    ver = json.loads(APP_VERSION.read_text(encoding="utf-8"))
+    (PUBLIC / "app-version.json").write_text(json.dumps({"name": ver["name"], "code": ver["code"], "date": ver["date"]}),
+                                             encoding="utf-8")
+    dl = PUBLIC / "telecharger"
+    dl.mkdir(exist_ok=True)
+    apk = None
+    if APK.exists() and APK.stat().st_size > 100_000:
+        shutil.copyfile(APK, dl / "probalis.apk")
+        apk = {"mb": f"{APK.stat().st_size / 1_048_576:.1f}".replace(".", ",")}
+    (dl / "probalis.mobileconfig").write_text(_mobileconfig(site_url), encoding="utf-8")
+    # Lien appli Android ↔ site (sans lui, une barre d'adresse s'affiche en haut de l'appli) : empreinte publique de la clé
+    sha = os.environ.get("ANDROID_CERT_SHA256", "").strip()
+    if sha:
+        wk = PUBLIC / ".well-known"
+        wk.mkdir(exist_ok=True)
+        (wk / "assetlinks.json").write_text(json.dumps([{
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {"namespace": "android_app", "package_name": "online.probalis.app",
+                       "sha256_cert_fingerprints": [x.strip() for x in sha.split(",") if x.strip()]}}], indent=2),
+            encoding="utf-8")
+    for lang, here in DOWNLOAD_PAGES.items():
+        other = "en" if lang == "fr" else "fr"
+        d = site_text.DOWNLOAD[lang]
+        if lang == "en" and apk:
+            apk_l = {"mb": apk["mb"].replace(",", ".")}
+        else:
+            apk_l = apk
+        ld = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Probalis",
+              "operatingSystem": "Android, iOS, Windows, macOS", "applicationCategory": "SportsApplication",
+              "softwareVersion": ver["name"], "url": site_url + here, "inLanguage": lang,
+              "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}
+        if apk:
+            ld["downloadUrl"] = site_url + "/telecharger/probalis.apk"
+        out = PUBLIC / here.strip("/") / "index.html"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(env.get_template("download.html").render(
+            lang=lang, d=d, site_url=site_url, here=here, other=other, other_url=DOWNLOAD_PAGES[other],
+            home=SITE_PAGES[lang], version=version, apk=apk_l, ld=ld,
+            ver={"name": ver["name"], "notes": ver["notes_" + lang]}), encoding="utf-8")
 
 
 GOOGLE_VERIFY = "googledda737b8c4b527af"   # fichier donné par Google Search Console (public, pas un secret)

@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Version commune à l'appli et au site (page Télécharger, avis de mise à jour)
+def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../probalis/app_version.json'))
+def site = 'https://probalis.online'
+
+android {
+    namespace 'online.probalis.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'online.probalis.app'
+        minSdk 21
+        targetSdk 35
+        versionCode appVersion.code
+        versionName appVersion.name
+        // L'appli dit au site quelle version est installée (avis « nouvelle version » dans l'appli)
+        resValue 'string', 'launch_url', "${site}/app/?src=android&av=${appVersion.code}"
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'probalis'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

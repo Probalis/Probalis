@@ -48,7 +48,7 @@
       <a href="#visite">{{ s.nav_tour }}</a>
       <a href="#preuve">{{ s.nav_proof }}</a>
       <a href="#prix">{{ s.nav_price }}</a>
-      <a href="#installer">{{ s.nav_install }}</a>
+      <a href="{{ dl_url }}">{{ s.nav_install }}</a>
     </nav>
     <div class="hd-act">
       <a class="hd-lang" href="{{ other_url }}" hreflang="{{ other }}" lang="{{ other }}" aria-label="{{ s.other_lang_label }}" title="{{ s.other_lang_label }}">{{ s.other_lang_short }}</a>
@@ -283,6 +283,7 @@
     <div class="inst-copy">
       <h2 id="inst-h">{{ s.inst_h2 }}</h2>
       <p>{{ s.inst_lead }}</p>
+      <p><a class="btn btn-ghost" href="{{ dl_url }}">{{ icon('download', 18, 2.2) }}<span>{{ s.inst_all }}</span></a></p>
     </div>
     <div class="inst-card" id="inst">
       <div class="ip ip-prompt">
@@ -357,6 +358,7 @@
       <nav aria-labelledby="ft-more">
         <h3 id="ft-more">{{ s.foot_more }}</h3>
         <ul>
+          <li><a href="{{ dl_url }}">{{ s.inst_all }}</a></li>
           <li><a href="{{ app }}premium.html">{{ s.foot_premium }}</a></li>
           <li><a href="{{ app }}jeu-responsable.html">{{ t.legal_responsible }}</a></li>
           <li><a href="{{ app }}conditions.html">{{ t.legal_terms }}</a></li>

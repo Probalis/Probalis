@@ -13,6 +13,8 @@
 {# Point d'entrée de l'appli installée : ouvre l'appli dans la langue choisie (le site vitrine est à la racine) #}
 <script>
 (function () {
+  // Appli Android (27/12/2026) : elle ouvre /app/?src=android&av=<numéro de version> ; on garde ce numéro
+  try { var q = new URLSearchParams(location.search), av = q.get('av'); if (av && /^\d+$/.test(av)) localStorage.setItem('pb_av', av); } catch (e) {}
   var lang = null;
   try { lang = localStorage.getItem('lang'); } catch (e) {}
   if (lang !== 'fr' && lang !== 'en') {

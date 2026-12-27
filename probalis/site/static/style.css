@@ -676,6 +676,14 @@ html.premium .tabbar a[data-tab="compte"]::before { content: ""; position: absol
   padding: 10px 16px; border-radius: 20px; background: var(--strong); color: var(--strong-ink); font-size: 13px; font-weight: 700;
   box-shadow: var(--shadow-nav); }
 
+/* Bandeau « nouvelle version de l'appli Android » (27/12/2026) */
+.upd-bar { position: fixed; z-index: 31; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px; border-radius: 20px; background: var(--strong); color: var(--strong-ink); font-size: 13px; font-weight: 700;
+  box-shadow: var(--shadow-nav); }
+.upd-bar a { color: inherit; background: rgba(255,255,255,.16); padding: 6px 12px; border-radius: 14px; text-decoration: none; white-space: nowrap; }
+.upd-bar button { background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; padding: 4px 8px; cursor: pointer; }
+
 @media (max-width: 360px) { .tabbar a { font-size: 10px; } .top-date { display: none; } }
 
 @media (max-width: 360px) {

@@ -183,6 +183,7 @@ SITE = {
         "prem_cta": "Découvrir Premium",
 
         "inst_h2": "Installe Probalis en 10 secondes.",
+        "inst_all": "Télécharger : Android (APK), iPhone, ordinateur",
         "inst_lead": "Pas besoin du Play Store ni de l'App Store : l'appli s'installe depuis ton navigateur, prend très peu de place "
                      "et s'ouvre comme les autres, depuis ton écran d'accueil.",
         "inst_prompt_btn": "Installer Probalis",
@@ -453,6 +454,7 @@ SITE = {
         "prem_cta": "Discover Premium",
 
         "inst_h2": "Install Probalis in 10 seconds.",
+        "inst_all": "Download: Android (APK), iPhone, computer",
         "inst_lead": "No Play Store or App Store needed: the app installs from your browser, takes very little space and opens like "
                      "any other, from your home screen.",
         "inst_prompt_btn": "Install Probalis",
@@ -575,3 +577,76 @@ SITE["fr"] = _fr_typo(SITE["fr"])
 # Monnaies proposées dans le bloc des prix (la première est celle affichée sans JavaScript)
 CURRENCIES = {"fr": ["XAF", "EUR"], "en": ["USD", "NGN", "GHS", "KES"]}
 CURRENCY_LABEL = {"XAF": "FCFA", "XOF": "FCFA", "EUR": "€", "USD": "$", "NGN": "₦", "GHS": "GH₵", "KES": "KSh"}
+
+# Page « Télécharger » (27/12/2026) : appli Android (APK), iPhone (profil qui pose l'icône) et ordinateur
+DOWNLOAD = {
+    "fr": {
+        "title": "Télécharger Probalis : Android, iPhone et ordinateur",
+        "description": "Installe l'appli Probalis gratuitement : fichier APK pour Android, icône pour iPhone et appli pour "
+                       "ordinateur. Sans Play Store ni App Store.",
+        "h1": "Télécharge Probalis",
+        "lead": "Choisis ton appareil. L'installation prend moins d'une minute, et l'appli se met ensuite à jour toute seule.",
+        "for_you": "Ton appareil", "open_app": "Ouvrir l'appli", "other_short": "EN",
+        "android_p": "L'appli Probalis pour Android, en plein écran, avec son icône et ses notifications.",
+        "android_btn": "Télécharger l'APK",
+        "android_meta": "Version {v} · {mb} Mo · Android 5 ou plus récent",
+        "android_steps": ["Touche « Télécharger l'APK », puis ouvre le fichier téléchargé.",
+                          "Si ton téléphone le demande, autorise l'installation depuis ton navigateur (Chrome, Opera…).",
+                          "Touche « Installer » : l'icône Probalis arrive sur ton écran."],
+        "android_soon": "Le fichier APK arrive très bientôt. En attendant, tu peux déjà installer Probalis depuis Chrome :",
+        "android_pwa": ["Ouvre probalis.online dans Chrome.", "Touche le menu ⋮ en haut à droite.",
+                        "Touche « Installer l'application »."],
+        "ios_p": "Apple ne permet pas d'installer un fichier comme sur Android. Ce bouton pose l'icône Probalis sur ton "
+                 "écran d'accueil, et l'appli s'ouvre en plein écran.",
+        "ios_btn": "Installer sur iPhone",
+        "ios_steps": ["Ouvre cette page dans Safari et touche « Installer sur iPhone », puis « Autoriser ».",
+                      "Ouvre Réglages : touche « Profil téléchargé » en haut, puis « Installer ».",
+                      "L'icône Probalis est sur ton écran d'accueil."],
+        "ios_alt": "Autre façon, sans profil : dans Safari, touche Partager (le carré avec une flèche), puis « Sur "
+                   "l'écran d'accueil ».",
+        "desk_h": "Ordinateur",
+        "desk_p": "Sur Windows, Mac ou Linux : Probalis s'ouvre dans sa propre fenêtre, avec son icône sur le bureau.",
+        "desk_btn": "Installer sur cet ordinateur",
+        "desk_steps": ["Ouvre probalis.online dans Chrome ou Edge.",
+                       "Clique sur l'icône d'installation à droite de la barre d'adresse (un écran avec une flèche).",
+                       "Clique sur « Installer »."],
+        "desk_done": "C'est fait : Probalis est installé sur cet ordinateur.",
+        "ver_h": "Nouveautés de la version {v}",
+        "ver_auto": "Les analyses et les pages se mettent à jour toutes seules. Pour une nouvelle version de l'appli "
+                    "Android, l'appli te prévient elle-même.",
+    },
+    "en": {
+        "title": "Download Probalis: Android, iPhone and computer",
+        "description": "Install the Probalis app for free: APK file for Android, home-screen icon for iPhone and an app "
+                       "for your computer. No Play Store or App Store needed.",
+        "h1": "Download Probalis",
+        "lead": "Pick your device. Installing takes less than a minute, and the app then updates itself.",
+        "for_you": "Your device", "open_app": "Open the app", "other_short": "FR",
+        "android_p": "The Probalis app for Android, full screen, with its icon and notifications.",
+        "android_btn": "Download the APK",
+        "android_meta": "Version {v} · {mb} MB · Android 5 or newer",
+        "android_steps": ["Tap “Download the APK”, then open the downloaded file.",
+                          "If your phone asks, allow installs from your browser (Chrome, Opera…).",
+                          "Tap “Install”: the Probalis icon appears on your screen."],
+        "android_soon": "The APK file is coming very soon. Meanwhile you can already install Probalis from Chrome:",
+        "android_pwa": ["Open probalis.online in Chrome.", "Tap the ⋮ menu at the top right.", "Tap “Install app”."],
+        "ios_p": "Apple doesn't allow installing a file like on Android. This button puts the Probalis icon on your "
+                 "home screen, and the app opens full screen.",
+        "ios_btn": "Install on iPhone",
+        "ios_steps": ["Open this page in Safari, tap “Install on iPhone”, then “Allow”.",
+                      "Open Settings: tap “Profile Downloaded” at the top, then “Install”.",
+                      "The Probalis icon is on your home screen."],
+        "ios_alt": "Another way, without a profile: in Safari, tap Share (the square with an arrow), then “Add to Home "
+                   "Screen”.",
+        "desk_h": "Computer",
+        "desk_p": "On Windows, Mac or Linux: Probalis opens in its own window, with its icon on your desktop.",
+        "desk_btn": "Install on this computer",
+        "desk_steps": ["Open probalis.online in Chrome or Edge.",
+                       "Click the install icon on the right of the address bar (a screen with an arrow).",
+                       "Click “Install”."],
+        "desk_done": "Done: Probalis is installed on this computer.",
+        "ver_h": "What's new in version {v}",
+        "ver_auto": "Analyses and pages update themselves. When a new Android app version is out, the app tells you.",
+    },
+}
+DOWNLOAD["fr"] = _fr_typo(DOWNLOAD["fr"])

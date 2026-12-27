@@ -4706,6 +4706,38 @@
   Lk.boot(function () { init(doc); });
   Acct.boot();
 
+  // ---------- Nouvelle version de l'appli Android (27/12/2026) ----------
+  // L'appli Android ouvre /app/?src=android&av=<code> : launch.html garde ce numéro (pb_av). Si le site annonce un
+  // numéro plus grand (/app-version.json), un bandeau propose la mise à jour (une fois par jour au plus).
+  // Le contenu (analyses, pages) se met à jour tout seul : seul l'APK (icône, droits du téléphone) demande ce geste.
+  (function () {
+    var av = 0, seen = '';
+    try { av = +(localStorage.getItem('pb_av') || 0); seen = localStorage.getItem('pb_av_seen') || ''; } catch (e) {}
+    var day = new Date().toISOString().slice(0, 10);
+    if (!av || seen === day || !win.fetch) return;
+    fetch('/app-version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      if (!v || !(+v.code > av)) return;
+      var fr = lang === 'fr';
+      var bar = doc.createElement('div');
+      bar.className = 'upd-bar';
+      bar.setAttribute('role', 'status');
+      var txt = doc.createElement('span');
+      txt.textContent = (fr ? 'Nouvelle version de l\'appli : ' : 'New app version: ') + v.name;
+      var go = doc.createElement('a');
+      go.href = fr ? '/telecharger/' : '/download/';
+      go.textContent = fr ? 'Mettre à jour' : 'Update';
+      var x = doc.createElement('button');
+      x.type = 'button';
+      x.setAttribute('aria-label', fr ? 'Plus tard' : 'Later');
+      x.textContent = '×';
+      var later = function () { try { localStorage.setItem('pb_av_seen', day); } catch (e) {} bar.remove(); };
+      x.addEventListener('click', later);
+      go.addEventListener('click', function () { try { localStorage.setItem('pb_av_seen', day); } catch (e) {} });
+      bar.appendChild(txt); bar.appendChild(go); bar.appendChild(x);
+      doc.body.appendChild(bar);
+    }).catch(noop);
+  })();
+
   // ---------- Application installable (elle a besoin d'Internet : rien n'est gardé pour le mode hors connexion) ----------
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     win.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(noop); });

@@ -1,0 +1,66 @@
+# Appli Android de Probalis (27/12/2026) : fabrique l'APK signé et le publie (release GitHub « android-v<version> »).
+# Lancement à la main (onglet Actions → « Appli Android ») après avoir changé probalis/app_version.json.
+# La construction du site recopie ensuite cet APK dans https://probalis.online/telecharger/probalis.apk.
+name: Appli Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier la clé de signature
+        id: cle
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # Sans clé : essai de fabrication seulement (rien n'est publié)
+          if [ -z "$KS" ] || [ -z "$KP" ]; then
+            echo "::warning::Clé de signature absente : essai seulement. Lancer une fois scripts/cle-android.ps1."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/probalis.jks"
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Essai de fabrication (sans clé)
+        if: steps.cle.outputs.ok == '0'
+        working-directory: android
+        run: gradle --no-daemon assembleDebug && ls -l app/build/outputs/apk/debug/
+
+      - name: Fabriquer l'APK signé
+        if: steps.cle.outputs.ok == '1'
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/probalis.jks
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Publier l'APK
+        if: steps.cle.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(python3 -c "import json;print(json.load(open('probalis/app_version.json'))['name'])")
+          cp android/app/build/outputs/apk/release/app-release.apk probalis.apk
+          ls -l probalis.apk
+          notes=$(python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('probalis/app_version.json'))['notes_fr']))")
+          gh release delete "android-v$v" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "android-v$v" probalis.apk --title "Appli Android $v" --notes "$notes" --latest=false

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<script>/* 27/12/2026 : l'appli a son adresse probalis.online ; l'ancienne y renvoie */if(location.hostname==="probalis.pages.dev")location.replace("https://probalis.online"+location.pathname+location.search+location.hash)</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ d.title }}</title>
+<meta name="description" content="{{ d.description }}">
+<link rel="canonical" href="{{ site_url }}{{ here }}">
+<link rel="alternate" hreflang="fr" href="{{ site_url }}/telecharger/">
+<link rel="alternate" hreflang="en" href="{{ site_url }}/download/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Probalis">
+<meta property="og:title" content="{{ d.title }}">
+<meta property="og:description" content="{{ d.description }}">
+<meta property="og:url" content="{{ site_url }}{{ here }}">
+<meta property="og:image" content="{{ site_url }}/og/probalis-{{ lang }}.png">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1113" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/probalis-icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+<link rel="stylesheet" href="/assets/site.css?v={{ version }}">
+<script>(function(d,w){try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th}catch(e){}w.addEventListener('beforeinstallprompt',function(e){e.preventDefault();w.__pbBip=e;d.classList.add('can-install')})})(document.documentElement,window)</script>
+<script type="application/ld+json">{{ ld|tojson }}</script>
+<style>
+.dl { padding: 40px 0 72px; }
+.dl h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.05; margin: 0 0 12px; }
+.dl-lead { color: var(--ink-2); max-width: 46ch; margin: 0 0 28px; }
+.dl-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.dl-card { background: var(--surface); border-radius: 22px; padding: 22px; box-shadow: inset 0 0 0 1.5px var(--line);
+  display: flex; flex-direction: column; gap: 12px; }
+.dl-card.is-me { box-shadow: inset 0 0 0 2.5px #22C55E; }
+.dl-card h2 { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; margin: 0; }
+.dl-me { display: none; font-size: .75rem; font-weight: 800; color: #15803D; background: rgba(34,197,94,.14);
+  padding: 3px 10px; border-radius: 999px; align-self: flex-start; }
+.dl-card.is-me .dl-me { display: inline-block; }
+.dl-card p { margin: 0; color: var(--ink-2); font-size: .95rem; }
+.dl-card ol { margin: 0; padding-left: 1.2em; color: var(--ink-2); font-size: .92rem; }
+.dl-card ol li + li { margin-top: 4px; }
+.dl-card .btn { align-self: flex-start; }
+.dl-meta { font-size: .8rem !important; }
+.dl-alt { font-size: .88rem !important; }
+.dl-alt a { color: inherit; }
+.dl-ver { margin-top: 32px; background: var(--surface); border-radius: 22px; padding: 20px 22px; box-shadow: inset 0 0 0 1.5px var(--line); }
+.dl-ver h2 { font-size: 1.1rem; margin: 0 0 6px; }
+.dl-ver ul { margin: 0; padding-left: 1.2em; color: var(--ink-2); }
+.dl-desk-done, .can-install .dl-desk-help { display: none; }
+.can-install .dl-desk-btn { display: inline-flex; }
+.dl-desk-btn { display: none; }
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="wrap hd-in">
+    <a class="brand" href="{{ home }}" aria-label="Probalis">{{ logo_mark(34) }}<span class="wordmark" aria-hidden="true">Proba<span>lis</span></span></a>
+    <div class="hd-act">
+      <a class="hd-lang" href="{{ other_url }}" hreflang="{{ other }}" lang="{{ other }}">{{ d.other_short }}</a>
+      <a class="btn btn-sm" href="/{{ lang }}/">{{ d.open_app }}</a>
+    </div>
+  </div>
+</header>
+<main class="dl" id="main">
+  <div class="wrap">
+    <h1>{{ d.h1 }}</h1>
+    <p class="dl-lead">{{ d.lead }}</p>
+    <div class="dl-grid">
+      <section class="dl-card" data-os="android" aria-labelledby="dl-a">
+        <span class="dl-me">{{ d.for_you }}</span>
+        <h2 id="dl-a">{{ icon('phone', 22, 2.2) }}Android</h2>
+        {% if apk %}
+        <p>{{ d.android_p }}</p>
+        <a class="btn btn-lg" href="/telecharger/probalis.apk" download="Probalis-{{ ver.name }}.apk">{{ icon('download', 20, 2.2) }}<span>{{ d.android_btn }}</span></a>
+        <p class="dl-meta">{{ d.android_meta.format(v=ver.name, mb=apk.mb) }}</p>
+        <ol>{% for st in d.android_steps %}<li>{{ st }}</li>{% endfor %}</ol>
+        {% else %}
+        <p>{{ d.android_soon }}</p>
+        <ol>{% for st in d.android_pwa %}<li>{{ st }}</li>{% endfor %}</ol>
+        {% endif %}
+      </section>
+      <section class="dl-card" data-os="ios" aria-labelledby="dl-i">
+        <span class="dl-me">{{ d.for_you }}</span>
+        <h2 id="dl-i">{{ icon('phone', 22, 2.2) }}iPhone · iPad</h2>
+        <p>{{ d.ios_p }}</p>
+        <a class="btn btn-lg" href="/telecharger/probalis.mobileconfig">{{ icon('download', 20, 2.2) }}<span>{{ d.ios_btn }}</span></a>
+        <ol>{% for st in d.ios_steps %}<li>{{ st }}</li>{% endfor %}</ol>
+        <p class="dl-alt">{{ d.ios_alt }}</p>
+      </section>
+      <section class="dl-card" data-os="desktop" aria-labelledby="dl-d">
+        <span class="dl-me">{{ d.for_you }}</span>
+        <h2 id="dl-d">{{ icon('laptop', 22, 2.2) }}{{ d.desk_h }}</h2>
+        <p>{{ d.desk_p }}</p>
+        <button class="btn btn-lg dl-desk-btn" type="button">{{ icon('download', 20, 2.2) }}<span>{{ d.desk_btn }}</span></button>
+        <ol class="dl-desk-help">{% for st in d.desk_steps %}<li>{{ st }}</li>{% endfor %}</ol>
+        <p class="dl-desk-done">{{ d.desk_done }}</p>
+      </section>
+    </div>
+    <section class="dl-ver" aria-labelledby="dl-v">
+      <h2 id="dl-v">{{ d.ver_h.format(v=ver.name) }}</h2>
+      <ul>{% for n in ver.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+      <p class="dl-alt">{{ d.ver_auto }}</p>
+    </section>
+  </div>
+</main>
+<script>
+(function () {
+  var ua = navigator.userAgent || '';
+  var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var os = ios ? 'ios' : (/Android/i.test(ua) ? 'android' : 'desktop');
+  var card = document.querySelector('[data-os="' + os + '"]');
+  if (card) { card.classList.add('is-me'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
+  var btn = document.querySelector('.dl-desk-btn');
+  btn.addEventListener('click', function () {
+    var p = window.__pbBip; if (!p) return;
+    window.__pbBip = null; document.documentElement.classList.remove('can-install');
+    p.prompt();
+  });
+  window.addEventListener('appinstalled', function () {
+    document.querySelector('.dl-desk-done').style.display = 'block';
+  });
+})();
+</script>
+</body>
+</html>

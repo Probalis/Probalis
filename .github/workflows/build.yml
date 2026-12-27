@@ -37,6 +37,7 @@ jobs:
       # Réglages publics du site (variables GitHub, voir docs/06-comptes-premium-emails.md).
       # Tant qu'ils sont vides, le site tourne en « mode démo » (connexion et Premium simulés).
       PROBALIS_SITE_URL: ${{ vars.PROBALIS_SITE_URL }}
+      ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
       PROBALIS_SUPABASE_URL: ${{ vars.PROBALIS_SUPABASE_URL }}
       PROBALIS_SUPABASE_ANON_KEY: ${{ vars.PROBALIS_SUPABASE_ANON_KEY }}
       PROBALIS_CONTACT_EMAIL: ${{ vars.PROBALIS_CONTACT_EMAIL }}
@@ -77,6 +78,14 @@ jobs:
           path: data/cache
           key: donnees-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: donnees-
+
+      # Appli Android (27/12/2026) : le dernier APK publié par « Appli Android » est recopié dans /telecharger/
+      - name: Reprendre l'appli Android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --limit 30 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // empty')
+          if [ -n "$tag" ]; then gh release download "$tag" --pattern probalis.apk --dir data/android --clobber && ls -l data/android; else echo "Pas encore d'APK."; fi
 
       - name: Calculer les analyses et générer le site
         id: calcul
