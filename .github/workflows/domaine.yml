@@ -1,9 +1,14 @@
 # Relier le nom de domaine au site (27/12/2026) : ajoute probalis.online et www.probalis.online aux domaines
-# du projet Cloudflare Pages, puis affiche leur état. Lancement à la main seulement (Actions → « Domaine du site »).
-# Le jeton Cloudflare reste un secret GitHub : rien n'est affiché à part l'état des domaines.
+# du projet Cloudflare Pages, pointe leurs adresses DNS vers le site, puis affiche l'état. Lancement à la main
+# seulement (Actions → « Domaine du site »). Le jeton Cloudflare reste un secret GitHub : rien d'autre n'est affiché.
 name: Domaine du site
 on:
   workflow_dispatch:
+    inputs:
+      dns:
+        description: "Pointer probalis.online et www vers le site (remplace les anciennes adresses d'amen.fr)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -14,12 +19,29 @@ jobs:
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       PROJECT: ${{ vars.CLOUDFLARE_PROJECT || 'probalis' }}
+      DNS: ${{ inputs.dns }}
     steps:
-      - name: Ajouter les domaines et lire leur état
+      - name: Domaines, adresses DNS et état
         run: |
+          cf() { curl -s -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" "$@"; }
           api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects/$PROJECT/domains"
+          z=$(cf "https://api.cloudflare.com/client/v4/zones?name=probalis.online")
+          echo "$z" | jq -c '{zone_ok: .success, erreurs: [.errors[]?.message], zone: [.result[]? | {status, plan: .plan.name}]}'
+          zid=$(echo "$z" | jq -r '.result[0].id // empty')
+          if [ -n "$zid" ]; then
+            recs="https://api.cloudflare.com/client/v4/zones/$zid/dns_records"
+            cf "$recs?per_page=100" | jq -c '{lecture_dns: .success, erreurs: [.errors[]?.message], adresses: [.result[]? | {name, type, proxied}]}'
+            if [ "$DNS" = "true" ]; then
+              for n in probalis.online www.probalis.online; do
+                for id in $(cf "$recs?name=$n&per_page=100" | jq -r '.result[]? | select(.type=="A" or .type=="AAAA" or .type=="CNAME") | .id'); do
+                  cf -X DELETE "$recs/$id" | jq -c '{supprime: .success, erreurs: [.errors[]?.message]}'
+                done
+                cf -X POST "$recs" --data "{\"type\":\"CNAME\",\"name\":\"$n\",\"content\":\"$PROJECT.pages.dev\",\"proxied\":true,\"ttl\":1}" \
+                  | jq -c '{cname: .success, erreurs: [.errors[]?.message]}'
+              done
+            fi
+          fi
           for d in probalis.online www.probalis.online; do
-            curl -s -X POST "$api" -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
-              --data "{\"name\":\"$d\"}" | jq -c '{ajout: .success, erreurs: [.errors[]?.message]}'
+            cf -X POST "$api" --data "{\"name\":\"$d\"}" | jq -c '{ajout: .success, erreurs: [.errors[]?.message]}'
           done
-          curl -s "$api" -H "Authorization: Bearer $CF_TOKEN" | jq -c '.result[]? | {name, status, verif: .verification_data.status, valid: .validation_data.status, erreur: (.verification_data.error_message // .validation_data.error_message)}'
+          cf "$api" | jq -c '.result[]? | {name, status, verif: .verification_data.status, valid: .validation_data.status, erreur: (.verification_data.error_message // .validation_data.error_message)}'
