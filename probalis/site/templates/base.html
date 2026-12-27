@@ -8,6 +8,7 @@
 <title>{% block title %}{% if seo %}{{ seo.title }} · Probalis{% else %}Probalis · {{ t.tagline }}{% endif %}{% endblock %}</title>
 <meta name="description" content="{% block description %}{{ seo.description or t.tagline }}{% endblock %}">
 {% if noindex %}<meta name="robots" content="noindex">
+{% else %}<link rel="canonical" href="{{ site_url }}/{{ lang }}/{{ (path or '')|replace('index.html', '')|replace('.html', '') }}">
 {% endif %}
 {% block social %}
 {# Carte de partage (WhatsApp, Facebook, X…) : titre, texte et image, sans aucun chiffre protégé #}

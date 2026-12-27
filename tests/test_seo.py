@@ -34,7 +34,7 @@ def test_plan_du_site_et_robots(tmp_path, monkeypatch):
     (tmp_path / "office" / "index.html").write_text("<head></head>", encoding="utf-8")
     build._write_seo("https://probalis.online", datetime(2026, 12, 27, tzinfo=timezone.utc))
     sm = (tmp_path / "sitemap.xml").read_text(encoding="utf-8")
-    assert "<loc>https://probalis.online/</loc>" in sm and "https://probalis.online/fr/match/a-b.html" in sm
+    assert "<loc>https://probalis.online/</loc>" in sm and "<loc>https://probalis.online/fr/match/a-b</loc>" in sm
     assert "compte" not in sm and "office" not in sm
     rb = (tmp_path / "robots.txt").read_text(encoding="utf-8")
     assert (tmp_path / "googledda737b8c4b527af.html").read_text(encoding="utf-8").startswith("google-site-verification:")

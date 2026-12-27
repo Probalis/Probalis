@@ -1742,7 +1742,8 @@ def _write_seo(site_url: str, now: datetime) -> None:
         head = f.read_text(encoding="utf-8", errors="ignore")[:6000]
         if 'name="robots" content="noindex' in head:
             continue
-        url = "/" + (rel[:-len("index.html")] if rel.endswith("index.html") else rel)
+        # Adresse finale, sans « .html » : Cloudflare Pages renvoie /fr/paris.html vers /fr/paris
+        url = "/" + (rel[:-len("index.html")] if rel.endswith("index.html") else rel[:-len(".html")])
         pages.append(url)
     day = now.strftime("%Y-%m-%d")
     prio = {"/": "1.0", "/welcome/": "0.9", "/fr/": "0.9", "/en/": "0.8"}
