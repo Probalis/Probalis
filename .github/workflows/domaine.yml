@@ -1,0 +1,25 @@
+# Relier le nom de domaine au site (27/12/2026) : ajoute probalis.online et www.probalis.online aux domaines
+# du projet Cloudflare Pages, puis affiche leur état. Lancement à la main seulement (Actions → « Domaine du site »).
+# Le jeton Cloudflare reste un secret GitHub : rien n'est affiché à part l'état des domaines.
+name: Domaine du site
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  domaine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: ${{ vars.CLOUDFLARE_PROJECT || 'probalis' }}
+    steps:
+      - name: Ajouter les domaines et lire leur état
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/pages/projects/$PROJECT/domains"
+          for d in probalis.online www.probalis.online; do
+            curl -s -X POST "$api" -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" \
+              --data "{\"name\":\"$d\"}" | jq -c '{ajout: .success, erreurs: [.errors[]?.message]}'
+          done
+          curl -s "$api" -H "Authorization: Bearer $CF_TOKEN" | jq -c '.result[]? | {name, status, verif: .verification_data.status, valid: .validation_data.status, erreur: (.verification_data.error_message // .validation_data.error_message)}'
