@@ -20,7 +20,10 @@
   if (lang !== 'fr' && lang !== 'en') {
     lang = (navigator.language || 'fr').toLowerCase().indexOf('fr') === 0 ? 'fr' : 'en';
   }
-  location.replace('/' + lang + '/');
+  // Accueil guidé (27/12/2026) : qui a choisi seulement le basket arrive sur le basket
+  var page = '';
+  try { var o = JSON.parse(localStorage.getItem('pb-onb') || 'null'); if (o && o.sports && o.sports.length === 1 && o.sports[0] === 'basket') page = 'basket.html'; } catch (e) {}
+  location.replace('/' + lang + '/' + page);
 })();
 </script>
 </head>

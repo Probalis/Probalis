@@ -1819,6 +1819,41 @@ def _write_download(env, site_url: str, version: str) -> None:
             ver={"name": ver["name"], "notes": ver["notes_" + lang]}), encoding="utf-8")
 
 
+def _write_onboard(lang: str, sheet: list, views: list, bdata: dict | None) -> None:
+    """Accueil guidé (27/12/2026) : compétitions (par rubrique) et équipes des prochains matchs, pour chaque sport,
+    avec les textes des écrans. Lu par l'appli à la première ouverture (et par « Refaire mon accueil »)."""
+    from ..core.names import clean_team  # noqa: PLC0415
+    teams: dict[str, list[str]] = {}
+    for v in views:
+        for side in ("home", "away"):
+            nm = v[side]["name"]
+            lst = teams.setdefault(v["league"], [])
+            if nm not in lst:
+                lst.append(nm)
+    foot = []
+    for sec in sheet:
+        lgs = [{"code": lv["code"], "name": lv["name"], "country": lv["country"], "logo": lv["logo"],
+                "dark": lv["on_dark"], "ini": lv["initials"], "teams": sorted(teams.get(lv["code"], []))}
+               for lv in sec["leagues"]]
+        if lgs:
+            foot.append({"title": sec["title"], "key": sec["key"], "leagues": lgs})
+    bteams: dict[str, list[str]] = {}
+    for m in (bdata or {}).get("matches") or []:
+        for side in ("home", "away"):
+            nm = clean_team(m[side]["name"])
+            lst = bteams.setdefault(m["league"], [])
+            if nm not in lst:
+                lst.append(nm)
+    basket = [{"code": lv["code"], "name": lv["name"], "country": lv["country"], "logo": lv["logo"], "dark": lv["on_dark"],
+               "ini": lv["initials"], "teams": sorted(bteams.get(lv["code"], []))}
+              for lv in (basket_site.league_view(lg, lang, 0) for lg in basket_site.LEAGUES)]
+    out = PUBLIC / "data"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"onb-{lang}.json").write_text(json.dumps(
+        {"t": site_text.ONBOARD[lang], "foot": foot, "basket": basket}, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8")
+
+
 GOOGLE_VERIFY = "googledda737b8c4b527af"   # fichier donné par Google Search Console (public, pas un secret)
 SEO_SKIP = ("office/", "app/", "404.html", "lk")   # jamais proposés à Google
 
@@ -1975,6 +2010,12 @@ def build(data: dict) -> Path:
         except Exception as e:  # noqa: BLE001
             bpages = set()
             print(f"Basket : pages non écrites ({type(e).__name__}: {e}).")
+            if os.environ.get("PROBALIS_STRICT"):
+                raise
+        try:
+            _write_onboard(lang, sheet, views, bdata)
+        except Exception as e:  # noqa: BLE001
+            print(f"Accueil guidé : données non écrites ({type(e).__name__}: {e}).")
             if os.environ.get("PROBALIS_STRICT"):
                 raise
         lk.start(f"{lang}/paris")

@@ -550,8 +550,10 @@
   var Favs = {
     q: Promise.resolve(),
     prof: function () { var s = Acct.get(); return s && s.user ? s.profile || {} : null; },
-    teams: function () { var p = Favs.prof(); return (p && p.favorite_teams) || []; },
-    leagues: function () { var p = Favs.prof(); return (p && p.favorite_leagues) || []; },
+    // Sans compte : les choix de l'accueil guidé gardés sur le téléphone (27/12/2026)
+    guest: function (k) { try { var o = JSON.parse(local.get('pb-onb') || 'null'); return (o && o[k]) || []; } catch (e) { return []; } },
+    teams: function () { var p = Favs.prof(); return p ? p.favorite_teams || [] : Favs.guest('teams'); },
+    leagues: function () { var p = Favs.prof(); return p ? p.favorite_leagues || [] : Favs.guest('leagues'); },
     // on : true pour suivre, false pour ne plus suivre. Les changements partent l'un après l'autre (rien ne se perd
     // quand on touche plusieurs étoiles très vite). Renvoie true si c'est enregistré.
     set: function (kind, v, on) {
@@ -2176,7 +2178,8 @@
     var saved = session.get('pday');
     var state = {
       day: keys.indexOf(saved) >= 0 ? saved : (keys.filter(open)[0] || keys[0]),
-      tier: TIER_RANGE[session.get('ptier')] ? session.get('ptier') : 'safe',
+      // Niveau choisi dans l'accueil guidé (« ta façon de jouer », 27/12/2026), sinon « prudent »
+      tier: TIER_RANGE[session.get('ptier')] ? session.get('ptier') : (TIER_RANGE[local.get('pb-style')] ? local.get('pb-style') : 'safe'),
       fam: FAMS.indexOf(session.get('pfam')) >= 0 ? session.get('pfam') : 'all'
     };
     var render = function () {
@@ -4433,6 +4436,268 @@
     });
   };
 
+  // ---------- Accueil guidé (27/12/2026) : sports, compétitions, équipes, façon de jouer, budget, alertes ----------
+  // Montré une fois sur chaque appareil, à la première ouverture de l'accueil, aux nouveaux comme aux membres déjà
+  // inscrits (leurs équipes et compétitions suivies sont déjà cochées : ils vérifient). « Refaire » : ?onb=1.
+  // Sans compte, les choix restent sur le téléphone (pb-onb.pending) et partent dans le compte à la connexion.
+  var Onb = (function () {
+    var KEY = 'pb-onb', V = 1;
+    var get = function () { try { return JSON.parse(local.get(KEY) || 'null'); } catch (e) { return null; } };
+    var put = function (o) { local.set(KEY, JSON.stringify(o)); };
+    var homeOf = function (sports) {
+      return '/' + lang + '/' + (sports && sports.length === 1 && sports[0] === 'basket' ? 'basket.html' : '');
+    };
+    var signed = function () { var s = Acct.get(); return !!(s && s.user && s.profile); };
+    var uniq = function (a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); };
+    // Choix faits sans compte : envoyés dans le compte dès la connexion (sans rien retirer de ce qu'il suivait)
+    var flush = function () {
+      var o = get();
+      if (!o || !o.pending || !signed()) return;
+      var p = Acct.get().profile;
+      var patch = { favorite_leagues: uniq((p.favorite_leagues || []).concat(o.leagues || [])).slice(0, 50),
+        favorite_teams: uniq((p.favorite_teams || []).concat(o.teams || [])).slice(0, 50) };
+      o.pending = false;
+      put(o);
+      Acct.api.update(patch).catch(function () { o.pending = true; put(o); });
+    };
+    var data = null;
+    var load = function () {
+      if (data) return Promise.resolve(data);
+      return fetch('/data/onb-' + lang + '.json', { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('onb'); return r.json();
+      }).then(function (d) { data = d; return d; });
+    };
+
+    var open = function (resume) {
+      if (doc.querySelector('.onb')) return;
+      load().then(function (D) { build(D, resume); }).catch(noop);
+    };
+
+    var build = function (D, resume) {
+      var t = D.t;
+      var prev = get() || {};
+      var prof = signed() ? Acct.get().profile : null;
+      var st = {
+        sports: prev.sports || (local.get('pb-sport') === 'basket' ? ['basket'] : ['foot', 'basket']),
+        leagues: uniq(((prof && prof.favorite_leagues) || []).concat(prev.pending ? prev.leagues || [] : [])),
+        teams: uniq(((prof && prof.favorite_teams) || []).concat(prev.pending ? prev.teams || [] : [])),
+        style: local.get('pb-style') || 'safe',
+        budget: null
+      };
+      var cur = curOf();
+      try { var b = JSON.parse(local.get('pb-budget') || 'null'); if (b && b.cur === cur) st.budget = b.v; } catch (e) {}
+      var STEPS = ['intro', 'acct', 'sport', 'lg', 'tm', 'style', 'bud', 'push', 'end'];
+      var i = resume ? STEPS.indexOf('sport') : 0, slide = 0;
+
+      var box = doc.createElement('div');
+      box.className = 'onb';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.innerHTML = '<div class="onb-top"><div class="onb-dots"></div><button type="button" class="onb-skip"></button></div>' +
+        '<div class="onb-body" tabindex="-1"></div>' +
+        '<div class="onb-foot"><button type="button" class="onb-back btn-ghost"></button><button type="button" class="onb-next"></button></div>';
+      doc.body.appendChild(box);
+      root.classList.add('onb-open');
+      var body = box.querySelector('.onb-body'), dots = box.querySelector('.onb-dots');
+      var back = box.querySelector('.onb-back'), next = box.querySelector('.onb-next'), skip = box.querySelector('.onb-skip');
+      skip.textContent = t.skip;
+      back.textContent = t.back;
+
+      var chip = function (on, label, sub, img, ini, attr) {
+        return '<button type="button" class="onb-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + attr + '>' +
+          (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" width="24" height="24">' : (ini ? '<span class="onb-ini">' + esc(ini) + '</span>' : '')) +
+          '<span><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
+      };
+      var allLeagues = function () {
+        var out = [];
+        if (st.sports.indexOf('foot') >= 0) D.foot.forEach(function (s) { s.leagues.forEach(function (l) { out.push(l); }); });
+        if (st.sports.indexOf('basket') >= 0) D.basket.forEach(function (l) { out.push(l); });
+        return out;
+      };
+      var fold = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+
+      var views = {
+        intro: function () {
+          var s = t.intro[slide];
+          return '<div class="onb-hero"><div class="onb-mark">' + (doc.querySelector('.brand svg') ? doc.querySelector('.brand svg').outerHTML : '') +
+            '</div><div class="onb-slides">' + t.intro.map(function (_, k) { return '<i class="' + (k === slide ? 'on' : '') + '"></i>'; }).join('') +
+            '</div><h2>' + esc(s.h) + '</h2><p>' + esc(s.p) + '</p></div>';
+        },
+        acct: function () {
+          return signed() ? '<h2>' + esc(t.acct_in_h) + '</h2><p>' + esc(t.acct_in_p) + '</p>'
+            : '<h2>' + esc(t.acct_h) + '</h2><p>' + esc(t.acct_p) + '</p><button type="button" class="onb-big" data-act="signin">' + esc(t.acct_btn) + '</button>';
+        },
+        sport: function () {
+          return '<h2>' + esc(t.sport_h) + '</h2><p>' + esc(t.sport_p) + '</p><div class="onb-grid onb-two">' +
+            ['foot', 'basket'].map(function (k) {
+              return chip(st.sports.indexOf(k) >= 0, t[k], '', '', k === 'foot' ? '⚽' : '🏀', 'data-sport="' + k + '"');
+            }).join('') + '</div>';
+        },
+        lg: function () {
+          var h = '<h2>' + esc(t.lg_h) + '</h2><p>' + esc(t.lg_p) + ' <b class="onb-n">' + esc(fmt(t.lg_n, { n: st.leagues.length })) + '</b></p>' +
+            '<input type="search" class="onb-q" placeholder="' + esc(t.lg_search) + '" autocomplete="off">';
+          var sec = function (title, lgs) {
+            return '<h3>' + esc(title) + '</h3><div class="onb-grid">' + lgs.map(function (l) {
+              return chip(st.leagues.indexOf(l.code) >= 0, l.name, l.country, l.logo, l.ini, 'data-lg="' + esc(l.code) + '" data-s="' + esc(fold(l.name + ' ' + l.country)) + '"');
+            }).join('') + '</div>';
+          };
+          if (st.sports.indexOf('foot') >= 0) D.foot.forEach(function (s) { h += sec(s.title, s.leagues); });
+          if (st.sports.indexOf('basket') >= 0) h += sec(t.basket, D.basket);
+          return h;
+        },
+        tm: function () {
+          var lgs = allLeagues();
+          var chosen = lgs.filter(function (l) { return st.leagues.indexOf(l.code) >= 0 && l.teams.length; });
+          var h = '<h2>' + esc(t.tm_h) + '</h2><p>' + esc(t.tm_p) + ' <b class="onb-n">' + esc(fmt(t.tm_n, { n: st.teams.length })) + '</b></p>' +
+            '<input type="search" class="onb-q" placeholder="' + esc(t.tm_search) + '" autocomplete="off">';
+          var mine = st.teams.filter(function (n) { return !chosen.some(function (l) { return l.teams.indexOf(n) >= 0; }); });
+          if (mine.length) h += '<div class="onb-grid">' + mine.map(function (n) { return chip(true, n, '', '', '', 'data-tm="' + esc(n) + '" data-s="' + esc(fold(n)) + '"'); }).join('') + '</div>';
+          if (!chosen.length && !mine.length) h += '<p class="onb-none">' + esc(t.tm_none) + '</p>';
+          chosen.forEach(function (l) {
+            h += '<h3>' + esc(l.name) + '</h3><div class="onb-grid">' + l.teams.map(function (n) {
+              return chip(st.teams.indexOf(n) >= 0, n, '', '', '', 'data-tm="' + esc(n) + '" data-s="' + esc(fold(n)) + '"');
+            }).join('') + '</div>';
+          });
+          // Recherche dans toutes les équipes des sports choisis
+          var seen = {};
+          chosen.forEach(function (l) { l.teams.forEach(function (n) { seen[n] = 1; }); });
+          mine.forEach(function (n) { seen[n] = 1; });
+          var rest = [];
+          lgs.forEach(function (l) { l.teams.forEach(function (n) { if (!seen[n]) { seen[n] = 1; rest.push(n); } }); });
+          h += '<div class="onb-grid onb-rest" hidden>' + rest.map(function (n) { return chip(false, n, '', '', '', 'data-tm="' + esc(n) + '" data-s="' + esc(fold(n)) + '"'); }).join('') + '</div>';
+          return h;
+        },
+        style: function () {
+          return '<h2>' + esc(t.style_h) + '</h2><p>' + esc(t.style_p) + '</p><div class="onb-list">' +
+            ['safe', 'balanced', 'bold'].map(function (k) { return chip(st.style === k, t.styles[k][0], t.styles[k][1], '', '', 'data-style="' + k + '"'); }).join('') + '</div>';
+        },
+        bud: function () {
+          return '<h2>' + esc(t.bud_h) + '</h2><p>' + esc(t.bud_p) + '</p><label class="onb-bud"><input type="number" inputmode="numeric" min="0" step="1" class="onb-amt" placeholder="' +
+            esc(t.bud_ph) + '" value="' + (st.budget || '') + '"><span>' + esc(curSym(cur)) + '</span></label>' +
+            '<button type="button" class="onb-link" data-act="nobud">' + esc(t.bud_none) + '</button>';
+        },
+        push: function () {
+          var h = '<h2>' + esc(t.push_h) + '</h2><p>' + esc(t.push_p) + '</p>';
+          if (!signed()) return h + '<p class="onb-none">' + esc(t.push_signin) + '</p>';
+          if (!Push.ok() && !Acct.demo) return h + '<p class="onb-none">' + esc(t.push_no) + '</p>';
+          return h + '<button type="button" class="onb-big" data-act="push">' + esc(t.push_btn) + '</button><p class="onb-pst" role="status"></p>';
+        },
+        end: function () {
+          return '<div class="onb-hero"><div class="onb-ok">✓</div><h2>' + esc(t.end_h) + '</h2><p>' + esc(t.end_p) + '</p></div>';
+        }
+      };
+
+      var render = function () {
+        var k = STEPS[i];
+        box.dataset.step = k;
+        body.innerHTML = views[k]();
+        dots.innerHTML = STEPS.map(function (_, n) { return '<i class="' + (n <= i ? 'on' : '') + '"></i>'; }).join('');
+        back.hidden = i === 0 && slide === 0;
+        skip.hidden = k === 'end';
+        next.textContent = k === 'end' ? t.done : (k === 'acct' && !signed() ? t.later : t.next);
+        next.disabled = k === 'sport' && !st.sports.length;
+        body.scrollTop = 0;
+        try { body.focus({ preventScroll: true }); } catch (e) {}
+        if (k === 'push' && signed()) Push.state().then(function (s) { if (s === 'on') { var b = body.querySelector('[data-act="push"]'); if (b) { b.disabled = true; b.textContent = t.push_on; } } }).catch(noop);
+      };
+      var count = function () {
+        var n = body.querySelector('.onb-n');
+        if (n) n.textContent = STEPS[i] === 'lg' ? fmt(t.lg_n, { n: st.leagues.length }) : fmt(t.tm_n, { n: st.teams.length });
+      };
+      var toggle = function (arr, v, on) { var j = arr.indexOf(v); if (on && j < 0) arr.push(v); if (!on && j >= 0) arr.splice(j, 1); };
+
+      body.addEventListener('click', function (e) {
+        var c = e.target.closest('.onb-chip, [data-act]');
+        if (!c) return;
+        if (c.dataset.act === 'signin') {
+          saveLocal(true);
+          local.set('pb-next', homeOf(st.sports) + '?onb=2');
+          close();
+          router.go('/' + lang + '/compte.html');
+          return;
+        }
+        if (c.dataset.act === 'nobud') { st.budget = null; var a = body.querySelector('.onb-amt'); if (a) a.value = ''; go(1); return; }
+        if (c.dataset.act === 'push') {
+          var pst = body.querySelector('.onb-pst');
+          c.disabled = true;
+          Push.enable().then(function () { c.textContent = t.push_on; }, function () { c.disabled = false; if (pst) pst.textContent = T.error || ''; });
+          return;
+        }
+        var on = c.getAttribute('aria-pressed') !== 'true';
+        if (c.dataset.style) {
+          st.style = c.dataset.style;
+          $$('[data-style]', body).forEach(function (x) { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); });
+          return;
+        }
+        if (c.dataset.sport) { toggle(st.sports, c.dataset.sport, on); next.disabled = !st.sports.length; }
+        else if (c.dataset.lg) { if (on && st.leagues.length >= 50) return; toggle(st.leagues, c.dataset.lg, on); }
+        else if (c.dataset.tm) { if (on && st.teams.length >= 50) return; toggle(st.teams, c.dataset.tm, on); }
+        c.classList.toggle('on', on);
+        c.setAttribute('aria-pressed', on);
+        count();
+      });
+      body.addEventListener('input', function (e) {
+        if (e.target.classList.contains('onb-amt')) { var v = Math.round(+e.target.value); st.budget = v > 0 ? v : null; return; }
+        if (!e.target.classList.contains('onb-q')) return;
+        var q = fold(e.target.value).trim();
+        var rest = body.querySelector('.onb-rest');
+        if (rest) rest.hidden = q.length < 2;
+        $$('.onb-chip[data-s]', body).forEach(function (c) { c.hidden = !!q && c.dataset.s.indexOf(q) < 0; });
+        $$('h3', body).forEach(function (h) { var g = h.nextElementSibling; h.hidden = !!q && !$$('.onb-chip:not([hidden])', g).length; });
+      });
+
+      var saveLocal = function (pending) {
+        put({ v: V, at: new Date().toISOString().slice(0, 10), sports: st.sports, leagues: st.leagues, teams: st.teams,
+          style: st.style, pending: !!pending });
+      };
+      var finish = function () {
+        local.set('pb-style', st.style);
+        session.del && session.del('ptier');
+        if (st.sports.length === 1) local.set('pb-sport', st.sports[0]);
+        if (st.budget) local.set('pb-budget', JSON.stringify({ cur: cur, v: st.budget })); else local.del('pb-budget');
+        var dest = homeOf(st.sports);
+        if (signed()) {
+          saveLocal(false);
+          Acct.api.update({ favorite_leagues: st.leagues.slice(0, 50), favorite_teams: st.teams.slice(0, 50) })
+            .then(function () { toast(t.saved); }, function () { saveLocal(true); toast(T.error); })
+            .then(function () { close(); location.replace(dest); });
+        } else {
+          saveLocal(true);
+          toast(t.saved_local);
+          close();
+          setTimeout(function () { location.replace(dest); }, 900);
+        }
+      };
+      var close = function () { box.remove(); root.classList.remove('onb-open'); };
+      var go = function (d) {
+        if (STEPS[i] === 'intro' && slide + d >= 0 && slide + d < t.intro.length) { slide += d; render(); return; }
+        if (d > 0 && STEPS[i] === 'end') { finish(); return; }
+        i = Math.max(0, Math.min(STEPS.length - 1, i + d));
+        if (STEPS[i] === 'intro') slide = d < 0 ? t.intro.length - 1 : 0;
+        render();
+      };
+      next.addEventListener('click', function () { go(1); });
+      back.addEventListener('click', function () { go(-1); });
+      skip.addEventListener('click', finish);
+      box.addEventListener('keydown', function (e) { if (e.key === 'Escape') finish(); });
+      render();
+    };
+
+    var check = function () {
+      flush();
+      var q = /[?&]onb=(\d)/.exec(location.search);
+      if (q) {
+        try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+        open(q[1] === '2');
+        return;
+      }
+      if (!doc.body.classList.contains('page-matches')) return;
+      var o = get();
+      if (!o || o.v < V) open(false);
+    };
+    return { check: check, open: open };
+  })();
+
   var init = function (scope) {
     initSport();
     initHistAn(scope);
@@ -4461,6 +4726,7 @@
     Coupon.badge();
     Rw.badge();
     Member.start(false);
+    Onb.check();
   };
 
   // =====================================================================================================

@@ -69,3 +69,21 @@ def test_page_telecharger(tmp_path, monkeypatch):
     build._write_download(env, "https://probalis.online", "v1")
     fr = (tmp_path / "telecharger" / "index.html").read_text(encoding="utf-8")
     assert "/telecharger/probalis.apk" in fr and "1,9" in fr
+
+
+def test_accueil_guide(tmp_path, monkeypatch):
+    """Accueil guidé (27/12/2026) : compétitions par rubrique, équipes des prochains matchs, textes des écrans."""
+    import json
+    from probalis.site import build, site_text
+    monkeypatch.setattr(build, "PUBLIC", tmp_path)
+    sheet = [{"key": "popular", "title": "Les plus suivis", "leagues": [
+        {"code": "E0", "name": "Premier League", "country": "Angleterre", "logo": None, "on_dark": False, "initials": "PL"}]}]
+    views = [{"league": "E0", "home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}},
+             {"league": "E0", "home": {"name": "Chelsea"}, "away": {"name": "Everton"}}]
+    build._write_onboard("fr", sheet, views, {"matches": []})
+    d = json.loads((tmp_path / "data" / "onb-fr.json").read_text(encoding="utf-8"))
+    assert d["foot"][0]["leagues"][0]["teams"] == ["Arsenal", "Chelsea", "Everton"]
+    assert d["basket"] and d["t"]["skip"] == "Passer"
+    for lang in ("fr", "en"):
+        t = site_text.ONBOARD[lang]
+        assert set(t) == set(site_text.ONBOARD["fr"]) and len(t["intro"]) == 3

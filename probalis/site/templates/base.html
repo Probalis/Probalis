@@ -41,6 +41,9 @@
 <script>(function(d){d.classList.add('js');try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th;localStorage.setItem('lang','{{ lang }}');var a=JSON.parse(localStorage.getItem('pb-acct')||'null');if(a&&a.user){d.classList.add('signed');if(a.profile&&a.profile.premium_until&&new Date(a.profile.premium_until)>new Date())d.classList.add('premium')}}catch(e){}var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))d.classList.add('lite')})(document.documentElement)</script>
 </head>
 <body class="page-{{ page }}{% if sport %} sport-{{ sport }}{% endif %}">
+{# Écran de lancement (27/12/2026) : appli installée (iPhone, ordinateur), une fois par ouverture ; l'appli Android a le sien #}
+<div class="splash" id="splash" hidden aria-hidden="true">{{ logo_mark(84) }}<span class="wordmark">Proba<span>lis</span></span><i class="splash-bar"></i></div>
+<script>(function(){var s=document.getElementById('splash');try{if((matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&!sessionStorage.getItem('pb-splash')&&!localStorage.getItem('pb_av')){sessionStorage.setItem('pb-splash','1');s.hidden=false;setTimeout(function(){s.classList.add('out');setTimeout(function(){s.remove()},450)},1100);return}}catch(e){}s.remove()})()</script>
 <div class="app" data-v="{{ version }}">
 {% block header %}
 <header class="top">

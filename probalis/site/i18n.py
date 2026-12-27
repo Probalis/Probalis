@@ -1767,3 +1767,7 @@ _SEO = {
 }
 for _l in LANGS:
     UI[_l]["seo"] = {k: {"title": v[0], "description": v[1]} for k, v in _SEO[_l].items()}
+
+# Accueil guidé (27/12/2026) : lien « Refaire » dans Mon compte
+UI["fr"]["onb_redo"] = "Refaire mon accueil personnalisé"
+UI["en"]["onb_redo"] = "Redo my personalised home"

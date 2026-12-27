@@ -218,6 +218,9 @@ SITE = {
                         "(match en direct, corners et cartons ; résultats et cotes de la NBA et de la NCAA) et du site officiel de "
                         "l'EuroLeague (EuroLeague et EuroCup)",
         "faq": [
+            ("Puis-je choisir mes équipes et mes compétitions ?",
+             "Oui. À la première ouverture, Probalis te demande tes sports, tes compétitions, tes équipes, ta façon de jouer "
+             "et ton budget : ton accueil se range selon tes choix. Tu peux tout refaire dans « Mon compte »."),
             ("Probalis est-il un bookmaker ?",
              "Non. Probalis ne prend aucun pari et ne touche pas à ton argent. Tu joues où tu veux ; on t'aide seulement à choisir "
              "avec de vrais chiffres."),
@@ -488,6 +491,9 @@ SITE = {
                         "corners and cards; NBA and NCAA results and odds) and the official EuroLeague site (EuroLeague and "
                         "EuroCup)",
         "faq": [
+            ("Can I pick my teams and competitions?",
+             "Yes. The first time you open it, Probalis asks for your sports, competitions, teams, playing style and budget: "
+             "your home screen is arranged around your choices. You can redo it any time in “My account”."),
             ("Is Probalis a bookmaker?",
              "No. Probalis takes no bets and never touches your money. You play wherever you like; we just help you choose with "
              "real numbers."),
@@ -650,3 +656,64 @@ DOWNLOAD = {
     },
 }
 DOWNLOAD["fr"] = _fr_typo(DOWNLOAD["fr"])
+
+# Accueil guidé (27/12/2026) : écrans montrés une fois sur chaque appareil, aux nouveaux comme aux membres déjà inscrits
+ONBOARD = {
+    "fr": {
+        "skip": "Passer", "next": "Continuer", "back": "Retour", "later": "Plus tard", "done": "C'est parti",
+        "intro": [
+            {"h": "La vraie chance de chaque match", "p": "Probalis calcule la probabilité de chaque résultat, à partir des cotes et des derniers matchs."},
+            {"h": "Tes tickets du jour, prêts à jouer", "p": "Chaque jour, des coupons calculés pour toi : prudents, équilibrés ou audacieux."},
+            {"h": "Suis tes paris et ton budget", "p": "Note tes coupons, vois ton bilan du mois et garde la main sur ton budget."},
+        ],
+        "acct_h": "Ton compte", "acct_p": "Avec un compte, tes choix sont gardés sur tous tes appareils et tu reçois ton analyse gratuite du jour.",
+        "acct_btn": "Créer mon compte ou me connecter",
+        "acct_in_h": "Vérifie tes choix", "acct_in_p": "Tu es connecté. Les écrans suivants reprennent ce que tu suis déjà : garde, ajoute ou retire.",
+        "sport_h": "Tes sports", "sport_p": "Choisis un ou deux sports.", "foot": "Football", "basket": "Basket",
+        "lg_h": "Tes compétitions", "lg_p": "Elles passent en premier sur ton accueil.", "lg_search": "Chercher une compétition ou un pays",
+        "lg_n": "{n} choisie(s)",
+        "tm_h": "Tes équipes", "tm_p": "Leurs prochains matchs s'affichent en haut de ton accueil.", "tm_search": "Chercher une équipe",
+        "tm_none": "Choisis d'abord des compétitions pour voir leurs équipes, ou cherche une équipe.", "tm_n": "{n} suivie(s)",
+        "style_h": "Ta façon de jouer", "style_p": "On ouvre l'onglet Paris sur le niveau qui te ressemble. Tu peux le changer à tout moment.",
+        "styles": {"safe": ["Prudent", "Des paris plus sûrs, des cotes plus petites."],
+                   "balanced": ["Équilibré", "Un bon mélange de chance et de gain."],
+                   "bold": ["Audacieux", "Des cotes plus grandes, plus de risque."]},
+        "bud_h": "Ton budget du mois", "bud_p": "Combien veux-tu miser au plus ce mois-ci ? On te prévient quand tu t'en approches. Facultatif.",
+        "bud_ph": "Montant", "bud_none": "Sans budget",
+        "push_h": "Tes alertes", "push_p": "Reçois les tickets du jour et les matchs de tes équipes, directement sur ton téléphone.",
+        "push_btn": "Activer les alertes", "push_on": "Alertes activées", "push_no": "Les alertes ne sont pas possibles ici.",
+        "push_signin": "Crée d'abord ton compte pour recevoir des alertes.",
+        "end_h": "Ton accueil est prêt", "end_p": "Tes compétitions et tes équipes passent en premier. Tu peux tout changer dans « Mon compte ».",
+        "saved": "Tes choix sont enregistrés.", "saved_local": "Tes choix sont gardés sur ce téléphone : connecte-toi pour les garder partout.",
+        "redo": "Refaire mon accueil personnalisé",
+    },
+    "en": {
+        "skip": "Skip", "next": "Continue", "back": "Back", "later": "Later", "done": "Let's go",
+        "intro": [
+            {"h": "The real chance of every match", "p": "Probalis works out the probability of every result, from the odds and recent games."},
+            {"h": "Your daily tickets, ready to play", "p": "Every day, coupons worked out for you: safe, balanced or bold."},
+            {"h": "Track your bets and your budget", "p": "Log your coupons, see your month and stay in control of your budget."},
+        ],
+        "acct_h": "Your account", "acct_p": "With an account, your choices follow you on every device and you get your free daily analysis.",
+        "acct_btn": "Sign up or sign in",
+        "acct_in_h": "Check your choices", "acct_in_p": "You're signed in. The next screens show what you already follow: keep, add or remove.",
+        "sport_h": "Your sports", "sport_p": "Pick one or both.", "foot": "Football", "basket": "Basketball",
+        "lg_h": "Your competitions", "lg_p": "They come first on your home screen.", "lg_search": "Search a competition or country",
+        "lg_n": "{n} chosen",
+        "tm_h": "Your teams", "tm_p": "Their next matches show at the top of your home screen.", "tm_search": "Search a team",
+        "tm_none": "Pick competitions first to see their teams, or search for a team.", "tm_n": "{n} followed",
+        "style_h": "How you play", "style_p": "We open the Bets tab on the level that suits you. You can change it any time.",
+        "styles": {"safe": ["Safe", "Safer bets, smaller odds."],
+                   "balanced": ["Balanced", "A good mix of chance and return."],
+                   "bold": ["Bold", "Bigger odds, more risk."]},
+        "bud_h": "Your monthly budget", "bud_p": "What's the most you want to stake this month? We'll warn you as you get close. Optional.",
+        "bud_ph": "Amount", "bud_none": "No budget",
+        "push_h": "Your alerts", "push_p": "Get the daily tickets and your teams' matches straight on your phone.",
+        "push_btn": "Turn on alerts", "push_on": "Alerts on", "push_no": "Alerts aren't available here.",
+        "push_signin": "Create your account first to get alerts.",
+        "end_h": "Your home screen is ready", "end_p": "Your competitions and teams come first. You can change everything in “My account”.",
+        "saved": "Your choices are saved.", "saved_local": "Your choices are kept on this phone: sign in to keep them everywhere.",
+        "redo": "Redo my personalised home",
+    },
+}
+ONBOARD["fr"] = _fr_typo(ONBOARD["fr"])
