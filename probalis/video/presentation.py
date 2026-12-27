@@ -124,7 +124,7 @@ TX_PRES = {
     "prem_items": ["Tous les matchs, tous les choix", "Les chances en direct", "Le générateur de coupons",
                    "Sans pub"],
     "inst_t": ("Pas besoin", "du Play Store."),
-    "inst_steps": ["Ouvre probalis.pages.dev dans ton navigateur", "Menu ⋮, puis « Ajouter à l'écran d'accueil »",
+    "inst_steps": ["Ouvre probalis.online dans ton navigateur", "Menu ⋮, puis « Ajouter à l'écran d'accueil »",
                    "Probalis s'ouvre comme tes autres applis"],
     "outro": ("Les stats", "de chaque match."),
     "intro_line": ("Les stats", "de chaque match."),

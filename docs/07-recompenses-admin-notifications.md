@@ -15,7 +15,7 @@ programme Google (5 minutes), puis enregistrer quelques réglages secrets dans S
   de mettre la variable `PROBALIS_PAYMENTS` à `online` pour retrouver le bouton Payer.
 - **Onglet « Récompenses »** dans Mon compte : les cadeaux et analyses offertes à activer, le lien d'invitation à
   partager (WhatsApp, copier, partager), l'historique.
-- **Parrainage** : chaque membre a un lien court `https://probalis.pages.dev/i/CODE`. Le parrain gagne des
+- **Parrainage** : chaque membre a un lien court `https://probalis.online/i/CODE`. Le parrain gagne des
   **analyses de match** (jamais du Premium) ; l'ami en reçoit aussi à son arrivée.
 - **Cadeaux de l'administrateur** : Premium (une des 5 formules) ou analyses de match. Le membre reçoit un e-mail
   avec le bouton « Activer la récompense », puis active son cadeau dans l'onglet Récompenses.
@@ -77,7 +77,7 @@ secret** pour chacun :
 | `GMAIL_SCRIPT_URL` | l'adresse `/exec` de la partie 3 |
 | `GMAIL_SCRIPT_SECRET` | le mot de passe de la partie 3 |
 | `ADMIN_EMAILS` | ton adresse Google de connexion à Probalis (plusieurs adresses : séparées par des virgules) |
-| `SITE_URL` | `https://probalis.pages.dev` (ou ton futur domaine) |
+| `SITE_URL` | `https://probalis.online` (ou ton futur domaine) |
 | `CONTACT_EMAIL` | `probalis-support@googlegroups.com` |
 
 Les clés des notifications sont créées toutes seules au premier usage et gardées dans la base : rien à faire.
@@ -103,10 +103,10 @@ La fonction `notify` fait le même travail à la main (avec la clé secrète), p
 ## 6. Probalis Office (l'appli de l'administrateur)
 
 Il y a deux applis : **Probalis** pour les membres, et **Probalis Office** pour toi. Office vit à part, à l'adresse
-**https://probalis.pages.dev/office/** : aucun lien public n'y mène, les moteurs de recherche ne la voient pas, et
+**https://probalis.online/office/** : aucun lien public n'y mène, les moteurs de recherche ne la voient pas, et
 elle a son propre nom et son icône (le P doré au lieu de vert).
 
-1. Une fois `ADMIN_EMAILS` enregistré et la mise à jour en ligne, ouvre **https://probalis.pages.dev/office/** et
+1. Une fois `ADMIN_EMAILS` enregistré et la mise à jour en ligne, ouvre **https://probalis.online/office/** et
    touche **Se connecter avec Google** avec cette adresse. Tu reviens directement dans Office.
    Ensuite, un lien « Ouvrir Probalis Office » apparaît aussi dans ton onglet Mon compte (et chez toi seulement).
    - **Installer Office** : sur Android ou sur ordinateur (Chrome, Edge), le bouton ⬇ en haut d'Office l'installe.

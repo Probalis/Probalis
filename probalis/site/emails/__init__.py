@@ -245,14 +245,14 @@ SAMPLES = {
            "p1": "56 %", "px": "23 %", "p2": "21 %", "over25": "58 %", "btts": "55 %",
            "gift": "Pass Premium 30 jours", "expires": "20 décembre 2026", "claim_url": "#", "amount": "3",
            "note": "Merci de faire partie des premiers membres !",
-           "why": "Ton ami Paul a utilisé Probalis 3 jours différents.", "invite_url": "https://probalis.pages.dev/i/K7M2QX"},
+           "why": "Ton ami Paul a utilisé Probalis 3 jours différents.", "invite_url": "https://probalis.online/i/K7M2QX"},
     "en": {"name": "Awa", "plan": "30-day pass", "amount": "€7.99", "provider": "Card (Stripe)",
            "date": "19 November 2026", "ref": "PB-4F2A9C", "until": "19 December 2026",
            "home": "Arsenal", "away": "Borussia Dortmund", "league": "Champions League", "kickoff": "Tue 24 Nov, 21:00",
            "p1": "56%", "px": "23%", "p2": "21%", "over25": "58%", "btts": "55%",
            "gift": "30-day Premium pass", "expires": "20 December 2026", "claim_url": "#", "amount": "3",
            "note": "Thanks for being one of our first members!",
-           "why": "Your friend Paul has used Probalis on 3 different days.", "invite_url": "https://probalis.pages.dev/i/K7M2QX"},
+           "why": "Your friend Paul has used Probalis on 3 different days.", "invite_url": "https://probalis.online/i/K7M2QX"},
 }
 
 

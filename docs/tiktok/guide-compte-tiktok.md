@@ -22,9 +22,9 @@ Fichiers prêts dans ce dossier :
 | Nom | `Probalis` |
 | Nom d'utilisateur | `@probalis` ; s'il est pris : `@probalis.app`, puis `@probalis_officiel`. Changeable seulement tous les 30 jours : choisis bien. Le même sur Instagram et Facebook. |
 | Bio (80 signes au plus) | `Analyses sportives : les vraies chances de chaque match. Bilan public. 18+` (74 signes ; aucun sport cité, rien à changer quand on en ajoute un) |
-| Lien | `https://probalis.pages.dev/?src=tiktok` dès que TikTok te propose « Ajouter un lien » (souvent à partir de 1 000 abonnés). |
+| Lien | `https://probalis.online/?src=tiktok` dès que TikTok te propose « Ajouter un lien » (souvent à partir de 1 000 abonnés). |
 
-En attendant le lien cliquable, les vidéos disent « lien dans la bio » : ajoute `probalis.pages.dev` à la fin de la bio
+En attendant le lien cliquable, les vidéos disent « lien dans la bio » : ajoute `probalis.online` à la fin de la bio
 si la place le permet, ou dans la description de chaque vidéo.
 
 ## 4. Type de compte

@@ -24,7 +24,7 @@ Des chiffres qui prouvent qu'ils disent vrai : chaque liste du jour est enregist
 - Onglets : Matchs (analyse complète de chaque match), Paris (les plus sûrs du jour en 3 niveaux : Prudent, Équilibré, Audacieux, plus les coupons du jour), Ticket (constructeur de coupons : Mon coupon, Cote cible, Nb de matchs), Historique, Compte.
 - Connexion avec Google. Gratuit avec compte : 1 analyse complète par jour, le n° 1 de chaque liste, l'analyse de « Mon coupon » jusqu'à 3 matchs, tout l'historique, avec quelques pubs. Premium (pass sans abonnement) : tout, sans pub.
 - Données : football-data.co.uk et TheSportsDB ; modèle statistique calé sur les cotes moyennes du marché quand elles existent.
-- Hébergement gratuit (Cloudflare Pages, probalis.pages.dev) ; pas encore de nom de domaine ni d'e-mails.
+- Hébergement gratuit (Cloudflare Pages) ; nom de domaine probalis.online (acheté chez amen.fr le 27/12/2026, DNS chez Cloudflare) ; probalis.pages.dev redirige vers lui.
 
 ## Capabilities and Constraints
 

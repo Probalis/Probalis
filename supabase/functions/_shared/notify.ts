@@ -56,7 +56,7 @@ type Sub = { id: number; endpoint: string; p256dh: string; auth: string; lang: s
 export async function pushSubs(subs: Sub[], msg: (l: L) => Message): Promise<number> {
   if (!subs.length) return 0;
   const keys = await vapidKeys();
-  const subject = SITE_URL || "https://probalis.pages.dev";
+  const subject = SITE_URL || "https://probalis.online";
   const ok: number[] = [];
   const gone: number[] = [];
   for (let i = 0; i < subs.length; i += 25) {

@@ -1443,7 +1443,7 @@ def _clear(folder: Path, tries: int = 8) -> None:
 # --- Site vitrine (page d'accueil publique) ------------------------------------------------------------------
 
 SITE_PAGES = {"fr": "/", "en": "/welcome/"}   # l'appli reste dans /fr/ et /en/
-DEFAULT_SITE_URL = "https://probalis.pages.dev"
+DEFAULT_SITE_URL = "https://probalis.online"
 
 
 def _shot_fn(lang: str):
@@ -1687,10 +1687,19 @@ def _site_pages(env: Environment, hist: dict, today: str, slugs: set, sim: dict 
         groups.append({"title": i18n.UI[lang]["sport_basket"],
                        "leagues": [{"name": lg.name_fr if lang == "fr" else lg.name_en,
                                     "country": lg.country_fr if lang == "fr" else lg.country_en} for lg in basket_site.LEAGUES]})
-        ld = {"@context": "https://schema.org", "@type": "WebApplication", "name": "Probalis", "url": site_url + here,
-              "applicationCategory": "SportsApplication", "operatingSystem": "Android, iOS, Windows, macOS",
-              "inLanguage": lang, "description": s["description"],
-              "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}
+        # Fiche « marque » pour Google (27/12/2026) : le nom du site (Probalis), son logo, l'appli et son contact
+        org = {"@type": "Organization", "@id": site_url + "/#org", "name": "Probalis", "url": site_url + "/",
+               "logo": site_url + "/icons/icone-512.png"}
+        if site.get("contact_email"):
+            org["email"] = site["contact_email"]
+        ld = {"@context": "https://schema.org", "@graph": [
+            org,
+            {"@type": "WebSite", "@id": site_url + "/#site", "name": "Probalis", "alternateName": ["Probalis.online"],
+             "url": site_url + "/", "inLanguage": ["fr", "en"], "publisher": {"@id": site_url + "/#org"}},
+            {"@type": "WebApplication", "name": "Probalis", "url": site_url + here,
+             "applicationCategory": "SportsApplication", "operatingSystem": "Android, iOS, Windows, macOS",
+             "inLanguage": lang, "description": s["description"], "publisher": {"@id": site_url + "/#org"},
+             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}]}
         js = {"lang": lang, "margin": picks.BOOK_MARGIN, "app": f"/{lang}/",
               **{k: s[k] for k in ("odds_times10", "odds_times100", "odds_need_pct", "odds_margin", "odds_error",
                                    "inst_copied")}}
@@ -1710,8 +1719,40 @@ def _site_pages(env: Environment, hist: dict, today: str, slugs: set, sim: dict 
     # Lien d'invitation court, à partager : /i/CODE → page d'invitation (Cloudflare Pages, fichier _redirects)
     (PUBLIC / "_redirects").write_text("/i/:code  /fr/invite.html?c=:code  302\n", encoding="utf-8")
     # Probalis Office (l'appli de l'administrateur) : jamais dans les moteurs de recherche
-    (PUBLIC / "_headers").write_text("/office/*\n  X-Robots-Tag: noindex, nofollow\n"
+    # L'ancienne adresse (probalis.pages.dev et ses essais) n'est jamais montrée par Google : seule probalis.online
+    (PUBLIC / "_headers").write_text("https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n"
+                                     "https://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n"
+                                     "/office/*\n  X-Robots-Tag: noindex, nofollow\n"
                                      "/logos/*\n  Cache-Control: public, max-age=31536000, immutable\n", encoding="utf-8")
+
+
+SEO_SKIP = ("office/", "app/", "404.html", "lk")   # jamais proposés à Google
+
+
+def _write_seo(site_url: str, now: datetime) -> None:
+    """Référencement Google (27/12/2026) : robots.txt et plan du site (sitemap.xml) avec toutes les pages publiques
+    (vitrine, pages de l'appli, fiches des matchs). Les pages marquées « noindex » (compte, invitation, matchs
+    passés…) n'y sont pas."""
+    pages = []
+    for f in sorted(PUBLIC.rglob("*.html")):
+        rel = f.relative_to(PUBLIC).as_posix()
+        if rel.startswith(SEO_SKIP):
+            continue
+        head = f.read_text(encoding="utf-8", errors="ignore")[:6000]
+        if 'name="robots" content="noindex' in head:
+            continue
+        url = "/" + (rel[:-len("index.html")] if rel.endswith("index.html") else rel)
+        pages.append(url)
+    day = now.strftime("%Y-%m-%d")
+    prio = {"/": "1.0", "/welcome/": "0.9", "/fr/": "0.9", "/en/": "0.8"}
+    rows = "".join(f"<url><loc>{escape(site_url + u)}</loc><lastmod>{day}</lastmod>"
+                   f"<priority>{prio.get(u, '0.7' if '/match/' not in u else '0.5')}</priority></url>\n" for u in pages)
+    (PUBLIC / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                        + rows + "</urlset>\n", encoding="utf-8")
+    (PUBLIC / "robots.txt").write_text("User-agent: *\nAllow: /\nDisallow: /office/\nDisallow: /data/\n"
+                                       "Disallow: /lk\nDisallow: /live/\n\n"
+                                       f"Sitemap: {site_url}/sitemap.xml\n", encoding="utf-8")
 
 
 def build(data: dict) -> Path:
@@ -1926,6 +1967,7 @@ def build(data: dict) -> Path:
     history.save(hist, PUBLIC / "data", now)
     _dump(PUBLIC / "data" / "results.json", _results_data(hist, now, bhist))  # carnet « Mes paris » (foot et basket)
     _dump(PUBLIC / "data" / "today.json", today_message(data, now))  # notification du matin (fonction alerts)
+    _write_seo(site["site_url"] or DEFAULT_SITE_URL, now)
     n_logos = LOGOS.publish(PUBLIC)
     print(f"Logos : {n_logos // 2} publiés sur notre site" + (f", {len(LOGOS.missing)} encore chez TheSportsDB"
                                                               if LOGOS.missing else ""))

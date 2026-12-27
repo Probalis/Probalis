@@ -4,7 +4,7 @@ Tout vient de variables d'environnement (secrets GitHub en production). Sans Sup
 « mode démo » : la connexion et le Premium sont simulés sur le téléphone, rien n'est envoyé nulle part.
 
 Variables lues au moment du build :
-  PROBALIS_SITE_URL           adresse du site, ex. https://probalis.pages.dev (liens des e-mails)
+  PROBALIS_SITE_URL           adresse du site, ex. https://probalis.online (liens des e-mails)
   PROBALIS_SUPABASE_URL       ex. https://abcd1234.supabase.co
   PROBALIS_SUPABASE_ANON_KEY  clé publique « anon » ou « publishable » (faite pour être dans le site)
   PROBALIS_CONTACT_EMAIL      adresse de contact affichée dans les pages légales

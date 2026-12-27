@@ -1721,3 +1721,49 @@ _HOME3_JS = {
 for _l in LANGS:
     UI[_l].update(_HOME3[_l])
     _JS[_l].update(_HOME3_JS[_l])
+
+# Référencement Google (27/12/2026) : un titre et une description propres à chaque page principale de l'appli
+# (avant : le même slogan partout). Clé : nom de la page, plus « _basket » pour les pages du basket.
+_SEO = {
+    "fr": {
+        "matches": ("Pronostics foot du jour : la vraie chance de chaque match",
+                    "Les matchs de foot du jour et la vraie chance de chaque résultat : 1X2, buts, les deux "
+                    "marquent, score exact. Ligue des champions, Premier League, Elite One, CAN…"),
+        "matches_basket": ("Pronostics basket du jour : NBA, EuroLeague, NCAA",
+                           "Les matchs de basket du jour avec la vraie chance de chaque pari : vainqueur, handicap, "
+                           "total de points. NBA, EuroLeague, EuroCup et NCAA."),
+        "bets": ("Paris du jour : les meilleurs paris foot classés par chance",
+                 "Les paris de foot du jour classés du plus sûr au plus risqué, avec la vraie chance et la cote juste "
+                 "de chacun."),
+        "bets_basket": ("Paris basket du jour classés par chance",
+                        "Les paris de basket du jour classés du plus sûr au plus risqué, avec la vraie chance de chacun."),
+        "ticket": ("Constructeur de coupon : la vraie chance de ton ticket",
+                   "Construis ton coupon de paris : Probalis calcule la chance qu'il passe, repère le match le plus "
+                   "risqué et te dit si la cote vaut le coup."),
+        "historique": ("Historique des pronostics : nos résultats vérifiés",
+                       "Tous les pronostics passés de Probalis avec leur résultat réel : réussite par niveau de "
+                       "confiance, jour après jour."),
+        "historique_basket": ("Historique des pronostics basket : résultats vérifiés",
+                              "Les pronostics basket passés de Probalis avec leur résultat réel."),
+    },
+    "en": {
+        "matches": ("Today's football predictions: the real chance of every match",
+                    "Today's football matches with the real probability of every outcome: 1X2, goals, both teams to "
+                    "score, correct score. Champions League, Premier League, AFCON and more."),
+        "matches_basket": ("Today's basketball predictions: NBA, EuroLeague, NCAA",
+                           "Today's basketball games with the real chance of every bet: winner, handicap, total points."),
+        "bets": ("Today's bets: the best football bets ranked by chance",
+                 "Today's football bets ranked from safest to riskiest, with the real chance and fair odds of each."),
+        "bets_basket": ("Today's basketball bets ranked by chance",
+                        "Today's basketball bets ranked from safest to riskiest, with the real chance of each."),
+        "ticket": ("Accumulator builder: the real chance of your bet slip",
+                   "Build your accumulator: Probalis works out the chance it wins, spots the riskiest match and tells "
+                   "you if the odds are worth it."),
+        "historique": ("Prediction history: our verified results",
+                       "Every past Probalis prediction with its real result: success rate by confidence level."),
+        "historique_basket": ("Basketball prediction history: verified results",
+                              "Past Probalis basketball predictions with their real result."),
+    },
+}
+for _l in LANGS:
+    UI[_l]["seo"] = {k: {"title": v[0], "description": v[1]} for k, v in _SEO[_l].items()}

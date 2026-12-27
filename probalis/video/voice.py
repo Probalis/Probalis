@@ -49,7 +49,7 @@ def speakable(text: str) -> str:
     s = re.sub(r"(?<![\w])[−-](?=\d)", "moins ", s)   # handicaps : « −9,5 » -> « moins 9,5 »
     s = re.sub(r"(?<![\w])\+(?=\d)", "plus ", s)      # « +10,5 » -> « plus 10,5 »
     s = s.replace(" – ", " contre ").replace("≈", "environ").replace("18+", "18 ans et plus")
-    s = s.replace("probalis.pages.dev", "probalis point pages point dev").replace("·", ",")
+    s = s.replace("probalis.online", "probalis point online").replace("·", ",")
     s = s.replace("«", "").replace("»", "").replace("’", "'").replace("\u00a0", " ")
     return re.sub(r"\s+", " ", s).strip()
 

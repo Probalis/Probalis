@@ -56,8 +56,8 @@ regarde la page « Pricing » de Stripe et de Flutterwave pour tes pays.
    - la clé **anon** ou **publishable** (publique, faite pour le site) ;
    - la clé **service_role** ou **secret** (SECRÈTE : seulement pour les fonctions et GitHub).
 4. **Authentication → URL Configuration** :
-   - *Site URL* : l'adresse du site, par exemple `https://probalis.pages.dev` (ou ton domaine) ;
-   - *Redirect URLs* : ajoute `https://probalis.pages.dev/**` (et `http://localhost:8000/**` pour les essais).
+   - *Site URL* : l'adresse du site, par exemple `https://probalis.online` (ou ton domaine) ;
+   - *Redirect URLs* : ajoute `https://probalis.online/**` (et `http://localhost:8000/**` pour les essais).
 
 Bon à savoir : un projet gratuit inactif pendant une semaine est mis en pause. La tâche quotidienne des e-mails
 l'utilise chaque jour, ce qui le garde éveillé.
@@ -153,7 +153,7 @@ Invente un secret de désinscription (une longue phrase au hasard, 40 caractère
 puis enregistre les secrets des fonctions (remplace chaque valeur) :
 
 ```powershell
-npx supabase secrets set SITE_URL=https://probalis.pages.dev EMAIL_FROM="Probalis <alertes@mail.probalis.app>" RESEND_API_KEY=re_xxx STRIPE_SECRET_KEY=sk_live_xxx STRIPE_WEBHOOK_SECRET=whsec_xxx FLW_SECRET_KEY=FLWSECK-xxx FLW_WEBHOOK_HASH=xxx UNSUBSCRIBE_SECRET=xxx CONTACT_EMAIL=contact@probalis.app
+npx supabase secrets set SITE_URL=https://probalis.online EMAIL_FROM="Probalis <alertes@mail.probalis.app>" RESEND_API_KEY=re_xxx STRIPE_SECRET_KEY=sk_live_xxx STRIPE_WEBHOOK_SECRET=whsec_xxx FLW_SECRET_KEY=FLWSECK-xxx FLW_WEBHOOK_HASH=xxx UNSUBSCRIBE_SECRET=xxx CONTACT_EMAIL=contact@probalis.app
 ```
 
 Puis envoie les cinq fonctions (`welcome`, `checkout`, `confirm-payment`, `payment-webhook`, `unsubscribe`) :
@@ -173,7 +173,7 @@ Dans le dépôt GitHub → **Settings → Secrets and variables → Actions**.
 
 | Nom | Exemple |
 |---|---|
-| `PROBALIS_SITE_URL` | `https://probalis.pages.dev` |
+| `PROBALIS_SITE_URL` | `https://probalis.online` |
 | `PROBALIS_SUPABASE_URL` | `https://abcd1234.supabase.co` |
 | `PROBALIS_SUPABASE_ANON_KEY` | la clé anon / publishable |
 | `PROBALIS_CONTACT_EMAIL` | `contact@probalis.app` (affichée dans les pages légales) |

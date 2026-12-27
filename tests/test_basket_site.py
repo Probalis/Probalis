@@ -40,7 +40,7 @@ def _env(lk):
 def _common(lang="fr"):
     return {"lang": lang, "t": i18n.UI[lang], "other_lang": "en", "version": "1", "generated": NOW,
             "generated_iso": NOW.isoformat(), "js": i18n.js_strings(lang), "cfg": {}, "site": {},
-            "site_url": "https://probalis.pages.dev", "credit": "", "free_markets": [], "sports": build.SPORTS}
+            "site_url": "https://probalis.online", "credit": "", "free_markets": [], "sports": build.SPORTS}
 
 
 def test_labels():
