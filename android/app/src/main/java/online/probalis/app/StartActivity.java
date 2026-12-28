@@ -168,6 +168,9 @@ public class StartActivity extends Activity {
             if (opened) return;
             opened = true;
             Intent i = new Intent(this, LauncherActivity.class);
+            // Indispensable (28/12/2026) : sans NEW_TASK, LauncherActivity se relance elle-même dans une nouvelle tâche,
+            // la 2e copie se croit « déjà ouverte » et se ferme : l'appli s'ouvrait puis se refermait aussitôt.
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (getIntent() != null && getIntent().getData() != null) i.setData(getIntent().getData());
             startActivity(i);
             overridePendingTransition(0, 0);

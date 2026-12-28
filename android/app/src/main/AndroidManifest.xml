@@ -43,14 +43,8 @@
             <!-- Téléphone sans Chrome à jour : l'appli s'ouvre quand même (WebView) -->
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="webview" />
             <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="default" />
-
-            <!-- Les liens probalis.online s'ouvrent dans l'appli -->
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="probalis.online" />
-            </intent-filter>
+            <!-- Pas de filtre « liens probalis.online » (28/12/2026) : le site s'ouvre toujours dans le navigateur
+                 (lien Google, WhatsApp…) ; seule l'icône de l'appli ouvre l'appli. -->
         </activity>
 
         <!-- Notifications de Probalis montrées par l'appli (et non par Chrome) -->

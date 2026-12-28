@@ -1,7 +1,1 @@
-{
-  "name": "1.1.0",
-  "code": 2,
-  "date": "2026-12-28",
-  "notes_fr": ["Connexion par Google ou par e-mail et mot de passe, avant d'entrer dans l'appli.", "Choisis ton pseudo et ton avatar.", "Les logos des équipes dans l'accueil, et une page Mon compte refaite.", "Les prochaines mises à jour s'installent directement depuis l'appli."],
-  "notes_en": ["Sign in with Google or with e-mail and password, before entering the app.", "Pick your username and avatar.", "Team logos in the welcome flow, and a redesigned My account page.", "Next updates install straight from the app."]
-}
+{"name": "1.1.1", "code": 3, "date": "2026-12-28", "notes_fr": ["Corrige l'appli qui se refermait à l'ouverture.", "Choisis les moments de tes alertes de match (buts, mi-temps, fin…).", "Connexion par Google ou par e-mail et mot de passe, avant d'entrer dans l'appli.", "Choisis ton pseudo et ton avatar."], "notes_en": ["Fixes the app closing right after opening.", "Choose the moments of your match alerts (goals, half-time, full time…).", "Sign in with Google or with e-mail and password, before entering the app.", "Pick your username and avatar."]}
