@@ -74,6 +74,12 @@
       <label class="switch-row push-dev"><span><b>{{ t.push_device }}</b><small>{{ t.push_device_help }}</small></span><input type="checkbox" class="switch" id="push-device"></label>
       <label class="switch-row push-daily"><span><b>{{ t.push_teams }}</b><small>{{ t.push_teams_help }}</small></span><input type="checkbox" class="switch" data-pref="push_teams"></label>
       <label class="switch-row push-daily"><span><b>{{ t.push_leagues }}</b><small>{{ t.push_leagues_help }}</small></span><input type="checkbox" class="switch" data-pref="push_leagues"></label>
+      <div class="push-daily push-moments" role="group" aria-labelledby="pm-title">
+        <span><b id="pm-title">{{ t.pm_title }}</b><small>{{ t.pm_help }}</small></span>
+        <div class="pm-chips" id="push-moments">
+        {% for k in ['pre', 'ko', 'goal', 'red', 'ht', 'ft'] %}<button type="button" class="pm-chip" data-moment="{{ k }}" aria-pressed="true">{{ t['pm_' ~ k] }}</button>{% endfor %}
+        </div>
+      </div>
       <p class="note push-daily push-bell">{{ icon('bell-plus', 18, 1.9) }}<span>{{ t.push_picks_help }}</span></p>
       <label class="switch-row push-daily"><span><b>{{ t.push_daily }}</b><small>{{ t.push_daily_help }}</small></span><input type="checkbox" class="switch" data-pref="push_daily"></label>
       <label class="switch-row push-daily"><span><b>{{ t.email_reminders }}</b><small>{{ t.email_reminders_help }}</small></span><input type="checkbox" class="switch" data-pref="email_reminders"></label>

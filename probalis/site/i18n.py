@@ -199,7 +199,7 @@ _MONTHS = {"fr": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "ao
 def js_strings(lang: str) -> dict:
     from .site_text import ONBOARD  # noqa: PLC0415 (textes du lien « mot de passe oublié », page Mon compte)
     o = ONBOARD[lang]
-    me = {k: UI[lang][k] for k in ("me_title", "me_save", "me_cancel")}
+    me = {k: UI[lang][k] for k in ("me_title", "me_save", "me_cancel", "pm_none")}
     return {"lang": lang, **_JS[lang], **me, "onb": {k: o[k] for k in ("mdp_h", "mdp_btn", "mdp_ok", "mdp_bad", "au_pw", "au_e_pw", "ps_bad", "ps_free", "ps_taken")}}
 
 
@@ -442,6 +442,9 @@ _EXTRA = {
         "push_title": "Notifications",
         "push_device": "Notifications sur ce téléphone",
         "push_device_help": "Les analyses du jour chaque matin, les alertes de tes matchs, tes récompenses, tes cadeaux et ton Premium.",
+        "pm_title": "Me prévenir pour", "pm_help": "Touche un moment pour l'allumer ou l'éteindre (toutes tes alertes de match).",
+        "pm_pre": "1 h avant", "pm_ko": "Coup d'envoi", "pm_goal": "Buts et penaltys", "pm_red": "Cartons rouges",
+        "pm_ht": "Mi-temps", "pm_ft": "Fin du match", "pm_none": "Garde au moins un moment.",
         "push_teams": "Alertes de mes équipes",
         "push_teams_help": "Pour les équipes que tu suis : 1 h avant le match, coup d'envoi, buts, cartons rouges, mi-temps "
                            "et fin du match, avec le logo du club. En Premium, en plus : le pari le plus sûr, « déjà validé » "
@@ -585,6 +588,9 @@ _EXTRA = {
         "push_title": "Notifications",
         "push_device": "Notifications on this phone",
         "push_device_help": "Today's analyses every morning, your match alerts, your rewards, your gifts and your Premium.",
+        "pm_title": "Notify me for", "pm_help": "Tap a moment to turn it on or off (all your match alerts).",
+        "pm_pre": "1 h before", "pm_ko": "Kick-off", "pm_goal": "Goals and penalties", "pm_red": "Red cards",
+        "pm_ht": "Half-time", "pm_ft": "Full time", "pm_none": "Keep at least one moment.",
         "push_teams": "My teams' alerts",
         "push_teams_help": "For the teams you follow: 1 hour before the match, kick-off, goals, red cards, half-time and "
                            "full time, with the club's crest. With Premium, also: the safest pick, “already won” when a goal "

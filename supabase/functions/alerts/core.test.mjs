@@ -411,3 +411,20 @@ for (const k of ["pw", "pm", "x", "px", "rx"]) for (const l of ["fr", "en"]) {
 }
 
 console.log("alertes : tous les tests sont passés");
+
+// Moments choisis par le membre (push_moments)
+{
+  const momentOn = A.momentOn;
+  assert.equal(momentOn({}, "goal"), true);
+  assert.equal(momentOn({ push_moments: null }, "ft"), true);
+  const f = { push_moments: ["goal", "ft"] };
+  assert.equal(momentOn(f, "goal"), true);
+  assert.equal(momentOn(f, "pen"), true);
+  assert.equal(momentOn(f, "nogoal"), true);
+  assert.equal(momentOn(f, "ft"), true);
+  assert.equal(momentOn(f, "ht"), false);
+  assert.equal(momentOn(f, "red"), false);
+  assert.equal(momentOn(f, "nored"), false);
+  assert.equal(momentOn(f, "pre"), false);
+  assert.equal(momentOn({ push_moments: [] }, "ko"), false);
+}

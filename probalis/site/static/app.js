@@ -249,7 +249,7 @@
     var defaults = function () {
       return { username: null, avatar: null, premium_until: null, email_news: false, email_reminders: true, favorite_leagues: [], favorite_teams: [], lang: lang, country: null,
         is_adult: false, welcome_sent_at: null, tz: null, free_day: null, free_match: null,
-        bonus_analyses: 0, extra_matches: [], ref_code: null, role: 'member', push_daily: true, push_teams: true, push_leagues: true,
+        bonus_analyses: 0, extra_matches: [], ref_code: null, role: 'member', push_daily: true, push_teams: true, push_leagues: true, push_moments: null,
         match_alerts: [] };
     };
     var isPremium = function (s) {
@@ -1416,6 +1416,8 @@
         if (el.type === 'checkbox') el.checked = !!p[k];
         else if (p[k]) el.value = p[k];
       });
+      var pm = Array.isArray(p.push_moments) ? p.push_moments : null;
+      $$('.pm-chip', box).forEach(function (b) { b.setAttribute('aria-pressed', String(!pm || pm.indexOf(b.dataset.moment) >= 0)); });
       var fav = p.favorite_leagues || [];
       $$('.fav-chip[data-league]', box).forEach(function (b) { b.setAttribute('aria-pressed', fav.indexOf(b.dataset.league) >= 0); });
       var ft = p.favorite_teams || [];
@@ -1644,6 +1646,18 @@
           api.update({ lang: el.value }).then(function () { location.href = '/' + el.value + '/compte.html'; }, function () { toast(T.error); });
         }
       });
+    });
+    // Moments des alertes de match (1 h avant, coup d'envoi, buts, cartons rouges, mi-temps, fin) : tous = null
+    var pmBox = box.querySelector('#push-moments');
+    if (pmBox) pmBox.addEventListener('click', function (e) {
+      var b = e.target.closest('.pm-chip');
+      if (!b) return;
+      var on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      var all = $$('.pm-chip', pmBox);
+      var list = all.filter(function (x) { return x.getAttribute('aria-pressed') === 'true'; }).map(function (x) { return x.dataset.moment; });
+      if (!list.length) { b.setAttribute('aria-pressed', 'true'); toast(T.pm_none); return; }
+      savePatch({ push_moments: list.length === all.length ? null : list }, function () { b.setAttribute('aria-pressed', String(!on)); });
     });
     box.querySelector('#favs').addEventListener('click', function (e) {
       var b = e.target.closest('.fav-chip');

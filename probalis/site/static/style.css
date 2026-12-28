@@ -2430,3 +2430,12 @@ html.gate, html.gate body { overflow: hidden; }
 .me-btns .onb-big { margin: 0; }
 @media (max-width: 420px) { .me-card { grid-template-columns: auto 1fr; } .me-edit { grid-column: 1 / -1; justify-self: stretch; justify-content: center; } }
 .me-cancel { font: inherit; font-weight: 700; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--box); color: var(--ink); cursor: pointer; }
+/* Moments des alertes de match (Mon compte, 28/12/2026) */
+.push-card[data-state="on"] .push-moments { display: block; padding: 12px 0; border-top: 1px solid var(--line-2); }
+.push-moments > span { display: flex; flex-direction: column; gap: 2px; }
+.push-moments small { color: var(--ink-2); font-size: 12.5px; }
+.pm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pm-chip { font: inherit; font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.pm-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.pm-chip[aria-pressed="true"]::before { content: "✓ "; }

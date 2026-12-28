@@ -67,6 +67,16 @@ export function wants(fan, m) {
   return null;
 }
 
+/** Moments choisis par le membre (Mon compte, 28/12/2026) : push_moments null = tous. Les penaltys, ratés et buts
+ *  annulés vont avec « buts », un carton rouge annulé avec « cartons rouges ». */
+export const MOMENT_OF = { pre: "pre", ko: "ko", goal: "goal", pen: "goal", miss: "goal", nogoal: "goal", nopen: "goal",
+  red: "red", nored: "red", ht: "ht", ft: "ft" };
+export function momentOn(fan, kind) {
+  const list = fan.push_moments;
+  if (!Array.isArray(list)) return true;
+  return list.includes(MOMENT_OF[kind] || kind);
+}
+
 /** Voit-il le nom des paris de ce match ? Premium, ou match qu'il a ouvert (analyse gratuite du jour, analyse offerte). */
 export function sees(fan, m, now) {
   if (isPremium(fan, now)) return true;

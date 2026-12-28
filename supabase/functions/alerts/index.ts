@@ -32,7 +32,7 @@
 // « book », les coupons du carnet qui seraient réglés, sans rien écrire).
 import { json, preflight, readJson, rest, same, SITE_URL } from "../_shared/http.ts";
 import { morning, pushSubs } from "../_shared/notify.ts";
-import { BOOK_DAYS, BOOK_EVERY, bookResults, espnId, events, liveOf, livePath, message, morningDay, nextCheck, pgArray, phase, sees,
+import { BOOK_DAYS, BOOK_EVERY, bookResults, espnId, events, liveOf, livePath, message, momentOn, morningDay, nextCheck, pgArray, phase, sees,
   settleSlips, todayTexts, wants } from "./core.mjs";
 
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -41,8 +41,9 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 type Match = { s: string; e: string; l?: string; k: string; h: string; a: string; top: Record<string, string> | null; pk: unknown[];
   sp?: string; bd?: string | null };
 type Fan = { id: string; favorite_teams: string[]; favorite_leagues: string[]; match_alerts: string[]; push_teams: boolean;
-  push_leagues: boolean; premium_until: string | null; free_day: string | null; free_match: string | null; extra_matches: string[] };
-const FAN = "id,favorite_teams,favorite_leagues,match_alerts,push_teams,push_leagues,premium_until,free_day,free_match,extra_matches";
+  push_leagues: boolean; premium_until: string | null; free_day: string | null; free_match: string | null; extra_matches: string[];
+  push_moments: string[] | null };
+const FAN = "id,favorite_teams,favorite_leagues,match_alerts,push_teams,push_leagues,premium_until,free_day,free_match,extra_matches,push_moments";
 type Sub = { id: number; user_id: string; endpoint: string; p256dh: string; auth: string; lang: string };
 
 async function allowed(req: Request): Promise<boolean> {
@@ -251,6 +252,7 @@ Deno.serve(async (req) => {
       for (const f of fans) {
         const why = wants(f, x.m);
         if (!why) continue;
+        if (!momentOn(f, x.e.kind)) continue; // moment coupé par le membre (Mon compte)
         const teams = f.favorite_teams || [];
         const side = teams.includes(x.m.a) && !teams.includes(x.m.h) ? "a" : "h";
         const key = [sees(f, x.m, now) ? 1 : 0, why === "bell" ? 1 : 0, side].join(",");
