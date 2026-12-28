@@ -65,7 +65,7 @@
     <h1>{{ d.h1 }}</h1>
     <p class="dl-lead">{{ d.lead }}</p>
     <div class="dl-grid">
-      <section class="dl-card" data-os="android" aria-labelledby="dl-a">
+      <section class="dl-card" id="android" data-os="android" aria-labelledby="dl-a">
         <span class="dl-me">{{ d.for_you }}</span>
         <h2 id="dl-a">{{ icon('phone', 22, 2.2) }}Android</h2>
         {% if apk %}
@@ -78,7 +78,7 @@
         <ol>{% for st in d.android_pwa %}<li>{{ st }}</li>{% endfor %}</ol>
         {% endif %}
       </section>
-      <section class="dl-card" data-os="ios" aria-labelledby="dl-i">
+      <section class="dl-card" id="iphone" data-os="ios" aria-labelledby="dl-i">
         <span class="dl-me">{{ d.for_you }}</span>
         <h2 id="dl-i">{{ icon('phone', 22, 2.2) }}iPhone · iPad</h2>
         <p>{{ d.ios_p }}</p>
@@ -86,7 +86,7 @@
         <ol>{% for st in d.ios_steps %}<li>{{ st }}</li>{% endfor %}</ol>
         <p class="dl-alt">{{ d.ios_alt }}</p>
       </section>
-      <section class="dl-card" data-os="desktop" aria-labelledby="dl-d">
+      <section class="dl-card" id="ordinateur" data-os="desktop" aria-labelledby="dl-d">
         <span class="dl-me">{{ d.for_you }}</span>
         <h2 id="dl-d">{{ icon('laptop', 22, 2.2) }}{{ d.desk_h }}</h2>
         <p>{{ d.desk_p }}</p>

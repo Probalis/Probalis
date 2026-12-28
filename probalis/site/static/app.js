@@ -231,15 +231,23 @@
 
   // ---------- Compte : état gardé sur l'appareil, Supabase chargé seulement si besoin ----------
   var Acct = (function () {
-    var KEY = 'pb-acct';
+    // Probalis Office (/office/) a sa propre connexion, à part de celle de l'appli (28/12/2026) : se déconnecter
+    // de l'une ne déconnecte plus l'autre.
+    var OFFICE = /^\/office\//.test(location.pathname);
+    var KEY = OFFICE ? 'pb-office-acct' : 'pb-acct';
+    var SBKEY = (function () {
+      var ref = ''; try { ref = new URL(CFG.sb.url).hostname.split('.')[0]; } catch (e) {}
+      return 'sb-' + ref + (OFFICE ? '-office' : '') + '-auth-token';
+    })();
     var listeners = [];
     var state = null;
     try { state = JSON.parse(local.get(KEY) || 'null'); } catch (e) {}
     var demo = !!CFG.demo || !CFG.sb;
     if (state && !!state.demo !== demo) state = null;  // on est passé du mode démo au vrai mode (ou l'inverse)
+    if (state && !OFFICE && state.profile && state.profile.role === 'admin') state = null;
 
     var defaults = function () {
-      return { premium_until: null, email_news: false, email_reminders: true, favorite_leagues: [], favorite_teams: [], lang: lang, country: null,
+      return { username: null, avatar: null, premium_until: null, email_news: false, email_reminders: true, favorite_leagues: [], favorite_teams: [], lang: lang, country: null,
         is_adult: false, welcome_sent_at: null, tz: null, free_day: null, free_match: null,
         bonus_analyses: 0, extra_matches: [], ref_code: null, role: 'member', push_daily: true, push_teams: true, push_leagues: true,
         match_alerts: [] };
@@ -277,6 +285,12 @@
           profile: Object.assign(defaults(), { is_adult: true, welcome_sent_at: new Date().toISOString() }) }));
       },
       update: function (patch) { var s = clone(state); Object.assign(s.profile, patch); return Promise.resolve(save(s)); },
+      signInEmail: function () { return Demo.signIn(); },
+      signUpEmail: function () { return Demo.signIn(); },
+      resetPassword: function () { return Promise.resolve({ ok: true }); },
+      recover: function () { return Demo.signIn(); },
+      setPassword: function () { return Promise.resolve(); },
+      usernameFree: function (n) { return Promise.resolve(/^[A-Za-z0-9_.]{3,20}$/.test(n)); },
       // Analyse gratuite du jour : un seul match par jour, impossible à changer avant le lendemain
       useFree: function (slug, day) {
         var s = clone(state);
@@ -372,7 +386,7 @@
       lib = new Promise(function (resolve, reject) {
         var make = function () {
           return win.supabase.createClient(CFG.sb.url, CFG.sb.key, {
-            auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
+            auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storageKey: SBKEY } });
         };
         if (win.supabase && win.supabase.createClient) { resolve(make()); return; }
         var s = doc.createElement('script');
@@ -397,6 +411,12 @@
             var u = ses.user;
             var md = u.user_metadata || {};
             return c.from('profiles').select('*').eq('id', u.id).maybeSingle().then(check).then(function (pr) {
+              // Un compte admin ne sert que dans Probalis Office, jamais comme membre de l'appli (28/12/2026)
+              if (!OFFICE && pr.data && pr.data.role === 'admin') {
+                return c.auth.signOut({ scope: 'local' }).catch(noop).then(function () {
+                  save(null); var e = new Error('admin'); e.code = 'admin'; throw e;
+                });
+              }
               return save({ t: Date.now(), user: { id: u.id, email: u.email,
                 name: md.full_name || md.name || (u.email || '').split('@')[0], avatar: md.avatar_url || md.picture || null },
                 profile: Object.assign(defaults(), pr.data || {}) });
@@ -408,6 +428,42 @@
         return sb().then(function (c) {
           return c.auth.signInWithOAuth({ provider: 'google',
             options: { redirectTo: location.origin + (back || '/' + lang + '/compte.html') } }).then(check);
+        });
+      },
+      // Connexion par e-mail et mot de passe (28/12/2026). L'inscription passe par la fonction « compte » (compte
+      // créé déjà confirmé : pas d'e-mail à attendre), puis on se connecte normalement.
+      signInEmail: function (email, password) {
+        return sb().then(function (c) { return c.auth.signInWithPassword({ email: email, password: password }); })
+          .then(function (r) {
+            if (r.error) { var e = new Error(r.error.message || 'error'); e.code = /invalid/i.test(r.error.message || '') ? 'invalid' : 'error'; throw e; }
+            return Real.session();
+          });
+      },
+      signUpEmail: function (email, password, name) {
+        return Real.pub('compte', { action: 'signup', email: email, password: password, name: name, lang: lang })
+          .then(function () { return Real.signInEmail(email, password); });
+      },
+      resetPassword: function (email) { return Real.pub('compte', { action: 'reset', email: email, lang: lang }); },
+      // Lien « mot de passe oublié » : le jeton du lien donne une connexion, puis le membre choisit son mot de passe
+      recover: function (tok) {
+        return sb().then(function (c) { return c.auth.verifyOtp({ token_hash: tok, type: 'recovery' }); }).then(check)
+          .then(function () { return Real.session(); });
+      },
+      setPassword: function (pw) {
+        return sb().then(function (c) { return c.auth.updateUser({ password: pw }); }).then(check);
+      },
+      usernameFree: function (n) {
+        return sb().then(function (c) { return c.rpc('username_free', { p_name: n }); }).then(check).then(function (r) { return !!r.data; });
+      },
+      // Fonction publique (sans connexion) : l'erreur garde son code (« exists », « password »…)
+      pub: function (name, body) {
+        return fetch(CFG.sb.url + '/functions/v1/' + name, { method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: CFG.sb.key, Authorization: 'Bearer ' + CFG.sb.key },
+          body: JSON.stringify(body) }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (r.ok && d && d.ok) return d;
+            var e = new Error((d && d.error) || 'server'); e.code = (d && d.error) || 'server'; throw e;
+          });
         });
       },
       update: function (patch) {
@@ -431,11 +487,12 @@
         });
       },
       signOut: function () {
-        return sb().then(function (c) { return c.auth.signOut(); }).then(function () { return save(null); }, function () { return save(null); });
+        // « local » : ne ferme que cette connexion (pas celle de Probalis Office ni des autres appareils)
+        return sb().then(function (c) { return c.auth.signOut({ scope: 'local' }); }).then(function () { return save(null); }, function () { return save(null); });
       },
       remove: function () {
         return sb().then(function (c) {
-          return c.rpc('delete_my_account').then(check).then(function () { return c.auth.signOut(); });
+          return c.rpc('delete_my_account').then(check).then(function () { return c.auth.signOut({ scope: 'local' }); });
         }).then(function () { return save(null); });
       },
       welcome: function () {
@@ -503,7 +560,7 @@
     var B = demo ? Demo : Real;
     var hasToken = function () {
       try {
-        for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) return true;
+        return !!localStorage.getItem(SBKEY);
       } catch (e) {}
       return false;
     };
@@ -512,12 +569,8 @@
       if (demo) return Promise.resolve(state && state.user ? 'demo' : null);
       if (!hasToken()) return Promise.resolve(null);
       try {
-        for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i);
-          if (!/^sb-.+-auth-token$/.test(k)) continue;
-          var o = JSON.parse(localStorage.getItem(k) || 'null');
-          if (o && o.access_token && o.expires_at && o.expires_at * 1000 > Date.now() + 60e3) return Promise.resolve(o.access_token);
-        }
+        var o = JSON.parse(localStorage.getItem(SBKEY) || 'null');
+        if (o && o.access_token && o.expires_at && o.expires_at * 1000 > Date.now() + 60e3) return Promise.resolve(o.access_token);
       } catch (e) {}
       return sb().then(function (c) { return c.auth.getSession(); }).then(function (r) {
         var ses = r && r.data && r.data.session;
@@ -526,6 +579,7 @@
     };
     return {
       demo: demo,
+      office: OFFICE,
       get: function () { return state; },
       premium: isPremium,
       token: token,
@@ -1333,11 +1387,13 @@
       if (!s || !s.user) { gbtn.disabled = false; return; }
       var u = s.user;
       var p = s.profile || {};
-      box.querySelector('#acct-name').textContent = u.name || u.email;
+      box.querySelector('#acct-name').textContent = p.username ? '@' + p.username : u.name || u.email;
       box.querySelector('#acct-email').textContent = u.email || '';
       var av = box.querySelector('#acct-avatar');
       av.textContent = '';
-      if (u.avatar) {
+      av.style.background = '';
+      if (avSrc(p.avatar)) av.innerHTML = '<img src="' + avSrc(p.avatar) + '" alt="">';
+      else if (u.avatar) {
         var img = doc.createElement('img');
         img.alt = '';
         img.referrerPolicy = 'no-referrer';
@@ -1367,14 +1423,85 @@
       if (tb) {
         tb.innerHTML = ft.map(function (n) {
           var lbl = esc(fmt(T.unfollow_team, { n: n }));
-          return '<button class="fav-chip team" type="button" data-team="' + esc(n) + '" aria-label="' + lbl + '" title="' + lbl + '">' +
-            IC_STAR + '<span>' + esc(n) + '</span>' + IC_X + '</button>';
+          var c = crests[n];
+          var pic = c && c.i ? '<span class="me-tl' + (c.d ? ' dk' : '') + '"><img src="' + esc(c.i) + '" alt="" loading="lazy"></span>'
+            : '<span class="me-tl me-ti"' + (c && c.k ? ' style="background:' + esc(c.k) + '"' : '') + '>' + esc((c && c.c) || n.slice(0, 2).toUpperCase()) + '</span>';
+          return '<div class="me-team">' + pic + '<b>' + esc(n) + '</b><button type="button" data-team="' + esc(n) + '" aria-label="' + lbl + '" title="' + lbl + '">' + IC_X + '</button></div>';
         }).join('');
         box.querySelector('#fav-teams-none').hidden = ft.length > 0;
       }
+      var fn = box.querySelector('#favs-none');
+      if (fn) fn.hidden = fav.length > 0;
+      var set = function (id, v) { var el = box.querySelector(id); if (el) el.textContent = v; };
+      set('#me-nteams', ft.length);
+      set('#me-nleagues', fav.length);
+      if (p.created_at) set('#me-since', new Date(p.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { month: 'short', year: 'numeric' }));
+      var mb = box.querySelector('#me-badge');
+      if (mb) { mb.className = 'plan-badge me-badge' + (prem ? ' prem' : ''); mb.textContent = prem ? T.plan_premium : T.plan_free; }
       var adm = box.querySelector('#admin-link');
       if (adm) adm.hidden = p.role !== 'admin';
     };
+    // Logos des équipes suivies : repris des données de l'accueil guidé
+    var crests = {};
+    fetch('/data/onb-' + lang + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      var add = function (l) { (l.teams || []).forEach(function (o) { if (o && o.n && (!crests[o.n] || (!crests[o.n].i && o.i))) crests[o.n] = o; }); };
+      (d.foot || []).forEach(function (sct) { sct.leagues.forEach(add); });
+      (d.basket || []).forEach(add);
+      if (Acct.get()) render(Acct.get());
+    }).catch(noop);
+    var openEdit = function () {
+      var s = Acct.get();
+      if (!s || !s.user) return;
+      var o = T.onb || {}, p = s.profile || {};
+      var cur = avSrc(p.avatar) ? p.avatar : AV_KEYS[0], ok = true, seq = 0, timer;
+      var m = doc.createElement('div');
+      m.className = 'onb onb-mini me-modal';
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+      m.innerHTML = '<div class="onb-body"><form class="onb-form onb-ps" novalidate><h2>' + esc(T.me_title) + '</h2>' +
+        '<div class="onb-avbig"><img src="' + avSrc(cur) + '" alt=""></div>' +
+        '<div class="onb-uname"><span>@</span><input type="text" class="onb-in onb-un" autocomplete="username" value="' + esc(p.username || '') + '"></div>' +
+        '<p class="onb-ust" role="status"></p><div class="onb-avs">' + AV_KEYS.map(function (k) {
+          return '<button type="button" class="onb-av' + (k === cur ? ' on' : '') + '" data-av="' + k + '"><img src="' + avSrc(k) + '" alt="" loading="lazy"></button>';
+        }).join('') + '</div><div class="me-btns"><button type="button" class="btn btn-ghost" data-x>' + esc(T.me_cancel) + '</button>' +
+        '<button type="submit" class="onb-big">' + esc(T.me_save) + '</button></div></form></div>';
+      doc.body.appendChild(m);
+      var inp = m.querySelector('.onb-un'), st = m.querySelector('.onb-ust'), sv = m.querySelector('[type="submit"]');
+      var close = function () { m.remove(); };
+      m.addEventListener('click', function (e) {
+        if (e.target === m || e.target.closest('[data-x]')) { close(); return; }
+        var b = e.target.closest('[data-av]');
+        if (!b) return;
+        cur = b.dataset.av;
+        $$('[data-av]', m).forEach(function (x) { x.classList.toggle('on', x === b); });
+        m.querySelector('.onb-avbig img').src = avSrc(cur);
+      });
+      inp.addEventListener('input', function () {
+        var v = inp.value.trim();
+        ok = false; sv.disabled = true; st.className = 'onb-ust';
+        if (!/^[A-Za-z0-9_.]{3,20}$/.test(v)) { st.textContent = o.ps_bad || ''; st.classList.add('bad'); return; }
+        var n = ++seq;
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          api.usernameFree(v).then(function (free) {
+            if (n !== seq) return;
+            ok = free; sv.disabled = !free;
+            st.textContent = free ? '✓ ' + (o.ps_free || '') : o.ps_taken || ''; st.classList.add(free ? 'ok' : 'bad');
+          }, noop);
+        }, 350);
+      });
+      m.querySelector('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!ok) return;
+        sv.disabled = true;
+        api.update({ username: inp.value.trim(), avatar: cur }).then(function () { close(); toast(T.saved); },
+          function () { sv.disabled = false; st.textContent = o.ps_taken || T.error; st.className = 'onb-ust bad'; });
+      });
+    };
+    box.querySelector('#me-edit') && box.querySelector('#me-edit').addEventListener('click', openEdit);
+    box.querySelector('#acct-avatar').addEventListener('click', openEdit);
+
     var s0 = Acct.get();
     var returning = /[?&]code=/.test(location.search);
     var check = !Acct.demo && (Acct.hasToken() || returning);
@@ -1438,12 +1565,30 @@
       }, function () { flash(scope, T.error, 'bad'); });
     }
 
-    if (check) {
+    // Compte administrateur : il ne sert que dans Probalis Office ; retour à l'accueil, qui l'explique
+    var adminOut = function (e) {
+      if (!(e && e.code === 'admin')) return false;
+      local.set('pb-adm', '1');
+      local.del('pb-next');
+      location.replace('/' + lang + '/');
+      return true;
+    };
+    // Lien « mot de passe oublié » reçu par e-mail (?mdp=…) : connexion, puis choix du nouveau mot de passe
+    if (q.mdp && !Acct.demo) {
+      var tok = q.mdp;
+      cleanUrl();
+      api.recover(tok).then(function (s) { render(s); newPassword(); }, function (e) {
+        if (adminOut(e)) return;
+        render(Acct.get()); flash(scope, (T.onb && T.onb.mdp_bad) || T.error, 'warn');
+        root.classList.add('gate');
+        Onb.check();
+      });
+    } else if (check) {
       api.session().then(function (s) {
         render(s);
         if (s && returning) { cleanUrl(); afterLogin(s); }
         payReturn();
-      }, function () { render(Acct.get()); flash(scope, T.error, 'bad'); });
+      }, function (e) { if (adminOut(e)) return; render(Acct.get()); flash(scope, T.error, 'bad'); });
     } else payReturn();
 
     gbtn.addEventListener('click', function () {
@@ -1462,6 +1607,27 @@
         if (Acct.demo) { toast(T.demo_welcome); afterLogin(Object.assign({}, s, { profile: Object.assign({}, s.profile, { welcome_sent_at: 'x' }) })); }
       }, function () { gbtn.disabled = false; toast(T.error); });
     });
+
+    var newPassword = function () {
+      var o = T.onb || {};
+      var m = doc.createElement('div');
+      m.className = 'onb onb-mini';
+      m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true');
+      m.innerHTML = '<div class="onb-body"><form class="onb-form onb-auth" novalidate><h2>' + esc(o.mdp_h || '') + '</h2>' +
+        '<input type="password" class="onb-in onb-pwd" autocomplete="new-password" placeholder="' + esc(o.au_pw || '') + '">' +
+        '<button type="submit" class="onb-big">' + esc(o.mdp_btn || 'OK') + '</button><p class="onb-err" role="alert"></p></form></div>';
+      doc.body.appendChild(m);
+      var f = m.querySelector('form'), inp = m.querySelector('input');
+      inp.focus();
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if ((inp.value || '').length < 8) { m.querySelector('.onb-err').textContent = o.au_e_pw || ''; return; }
+        f.querySelector('button').disabled = true;
+        api.setPassword(inp.value).then(function () { m.remove(); toast(o.mdp_ok || T.saved); Onb.check(); },
+          function () { f.querySelector('button').disabled = false; m.querySelector('.onb-err').textContent = T.error; });
+      });
+    };
 
     var saveTimer;
     var savePatch = function (patch, undo) {
@@ -4436,12 +4602,29 @@
     });
   };
 
-  // ---------- Accueil guidé (27/12/2026) : sports, compétitions, équipes, façon de jouer, budget, alertes ----------
-  // Montré une fois sur chaque appareil, à la première ouverture de l'accueil, aux nouveaux comme aux membres déjà
-  // inscrits (leurs équipes et compétitions suivies sont déjà cochées : ils vérifient). « Refaire » : ?onb=1.
-  // Sans compte, les choix restent sur le téléphone (pb-onb.pending) et partent dans le compte à la connexion.
+  // ---------- Accueil guidé et entrée dans l'appli (27/12/2026, refait le 28/12/2026) ----------
+  // L'appli est réservée aux membres : sans connexion, l'accueil couvre toute la page (rien de l'appli n'est visible)
+  // et demande de créer un compte ou de se connecter (Google, ou e-mail + mot de passe). Ensuite : pseudo et
+  // avatar, puis sports, compétitions, équipes, façon de jouer, budget et alertes.
+  // Avatars illustrés (Notionists et Lorelei, de DiceBear, domaine public CC0) : /assets/avatars/a1.svg … a24.svg
+  var AV_KEYS = []; for (var _a = 1; _a <= 24; _a++) AV_KEYS.push('a' + _a);
+  var avSrc = function (k) { return AV_KEYS.indexOf(k) >= 0 ? '/assets/avatars/' + k + '.svg' : null; };
+  // L'avatar du membre remplace l'icône « personne » de l'onglet Compte et du bouton du haut
+  var paintMe = function () {
+    var s = Acct.get(), p = s && s.user && s.profile;
+    var src = p && (avSrc(p.avatar) || (s.user.avatar || null));
+    $$('.tabbar [data-tab="compte"], .acct-chip').forEach(function (a) {
+      var old = a.querySelector('.me-av');
+      if (!src) { if (old) old.remove(); a.classList.remove('has-av'); return; }
+      if (!old) { old = doc.createElement('img'); old.className = 'me-av'; old.alt = ''; old.referrerPolicy = 'no-referrer'; a.insertBefore(old, a.firstChild); }
+      if (old.getAttribute('src') !== src) old.src = src;
+      a.classList.add('has-av');
+    });
+  };
+  var G_ICON = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
   var Onb = (function () {
-    var KEY = 'pb-onb', V = 1;
+    var KEY = 'pb-onb', V = 2;
     var get = function () { try { return JSON.parse(local.get(KEY) || 'null'); } catch (e) { return null; } };
     var put = function (o) { local.set(KEY, JSON.stringify(o)); };
     var homeOf = function (sports) {
@@ -4449,17 +4632,7 @@
     };
     var signed = function () { var s = Acct.get(); return !!(s && s.user && s.profile); };
     var uniq = function (a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); };
-    // Choix faits sans compte : envoyés dans le compte dès la connexion (sans rien retirer de ce qu'il suivait)
-    var flush = function () {
-      var o = get();
-      if (!o || !o.pending || !signed()) return;
-      var p = Acct.get().profile;
-      var patch = { favorite_leagues: uniq((p.favorite_leagues || []).concat(o.leagues || [])).slice(0, 50),
-        favorite_teams: uniq((p.favorite_teams || []).concat(o.teams || [])).slice(0, 50) };
-      o.pending = false;
-      put(o);
-      Acct.api.update(patch).catch(function () { o.pending = true; put(o); });
-    };
+    var fold = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
     var data = null;
     var load = function () {
       if (data) return Promise.resolve(data);
@@ -4467,27 +4640,58 @@
         if (!r.ok) throw new Error('onb'); return r.json();
       }).then(function (d) { data = d; return d; });
     };
+    var unlock = function () { root.classList.remove('gate'); };
 
-    var open = function (resume) {
-      if (doc.querySelector('.onb')) return;
-      load().then(function (D) { build(D, resume); }).catch(noop);
+    // Ce qui suit la connexion (comme sur la page Mon compte) : majorité, fuseau, pays, e-mail de bienvenue
+    var welcomeIn = function (s) {
+      var patch = { is_adult: true };
+      var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      if (tz && s.profile.tz !== tz) patch.tz = tz;
+      if (!s.profile.country) patch.country = guessCountry();
+      var p = Acct.api.update(patch).catch(noop);
+      if (!s.profile.welcome_sent_at) Acct.api.welcome().catch(noop);
+      return p.then(function () { return Member.start(true); }).catch(noop);
     };
 
-    var build = function (D, resume) {
+    var open = function (mode) {
+      if (doc.querySelector('.onb')) return;
+      load().then(function (D) { build(D, mode); }, function () {
+        // Données de l'accueil introuvables (pas de réseau) : petit écran pour réessayer
+        if (!root.classList.contains('gate') || doc.querySelector('.onb')) return;
+        var box = doc.createElement('div');
+        box.className = 'onb onb-fail';
+        box.innerHTML = '<div class="onb-body"><div class="onb-hero"><h2>Probalis</h2><p>' + esc(T.error || '') +
+          '</p><button type="button" class="onb-big">↻</button></div></div>';
+        box.querySelector('button').addEventListener('click', function () { location.reload(); });
+        doc.body.appendChild(box);
+      });
+    };
+
+    var build = function (D, mode) {
       var t = D.t;
       var prev = get() || {};
-      var prof = signed() ? Acct.get().profile : null;
       var st = {
         sports: prev.sports || (local.get('pb-sport') === 'basket' ? ['basket'] : ['foot', 'basket']),
-        leagues: uniq(((prof && prof.favorite_leagues) || []).concat(prev.pending ? prev.leagues || [] : [])),
-        teams: uniq(((prof && prof.favorite_teams) || []).concat(prev.pending ? prev.teams || [] : [])),
+        leagues: [], teams: [],
         style: local.get('pb-style') || 'safe',
-        budget: null
+        budget: null,
+        tab: 'new', forgot: false, adult: false,
+        uname: '', avatar: AV_KEYS[Math.floor(Math.random() * AV_KEYS.length)], unameOk: false
       };
+      var fromProfile = function () {
+        var p = signed() ? Acct.get().profile : {};
+        st.leagues = uniq((p.favorite_leagues || []).concat(prev.leagues || []));
+        st.teams = uniq((p.favorite_teams || []).concat(prev.teams || []));
+        st.uname = p.username || st.uname;
+        st.avatar = avSrc(p.avatar) ? p.avatar : st.avatar;
+      };
+      fromProfile();
       var cur = curOf();
       try { var b = JSON.parse(local.get('pb-budget') || 'null'); if (b && b.cur === cur) st.budget = b.v; } catch (e) {}
-      var STEPS = ['intro', 'acct', 'sport', 'lg', 'tm', 'style', 'bud', 'push', 'end'];
-      var i = resume ? STEPS.indexOf('sport') : 0, slide = 0;
+      var STEPS = ['intro', 'auth', 'pseudo', 'sport', 'lg', 'tm', 'style', 'bud', 'push', 'end'];
+      var needName = function () { return signed() && !Acct.get().profile.username; };
+      var first = function () { return !signed() ? 0 : STEPS.indexOf(needName() ? 'pseudo' : 'sport'); };
+      var i = first(), slide = 0;
 
       var box = doc.createElement('div');
       box.className = 'onb';
@@ -4503,10 +4707,17 @@
       skip.textContent = t.skip;
       back.textContent = t.back;
 
-      var chip = function (on, label, sub, img, ini, attr) {
-        return '<button type="button" class="onb-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + attr + '>' +
-          (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" width="24" height="24">' : (ini ? '<span class="onb-ini">' + esc(ini) + '</span>' : '')) +
+      var badge = function (img, ini, color, dark) {
+        if (img) return '<span class="onb-logo' + (dark ? ' dk' : '') + '"><img src="' + esc(img) + '" alt="" loading="lazy" width="24" height="24"></span>';
+        if (ini) return '<span class="onb-ini"' + (color ? ' style="background:' + esc(color) + ';color:#fff"' : '') + '>' + esc(ini) + '</span>';
+        return '';
+      };
+      var chip = function (on, label, sub, pic, attr) {
+        return '<button type="button" class="onb-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" ' + attr + '>' + pic +
           '<span><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
+      };
+      var teamChip = function (o, on) {
+        return chip(on, o.n, '', badge(o.i, o.c, o.k, o.d), 'data-tm="' + esc(o.n) + '" data-s="' + esc(fold(o.n)) + '"');
       };
       var allLeagues = function () {
         var out = [];
@@ -4514,7 +4725,16 @@
         if (st.sports.indexOf('basket') >= 0) D.basket.forEach(function (l) { out.push(l); });
         return out;
       };
-      var fold = function (s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+      var field = function (type, cls, ph, auto, val) {
+        return '<input type="' + type + '" class="onb-in ' + cls + '" placeholder="' + esc(ph) + '" autocomplete="' + auto + '"' +
+          (val ? ' value="' + esc(val) + '"' : '') + (type === 'email' ? ' inputmode="email" autocapitalize="off" spellcheck="false"' : '') + '>';
+      };
+      var suggest = function () {
+        var s = Acct.get(), u = (s && s.user) || {};
+        var base = fold((u.name || '').split(' ')[0] || (u.email || '').split('@')[0]).replace(/[^a-z0-9]/g, '').slice(0, 12);
+        if (base.length < 3) base = 'joueur';
+        return base.charAt(0).toUpperCase() + base.slice(1) + (10 + Math.floor(Math.random() * 990));
+      };
 
       var views = {
         intro: function () {
@@ -4523,14 +4743,45 @@
             '</div><div class="onb-slides">' + t.intro.map(function (_, k) { return '<i class="' + (k === slide ? 'on' : '') + '"></i>'; }).join('') +
             '</div><h2>' + esc(s.h) + '</h2><p>' + esc(s.p) + '</p></div>';
         },
-        acct: function () {
-          return signed() ? '<h2>' + esc(t.acct_in_h) + '</h2><p>' + esc(t.acct_in_p) + '</p>'
-            : '<h2>' + esc(t.acct_h) + '</h2><p>' + esc(t.acct_p) + '</p><button type="button" class="onb-big" data-act="signin">' + esc(t.acct_btn) + '</button>';
+        auth: function () {
+          var adm = local.get('pb-adm') === '1';
+          local.del('pb-adm');
+          var isNew = st.tab === 'new';
+          var h = '<div class="onb-auth"><h2>' + esc(t.au_h) + '</h2><p>' + esc(t.au_p) + '</p>' +
+            '<div class="onb-tabs" role="tablist">' +
+            '<button type="button" role="tab" data-tab="new" aria-selected="' + isNew + '">' + esc(t.au_new) + '</button>' +
+            '<button type="button" role="tab" data-tab="old" aria-selected="' + !isNew + '">' + esc(t.au_old) + '</button></div>';
+          if (st.forgot) {
+            return h + '<form class="onb-form" data-form="forgot" novalidate>' + field('email', 'onb-em', t.au_email, 'email', st.email) +
+              '<button type="submit" class="onb-big">' + esc(t.au_send) + '</button>' +
+              '<button type="button" class="onb-link" data-act="unforgot">' + esc(t.back) + '</button>' +
+              '<p class="onb-err" role="alert"></p></form></div>';
+          }
+          h += '<label class="onb-adult"><input type="checkbox" class="onb-ad"' + (st.adult ? ' checked' : '') + '><span>' + esc(t.au_adult) + '</span></label>' +
+            '<button type="button" class="onb-google" data-act="google">' + G_ICON + '<span>' + esc(t.au_google) + '</span></button>' +
+            '<div class="onb-or"><span>' + esc(t.au_or) + '</span></div>' +
+            '<form class="onb-form" data-form="' + st.tab + '" novalidate>' + field('email', 'onb-em', t.au_email, 'email', st.email) +
+            '<div class="onb-pw">' + field('password', 'onb-pwd', isNew ? t.au_pw : t.au_pw_old, isNew ? 'new-password' : 'current-password') +
+            '<button type="button" class="onb-eye" data-act="eye">' + esc(t.au_show) + '</button></div>' +
+            '<button type="submit" class="onb-big">' + esc(isNew ? t.au_create : t.au_login) + '</button>' +
+            (isNew ? '' : '<button type="button" class="onb-link" data-act="forgot">' + esc(t.au_forgot) + '</button>') +
+            '<p class="onb-err" role="alert">' + (adm ? esc(t.au_admin) : '') + '</p></form></div>';
+          return h;
+        },
+        pseudo: function () {
+          return '<div class="onb-ps"><div class="onb-avbig"><img src="' + avSrc(st.avatar) + '" alt=""></div>' +
+            '<h2>' + esc(t.ps_h) + '</h2><p>' + esc(t.ps_p) + '</p>' +
+            '<div class="onb-uname"><span>@</span>' + field('text', 'onb-un', t.ps_ph, 'username', st.uname) + '</div>' +
+            '<p class="onb-ust" role="status">' + esc(t.ps_rule) + '</p>' +
+            '<h3>' + esc(t.ps_av) + '</h3><div class="onb-avs">' + AV_KEYS.map(function (k) {
+              return '<button type="button" class="onb-av' + (k === st.avatar ? ' on' : '') + '" data-av="' + k + '" aria-pressed="' + (k === st.avatar) +
+                '"><img src="' + avSrc(k) + '" alt="" loading="lazy" width="56" height="56"></button>';
+            }).join('') + '</div></div>';
         },
         sport: function () {
           return '<h2>' + esc(t.sport_h) + '</h2><p>' + esc(t.sport_p) + '</p><div class="onb-grid onb-two">' +
             ['foot', 'basket'].map(function (k) {
-              return chip(st.sports.indexOf(k) >= 0, t[k], '', '', k === 'foot' ? '⚽' : '🏀', 'data-sport="' + k + '"');
+              return chip(st.sports.indexOf(k) >= 0, t[k], '', badge('', k === 'foot' ? '⚽' : '🏀'), 'data-sport="' + k + '"');
             }).join('') + '</div>';
         },
         lg: function () {
@@ -4538,7 +4789,8 @@
             '<input type="search" class="onb-q" placeholder="' + esc(t.lg_search) + '" autocomplete="off">';
           var sec = function (title, lgs) {
             return '<h3>' + esc(title) + '</h3><div class="onb-grid">' + lgs.map(function (l) {
-              return chip(st.leagues.indexOf(l.code) >= 0, l.name, l.country, l.logo, l.ini, 'data-lg="' + esc(l.code) + '" data-s="' + esc(fold(l.name + ' ' + l.country)) + '"');
+              return chip(st.leagues.indexOf(l.code) >= 0, l.name, l.country, badge(l.logo, l.ini, '', l.dark),
+                'data-lg="' + esc(l.code) + '" data-s="' + esc(fold(l.name + ' ' + l.country)) + '"');
             }).join('') + '</div>';
           };
           if (st.sports.indexOf('foot') >= 0) D.foot.forEach(function (s) { h += sec(s.title, s.leagues); });
@@ -4547,29 +4799,30 @@
         },
         tm: function () {
           var lgs = allLeagues();
+          var byName = {};
+          lgs.forEach(function (l) { l.teams.forEach(function (o) { if (!byName[o.n] || (!byName[o.n].i && o.i)) byName[o.n] = o; }); });
+          var inLg = function (l, n) { return l.teams.some(function (o) { return o.n === n; }); };
           var chosen = lgs.filter(function (l) { return st.leagues.indexOf(l.code) >= 0 && l.teams.length; });
           var h = '<h2>' + esc(t.tm_h) + '</h2><p>' + esc(t.tm_p) + ' <b class="onb-n">' + esc(fmt(t.tm_n, { n: st.teams.length })) + '</b></p>' +
             '<input type="search" class="onb-q" placeholder="' + esc(t.tm_search) + '" autocomplete="off">';
-          var mine = st.teams.filter(function (n) { return !chosen.some(function (l) { return l.teams.indexOf(n) >= 0; }); });
-          if (mine.length) h += '<div class="onb-grid">' + mine.map(function (n) { return chip(true, n, '', '', '', 'data-tm="' + esc(n) + '" data-s="' + esc(fold(n)) + '"'); }).join('') + '</div>';
+          var mine = st.teams.filter(function (n) { return !chosen.some(function (l) { return inLg(l, n); }); });
+          if (mine.length) h += '<div class="onb-grid">' + mine.map(function (n) { return teamChip(byName[n] || { n: n, c: n.slice(0, 2).toUpperCase() }, true); }).join('') + '</div>';
           if (!chosen.length && !mine.length) h += '<p class="onb-none">' + esc(t.tm_none) + '</p>';
           chosen.forEach(function (l) {
-            h += '<h3>' + esc(l.name) + '</h3><div class="onb-grid">' + l.teams.map(function (n) {
-              return chip(st.teams.indexOf(n) >= 0, n, '', '', '', 'data-tm="' + esc(n) + '" data-s="' + esc(fold(n)) + '"');
-            }).join('') + '</div>';
+            h += '<h3>' + esc(l.name) + '</h3><div class="onb-grid">' + l.teams.map(function (o) { return teamChip(o, st.teams.indexOf(o.n) >= 0); }).join('') + '</div>';
           });
           // Recherche dans toutes les équipes des sports choisis
           var seen = {};
-          chosen.forEach(function (l) { l.teams.forEach(function (n) { seen[n] = 1; }); });
+          chosen.forEach(function (l) { l.teams.forEach(function (o) { seen[o.n] = 1; }); });
           mine.forEach(function (n) { seen[n] = 1; });
           var rest = [];
-          lgs.forEach(function (l) { l.teams.forEach(function (n) { if (!seen[n]) { seen[n] = 1; rest.push(n); } }); });
-          h += '<div class="onb-grid onb-rest" hidden>' + rest.map(function (n) { return chip(false, n, '', '', '', 'data-tm="' + esc(n) + '" data-s="' + esc(fold(n)) + '"'); }).join('') + '</div>';
+          Object.keys(byName).sort().forEach(function (n) { if (!seen[n]) rest.push(byName[n]); });
+          h += '<div class="onb-grid onb-rest" hidden>' + rest.map(function (o) { return teamChip(o, false); }).join('') + '</div>';
           return h;
         },
         style: function () {
           return '<h2>' + esc(t.style_h) + '</h2><p>' + esc(t.style_p) + '</p><div class="onb-list">' +
-            ['safe', 'balanced', 'bold'].map(function (k) { return chip(st.style === k, t.styles[k][0], t.styles[k][1], '', '', 'data-style="' + k + '"'); }).join('') + '</div>';
+            ['safe', 'balanced', 'bold'].map(function (k) { return chip(st.style === k, t.styles[k][0], t.styles[k][1], '', 'data-style="' + k + '"'); }).join('') + '</div>';
         },
         bud: function () {
           return '<h2>' + esc(t.bud_h) + '</h2><p>' + esc(t.bud_p) + '</p><label class="onb-bud"><input type="number" inputmode="numeric" min="0" step="1" class="onb-amt" placeholder="' +
@@ -4578,46 +4831,159 @@
         },
         push: function () {
           var h = '<h2>' + esc(t.push_h) + '</h2><p>' + esc(t.push_p) + '</p>';
-          if (!signed()) return h + '<p class="onb-none">' + esc(t.push_signin) + '</p>';
           if (!Push.ok() && !Acct.demo) return h + '<p class="onb-none">' + esc(t.push_no) + '</p>';
           return h + '<button type="button" class="onb-big" data-act="push">' + esc(t.push_btn) + '</button><p class="onb-pst" role="status"></p>';
         },
         end: function () {
-          return '<div class="onb-hero"><div class="onb-ok">✓</div><h2>' + esc(t.end_h) + '</h2><p>' + esc(t.end_p) + '</p></div>';
+          return '<div class="onb-hero"><div class="onb-avbig"><img src="' + avSrc(st.avatar) + '" alt=""></div><h2>' + esc(t.end_h) + '</h2>' +
+            (st.uname ? '<p class="onb-hi">@' + esc(st.uname) + '</p>' : '') + '<p>' + esc(t.end_p) + '</p></div>';
         }
+      };
+
+      var unameTimer, unameSeq = 0;
+      var checkName = function () {
+        var inp = body.querySelector('.onb-un'), out = body.querySelector('.onb-ust');
+        if (!inp) return;
+        var v = inp.value.trim();
+        st.uname = v;
+        st.unameOk = false;
+        next.disabled = true;
+        out.className = 'onb-ust';
+        if (!/^[A-Za-z0-9_.]{3,20}$/.test(v)) { out.textContent = v ? t.ps_bad : t.ps_rule; if (v) out.classList.add('bad'); return; }
+        out.textContent = t.ps_wait;
+        var seq = ++unameSeq;
+        clearTimeout(unameTimer);
+        unameTimer = setTimeout(function () {
+          Acct.api.usernameFree(v).then(function (ok) {
+            if (seq !== unameSeq) return;
+            st.unameOk = ok;
+            out.textContent = ok ? '✓ ' + t.ps_free : t.ps_taken;
+            out.classList.add(ok ? 'ok' : 'bad');
+            next.disabled = !ok;
+          }, function () { if (seq === unameSeq) { out.textContent = t.au_e_net; out.classList.add('bad'); } });
+        }, 350);
       };
 
       var render = function () {
         var k = STEPS[i];
         box.dataset.step = k;
         body.innerHTML = views[k]();
-        dots.innerHTML = STEPS.map(function (_, n) { return '<i class="' + (n <= i ? 'on' : '') + '"></i>'; }).join('');
-        back.hidden = i === 0 && slide === 0;
-        skip.hidden = k === 'end';
-        next.textContent = k === 'end' ? t.done : (k === 'acct' && !signed() ? t.later : t.next);
+        var shown = STEPS.slice(first());
+        dots.innerHTML = shown.map(function (_, n) { return '<i class="' + (n <= i - first() ? 'on' : '') + '"></i>'; }).join('');
+        back.hidden = i <= first() && slide === 0 || k === 'pseudo' && needName();
+        skip.hidden = !signed() || needName() || k === 'end' || k === 'pseudo';
+        next.hidden = k === 'auth';
+        next.textContent = k === 'end' ? t.done : t.next;
         next.disabled = k === 'sport' && !st.sports.length;
         body.scrollTop = 0;
-        try { body.focus({ preventScroll: true }); } catch (e) {}
-        if (k === 'push' && signed()) Push.state().then(function (s) { if (s === 'on') { var b = body.querySelector('[data-act="push"]'); if (b) { b.disabled = true; b.textContent = t.push_on; } } }).catch(noop);
+        if (k === 'pseudo') {
+          var inp = body.querySelector('.onb-un');
+          if (!inp.value) inp.value = suggest();
+          checkName();
+        } else {
+          try { body.focus({ preventScroll: true }); } catch (e) {}
+        }
+        if (k === 'push') Push.state().then(function (s) { if (s === 'on') { var b = body.querySelector('[data-act="push"]'); if (b) { b.disabled = true; b.textContent = t.push_on; } } }).catch(noop);
       };
       var count = function () {
         var n = body.querySelector('.onb-n');
         if (n) n.textContent = STEPS[i] === 'lg' ? fmt(t.lg_n, { n: st.leagues.length }) : fmt(t.tm_n, { n: st.teams.length });
       };
       var toggle = function (arr, v, on) { var j = arr.indexOf(v); if (on && j < 0) arr.push(v); if (!on && j >= 0) arr.splice(j, 1); };
+      var err = function (msg) { var e = body.querySelector('.onb-err'); if (e) e.textContent = msg || ''; };
+      var errOf = function (e) {
+        var c = e && e.code;
+        return c === 'admin' ? t.au_admin : c === 'exists' ? t.au_e_exists : c === 'invalid' ? t.au_e_invalid : c === 'password' ? t.au_e_pw
+          : c === 'email' ? t.au_e_email : c === 'rate' ? t.au_e_rate : t.au_e_net;
+      };
+      var needAdult = function () {
+        if (st.adult) return false;
+        var lab = body.querySelector('.onb-adult');
+        if (lab) { lab.classList.remove('shake'); void lab.offsetWidth; lab.classList.add('shake'); }
+        err(t.au_adult_req);
+        return true;
+      };
+      // Connecté : on reprend ses choix déjà enregistrés, puis pseudo (s'il n'en a pas) ou sports
+      var entered = function (s) {
+        return welcomeIn(s).then(function () {
+          fromProfile();
+          i = first();
+          render();
+        });
+      };
 
-      body.addEventListener('click', function (e) {
-        var c = e.target.closest('.onb-chip, [data-act]');
-        if (!c) return;
-        if (c.dataset.act === 'signin') {
-          saveLocal(true);
-          local.set('pb-next', homeOf(st.sports) + '?onb=2');
-          close();
-          router.go('/' + lang + '/compte.html');
+      body.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = e.target, btn = f.querySelector('[type="submit"]');
+        var em = (f.querySelector('.onb-em').value || '').trim().toLowerCase();
+        st.email = em;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { err(t.au_e_email); return; }
+        if (f.dataset.form === 'forgot') {
+          btn.disabled = true;
+          Acct.api.resetPassword(em).then(function () { err(''); f.querySelector('.onb-err').textContent = t.au_sent; },
+            function (x) { btn.disabled = false; err(errOf(x)); });
           return;
         }
-        if (c.dataset.act === 'nobud') { st.budget = null; var a = body.querySelector('.onb-amt'); if (a) a.value = ''; go(1); return; }
-        if (c.dataset.act === 'push') {
+        var pw = f.querySelector('.onb-pwd').value || '';
+        if (needAdult()) return;
+        if (f.dataset.form === 'new' && pw.length < 8) { err(t.au_e_pw); return; }
+        btn.disabled = true;
+        btn.classList.add('busy');
+        err('');
+        var p = f.dataset.form === 'new' ? Acct.api.signUpEmail(em, pw, '') : Acct.api.signInEmail(em, pw);
+        p.then(function (s) {
+          if (!s || !s.user) throw new Error('none');
+          return entered(s);
+        }).catch(function (x) {
+          btn.disabled = false;
+          btn.classList.remove('busy');
+          if (x && x.code === 'exists') { st.tab = 'old'; render(); }
+          err(errOf(x));
+        });
+      });
+      body.addEventListener('change', function (e) { if (e.target.classList.contains('onb-ad')) { st.adult = e.target.checked; if (st.adult) err(''); } });
+
+      body.addEventListener('click', function (e) {
+        var c = e.target.closest('.onb-chip, [data-act], [data-tab], [data-av]');
+        if (!c) return;
+        if (c.dataset.tab) {
+          var em = body.querySelector('.onb-em');
+          if (em) st.email = em.value;
+          st.tab = c.dataset.tab; st.forgot = false; render(); return;
+        }
+        if (c.dataset.av) {
+          st.avatar = c.dataset.av;
+          $$('[data-av]', body).forEach(function (x) { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); });
+          var big = body.querySelector('.onb-avbig');
+          big.querySelector('img').src = avSrc(st.avatar);
+          return;
+        }
+        var act = c.dataset.act;
+        if (act === 'google') {
+          if (needAdult()) return;
+          local.set('pb-adult', '1');
+          saveLocal();
+          local.set('pb-next', homeOf(st.sports) + '?onb=2');
+          c.disabled = true;
+          Acct.api.signIn().then(function (s) {
+            if (Acct.demo && s) entered(s);
+          }, function () { c.disabled = false; err(t.au_e_net); });
+          return;
+        }
+        if (act === 'eye') {
+          var pi = body.querySelector('.onb-pwd');
+          var show = pi.type === 'password';
+          pi.type = show ? 'text' : 'password';
+          c.textContent = show ? t.au_hide : t.au_show;
+          return;
+        }
+        if (act === 'forgot' || act === 'unforgot') {
+          var em2 = body.querySelector('.onb-em');
+          if (em2) st.email = em2.value;
+          st.forgot = act === 'forgot'; render(); return;
+        }
+        if (act === 'nobud') { st.budget = null; var a = body.querySelector('.onb-amt'); if (a) a.value = ''; go(1); return; }
+        if (act === 'push') {
           var pst = body.querySelector('.onb-pst');
           c.disabled = true;
           Push.enable().then(function () { c.textContent = t.push_on; }, function () { c.disabled = false; if (pst) pst.textContent = T.error || ''; });
@@ -4638,6 +5004,7 @@
       });
       body.addEventListener('input', function (e) {
         if (e.target.classList.contains('onb-amt')) { var v = Math.round(+e.target.value); st.budget = v > 0 ? v : null; return; }
+        if (e.target.classList.contains('onb-un')) { checkName(); return; }
         if (!e.target.classList.contains('onb-q')) return;
         var q = fold(e.target.value).trim();
         var rest = body.querySelector('.onb-rest');
@@ -4646,55 +5013,70 @@
         $$('h3', body).forEach(function (h) { var g = h.nextElementSibling; h.hidden = !!q && !$$('.onb-chip:not([hidden])', g).length; });
       });
 
-      var saveLocal = function (pending) {
-        put({ v: V, at: new Date().toISOString().slice(0, 10), sports: st.sports, leagues: st.leagues, teams: st.teams,
-          style: st.style, pending: !!pending });
+      var saveLocal = function () {
+        put({ v: V, at: new Date().toISOString().slice(0, 10), sports: st.sports, leagues: st.leagues, teams: st.teams, style: st.style });
       };
       var finish = function () {
+        if (!signed() || needName()) return;
         local.set('pb-style', st.style);
         session.del && session.del('ptier');
         if (st.sports.length === 1) local.set('pb-sport', st.sports[0]);
         if (st.budget) local.set('pb-budget', JSON.stringify({ cur: cur, v: st.budget })); else local.del('pb-budget');
+        saveLocal();
         var dest = homeOf(st.sports);
-        if (signed()) {
-          saveLocal(false);
-          Acct.api.update({ favorite_leagues: st.leagues.slice(0, 50), favorite_teams: st.teams.slice(0, 50) })
-            .then(function () { toast(t.saved); }, function () { saveLocal(true); toast(T.error); })
-            .then(function () { close(); location.replace(dest); });
-        } else {
-          saveLocal(true);
-          toast(t.saved_local);
-          close();
-          setTimeout(function () { location.replace(dest); }, 900);
-        }
+        next.disabled = true;
+        Acct.api.update({ favorite_leagues: st.leagues.slice(0, 50), favorite_teams: st.teams.slice(0, 50) })
+          .then(function () { toast(t.saved); }, function () { toast(T.error); })
+          .then(function () { close(); location.replace(dest); });
       };
-      var close = function () { box.remove(); root.classList.remove('onb-open'); };
+      var close = function () { box.remove(); root.classList.remove('onb-open'); unlock(); };
       var go = function (d) {
-        if (STEPS[i] === 'intro' && slide + d >= 0 && slide + d < t.intro.length) { slide += d; render(); return; }
-        if (d > 0 && STEPS[i] === 'end') { finish(); return; }
-        i = Math.max(0, Math.min(STEPS.length - 1, i + d));
+        var k = STEPS[i];
+        if (k === 'intro' && slide + d >= 0 && slide + d < t.intro.length) { slide += d; render(); return; }
+        if (d > 0 && k === 'end') { finish(); return; }
+        if (d > 0 && k === 'pseudo') {
+          if (!st.unameOk) return;
+          next.disabled = true;
+          Acct.api.update({ username: st.uname, avatar: st.avatar }).then(function () {
+            i += 1; render();
+          }, function () {
+            next.disabled = false;
+            var out = body.querySelector('.onb-ust');
+            if (out) { out.textContent = t.ps_taken; out.className = 'onb-ust bad'; }
+          });
+          return;
+        }
+        i = Math.max(first(), Math.min(STEPS.length - 1, i + d));
+        if (STEPS[i] === 'auth' && signed()) i += d > 0 ? 1 : -1;
         if (STEPS[i] === 'intro') slide = d < 0 ? t.intro.length - 1 : 0;
         render();
       };
       next.addEventListener('click', function () { go(1); });
       back.addEventListener('click', function () { go(-1); });
       skip.addEventListener('click', finish);
-      box.addEventListener('keydown', function (e) { if (e.key === 'Escape') finish(); });
+      box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && signed() && !needName()) finish(); });
       render();
     };
 
     var check = function () {
-      flush();
+      if (Acct.office || doc.body.classList.contains('page-legal')) { unlock(); return; }
       var q = /[?&]onb=(\d)/.exec(location.search);
-      if (q) {
-        try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
-        open(q[1] === '2');
+      if (q) try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
+      // Sans compte : l'accueil couvre la page (sauf pendant un retour de connexion Google ou d'un lien « mot de passe »)
+      if (!signed()) {
+        if (/[?&](code|mdp)=/.test(location.search)) return;
+        root.classList.add('gate');
+        open();
         return;
       }
+      if (!Acct.get().profile.username || q) { open(); return; }
+      unlock();
       if (!doc.body.classList.contains('page-matches')) return;
       var o = get();
-      if (!o || o.v < V) open(false);
+      if (!o || o.v < V) open();
     };
+    // Déconnecté depuis une autre page (Mon compte) : l'accueil revient
+    Acct.on(function (s) { if (!s && !Acct.office && !doc.body.classList.contains('page-legal')) { root.classList.add('gate'); open(); } }, function () { return true; });
     return { check: check, open: open };
   })();
 
@@ -4727,7 +5109,9 @@
     Rw.badge();
     Member.start(false);
     Onb.check();
+    paintMe();
   };
+  Acct.on(paintMe, function () { return true; });
 
   // =====================================================================================================
   // Navigation façon appli : on télécharge la page suivante en arrière-plan, on montre tout de suite un

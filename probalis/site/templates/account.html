@@ -35,9 +35,29 @@
 
   {# --- Connecté --- #}
   <div class="acct-in" data-when="in">
-    <section class="card profile">
-      <span class="avatar" id="acct-avatar" aria-hidden="true"></span>
-      <div class="p-txt"><b id="acct-name"></b><small id="acct-email"></small></div>
+    {# Profil (28/12/2026) : avatar, pseudo, offre, chiffres du membre ; « Modifier » change le pseudo et l'avatar #}
+    <section class="card profile me-card">
+      <button class="avatar me-big" id="acct-avatar" type="button" aria-label="{{ t.me_edit }}"></button>
+      <div class="p-txt"><b id="acct-name"></b><small id="acct-email"></small><span class="plan-badge me-badge" id="me-badge"></span></div>
+      <button class="btn btn-ghost me-edit" id="me-edit" type="button">{{ icon('edit', 16, 2.2) }}<span>{{ t.me_edit }}</span></button>
+      <dl class="me-stats">
+        <div><dt>{{ t.me_since }}</dt><dd id="me-since">–</dd></div>
+        <div><dt>{{ t.me_teams }}</dt><dd id="me-nteams">0</dd></div>
+        <div><dt>{{ t.me_leagues }}</dt><dd id="me-nleagues">0</dd></div>
+      </dl>
+    </section>
+
+    <section class="card me-favs" aria-labelledby="me-teams-title">
+      <div class="card-head"><h2 id="me-teams-title">{{ icon('star', 18, 2.2) }}{{ t.teams_title }}</h2><a class="more" href="index.html?onb=1">{{ t.me_change }}{{ icon('chev-right', 16, 2.4) }}</a></div>
+      <div class="me-teams" id="fav-teams"></div>
+      <p class="note teams-none" id="fav-teams-none">{{ t.teams_none }}</p>
+      <div class="card-head me-sub"><h2>{{ icon('heart', 18, 2.2) }}{{ t.fav_title }}</h2><a class="more" href="index.html?onb=1">{{ t.me_change }}{{ icon('chev-right', 16, 2.4) }}</a></div>
+      <div class="favs favs-mine" id="favs">
+      {% for sec in sheet %}{% for lg in sec.leagues %}
+        <button class="fav-chip" type="button" data-league="{{ lg.code }}" aria-pressed="false">{{ league_logo(lg) }}<span>{{ lg.name }}</span>{{ icon('x', 14, 2.4) }}</button>
+      {% endfor %}{% endfor %}
+      </div>
+      <p class="note teams-none" id="favs-none" hidden>{{ t.me_no_leagues }}</p>
     </section>
 
     <section class="card my-plan" aria-labelledby="plan-title">
@@ -68,17 +88,6 @@
       <label class="field-row"><span>{{ icon('globe', 18, 2.2) }}{{ t.language }}</span>
         <select data-pref="lang"><option value="fr"{% if lang == 'fr' %} selected{% endif %}>Français</option><option value="en"{% if lang == 'en' %} selected{% endif %}>English</option></select>
       </label>
-      <h3 class="sub">{{ icon('heart', 16, 2.2) }}{{ t.fav_title }}</h3>
-      <p class="note">{{ t.fav_help }}</p>
-      <div class="favs" id="favs">
-      {% for sec in sheet %}{% for lg in sec.leagues %}
-        <button class="fav-chip" type="button" data-league="{{ lg.code }}" aria-pressed="false">{{ league_logo(lg) }}<span>{{ lg.name }}</span></button>
-      {% endfor %}{% endfor %}
-      </div>
-      <h3 class="sub">{{ icon('star', 16, 2.2) }}{{ t.teams_title }}</h3>
-      <p class="note">{{ t.teams_help }}</p>
-      <div class="favs" id="fav-teams"></div>
-      <p class="note teams-none" id="fav-teams-none">{{ t.teams_none }}</p>
       <p><a class="btn btn-ghost onb-redo" href="index.html?onb=1">{{ icon('sliders', 16, 2.2) }}<span>{{ t.onb_redo }}</span></a></p>
       <p class="note mail-note">{{ icon('mail', 16, 2.2) }}<span>{{ t.email_note }}</span></p>
     </section>
@@ -89,7 +98,6 @@
       <a class="more" href="{{ root }}jeu-responsable.html">{{ t.responsible_link }}{{ icon('chev-right', 16, 2.4) }}</a>
     </section>
 
-    <a class="card admin-link" id="admin-link" href="/office/" hidden>{{ icon('shield', 20, 2.2) }}<span>{{ t.admin_link }}</span>{{ icon('chev-right', 18, 2.4) }}</a>
 
     <div class="acct-actions">
       <button class="btn ghost" id="signout" type="button">{{ icon('logout', 18, 2.2) }}{{ t.signout }}</button>

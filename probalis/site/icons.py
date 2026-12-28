@@ -29,6 +29,7 @@ PATHS = {
     "shield": '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
     "chart": '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
     "check": '<path d="m5 12 5 5 9-10"/>',
+    "edit": '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
     "x": '<path d="M6 6l12 12M18 6 6 18"/>',
     "equal": '<path d="M6 9.5h12M6 14.5h12"/>',
     "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',

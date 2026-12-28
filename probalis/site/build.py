@@ -1779,14 +1779,22 @@ def _mobileconfig(site_url: str) -> str:
 def _write_download(env, site_url: str, version: str) -> None:
     """Page « Télécharger » (/telecharger/ et /download/), APK, profil iPhone, version publiée et lien appli ↔ site."""
     ver = json.loads(APP_VERSION.read_text(encoding="utf-8"))
-    (PUBLIC / "app-version.json").write_text(json.dumps({"name": ver["name"], "code": ver["code"], "date": ver["date"]}),
-                                             encoding="utf-8")
     dl = PUBLIC / "telecharger"
     dl.mkdir(exist_ok=True)
     apk = None
     if APK.exists() and APK.stat().st_size > 100_000:
         shutil.copyfile(APK, dl / "probalis.apk")
         apk = {"mb": f"{APK.stat().st_size / 1_048_576:.1f}".replace(".", ",")}
+    # Lu par l'appli Android à chaque ouverture (28/12/2026) : si « code » dépasse sa version, elle se met à jour
+    # avant de s'ouvrir (téléchargement de « apk » avec une barre de progression, puis installation).
+    pub = {"name": ver["name"], "code": ver["code"], "date": ver["date"],
+           "notes_fr": ver.get("notes_fr", []), "notes_en": ver.get("notes_en", [])}
+    tag = APK.parent / "tag.txt"
+    same = not tag.exists() or tag.read_text(encoding="utf-8").strip() == f"android-v{ver['name']}"
+    if apk and same:
+        pub["apk"] = "/telecharger/probalis.apk"
+        pub["size"] = APK.stat().st_size
+    (PUBLIC / "app-version.json").write_text(json.dumps(pub, ensure_ascii=False), encoding="utf-8")
     (dl / "probalis.mobileconfig").write_text(_mobileconfig(site_url), encoding="utf-8")
     # Lien appli Android ↔ site (sans lui, une barre d'adresse s'affiche en haut de l'appli) : empreinte publique de la clé
     sha = os.environ.get("ANDROID_CERT_SHA256", "").strip()
@@ -1823,29 +1831,44 @@ def _write_onboard(lang: str, sheet: list, views: list, bdata: dict | None) -> N
     """Accueil guidé (27/12/2026) : compétitions (par rubrique) et équipes des prochains matchs, pour chaque sport,
     avec les textes des écrans. Lu par l'appli à la première ouverture (et par « Refaire mon accueil »)."""
     from ..core.names import clean_team  # noqa: PLC0415
-    teams: dict[str, list[str]] = {}
+
+    # Chaque équipe avec son logo (28/12/2026) : {n: nom, i: logo, c: initiales, k: couleur, d: logo clair}
+    def tm(name: str, crest: dict | None) -> dict:
+        c = crest or {}
+        o = {"n": name, "c": c.get("initials") or name[:2].upper(), "k": c.get("color") or ""}
+        if c.get("img"):
+            o["i"] = c["img"]
+        if c.get("dark"):
+            o["d"] = 1
+        return o
+
+    def add(store: dict, league: str, name: str, crest: dict | None) -> None:
+        lst = store.setdefault(league, {})
+        if name not in lst or ("i" not in lst[name] and (crest or {}).get("img")):
+            lst[name] = tm(name, crest)
+
+    teams: dict[str, dict] = {}
     for v in views:
         for side in ("home", "away"):
-            nm = v[side]["name"]
-            lst = teams.setdefault(v["league"], [])
-            if nm not in lst:
-                lst.append(nm)
+            add(teams, v["league"], v[side]["name"], v.get(f"{side}_crest"))
+
+    def listed(store: dict, code: str) -> list[dict]:
+        return sorted((store.get(code) or {}).values(), key=lambda o: o["n"])
+
     foot = []
     for sec in sheet:
         lgs = [{"code": lv["code"], "name": lv["name"], "country": lv["country"], "logo": lv["logo"],
-                "dark": lv["on_dark"], "ini": lv["initials"], "teams": sorted(teams.get(lv["code"], []))}
+                "dark": lv["on_dark"], "ini": lv["initials"], "teams": listed(teams, lv["code"])}
                for lv in sec["leagues"]]
         if lgs:
             foot.append({"title": sec["title"], "key": sec["key"], "leagues": lgs})
-    bteams: dict[str, list[str]] = {}
+    bteams: dict[str, dict] = {}
     for m in (bdata or {}).get("matches") or []:
         for side in ("home", "away"):
             nm = clean_team(m[side]["name"])
-            lst = bteams.setdefault(m["league"], [])
-            if nm not in lst:
-                lst.append(nm)
+            add(bteams, m["league"], nm, basket_site._crest(nm, m[side].get("logo")))
     basket = [{"code": lv["code"], "name": lv["name"], "country": lv["country"], "logo": lv["logo"], "dark": lv["on_dark"],
-               "ini": lv["initials"], "teams": sorted(bteams.get(lv["code"], []))}
+               "ini": lv["initials"], "teams": listed(bteams, lv["code"])}
               for lv in (basket_site.league_view(lg, lang, 0) for lg in basket_site.LEAGUES)]
     out = PUBLIC / "data"
     out.mkdir(parents=True, exist_ok=True)

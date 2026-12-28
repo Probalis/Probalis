@@ -108,3 +108,9 @@ export async function sendEmail(kind: Kind, lang: string, to: string, values: Re
   const mail: Mail = { to, subject: fill(t.subject, v, false), html: fill(t.html, v), text: fill(t.text, v, false) };
   return gmailConfigured() ? await viaGmail(mail) : await viaResend(mail, idempotencyKey);
 }
+
+/** E-mail écrit par la fonction elle-même (sans modèle de emails.json), par exemple « mot de passe oublié ». */
+export async function sendRaw(mail: Mail, idempotencyKey: string): Promise<boolean> {
+  if (!emailConfigured()) return false;
+  return gmailConfigured() ? await viaGmail(mail) : await viaResend(mail, idempotencyKey);
+}

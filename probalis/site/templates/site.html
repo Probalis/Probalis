@@ -52,7 +52,7 @@
     </nav>
     <div class="hd-act">
       <a class="hd-lang" href="{{ other_url }}" hreflang="{{ other }}" lang="{{ other }}" aria-label="{{ s.other_lang_label }}" title="{{ s.other_lang_label }}">{{ s.other_lang_short }}</a>
-      <a class="btn btn-sm" href="{{ app }}">{{ s.open_app }}</a>
+      <a class="btn btn-sm" href="{{ dl_url }}">{{ icon('download', 16, 2.4) }}<span>{{ s.get_app }}</span></a>
     </div>
   </div>
 </header>
@@ -66,18 +66,15 @@
       <h1 id="hero-h">{{ s.hero_h1_html|safe }}</h1>
       <p class="lead">{{ s.hero_lead }}</p>
       <div class="cta-row">
-        <a class="btn btn-lg" href="#installer" data-go>{{ icon('download', 20, 2.2) }}<span>{{ s.hero_cta }}</span></a>
-        <a class="btn btn-lg btn-ghost" href="{{ app }}paris.html"><span>{{ s.hero_cta2 }}</span>{{ icon('arrow', 18, 2.2) }}</a>
+        <a class="btn btn-lg" href="{{ dl_url }}">{{ icon('download', 20, 2.2) }}<span>{{ s.hero_cta }}</span></a>
+        <a class="btn btn-lg btn-ghost" href="#visite"><span>{{ s.hero_cta2 }}</span>{{ icon('arrow', 18, 2.2) }}</a>
       </div>
       <p class="trust">{{ s.hero_trust }}</p>
     </div>
     <div class="hero-stage">
-      <svg class="arc" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle class="arc-track" cx="100" cy="100" r="84"/><circle class="arc-fill" cx="100" cy="100" r="84" pathLength="100" stroke-dasharray="70 100"/></svg>
       <figure class="phone ph-l">{{ shot('match', s.shot_alt_match, lazy=True) }}</figure>
       <figure class="phone ph-r">{{ shot('ticket', s.shot_alt_ticket, lazy=True) }}</figure>
       <figure class="phone ph-front">{{ shot('bets', s.shot_alt_bets, lazy=False) }}</figure>
-      <p class="chip chip-a" aria-hidden="true"><span class="chip-ring"></span><span><small>{{ s.chip_chance }}</small><b>{{ s.chip_chance_v }}</b></span></p>
-      <p class="chip chip-b" aria-hidden="true">{{ icon('target', 18, 2.2) }}<span><small>{{ s.chip_weak }}</small><b>{{ s.chip_weak_v }}</b></span></p>
     </div>
   </div>
 </section>
@@ -175,6 +172,19 @@
       </ol>
     </div>
     <p class="tour-note">{% if shots_day %}{{ s.tour_note.format(day=shots_day) }}{% else %}{{ s.tour_note_plain }}{% endif %}</p>
+  </div>
+</section>
+
+{# Télécharger (28/12/2026) : l'appli se télécharge (Android, iPhone, ordinateur) ; tout est expliqué sur la page Télécharger #}
+<section class="sec inst" id="installer" aria-labelledby="inst-h">
+  <div class="wrap">
+    <h2 id="inst-h">{{ s.inst_h2 }}</h2>
+    <p class="inst-lead">{{ s.inst_lead }}</p>
+    <div class="get-grid">
+      <a class="get" href="{{ dl_url }}#android">{{ icon('phone', 26, 2) }}<b>Android</b><small>{{ s.get_android }}</small><span class="get-go">{{ s.get_btn }}{{ icon('arrow', 16, 2.4) }}</span></a>
+      <a class="get" href="{{ dl_url }}#iphone">{{ icon('phone', 26, 2) }}<b>iPhone · iPad</b><small>{{ s.get_ios }}</small><span class="get-go">{{ s.get_btn }}{{ icon('arrow', 16, 2.4) }}</span></a>
+      <a class="get" href="{{ dl_url }}#ordinateur">{{ icon('laptop', 26, 2) }}<b>{{ s.get_desk_h }}</b><small>{{ s.get_desk }}</small><span class="get-go">{{ s.get_btn }}{{ icon('arrow', 16, 2.4) }}</span></a>
+    </div>
   </div>
 </section>
 
@@ -276,50 +286,6 @@
     </div>
   </div>
   <script id="pb-prices" type="application/json">{{ prices.table|tojson }}</script>
-</section>
-
-<section class="sec inst" id="installer" aria-labelledby="inst-h">
-  <div class="wrap inst-in">
-    <div class="inst-copy">
-      <h2 id="inst-h">{{ s.inst_h2 }}</h2>
-      <p>{{ s.inst_lead }}</p>
-      <p><a class="btn btn-ghost" href="{{ dl_url }}">{{ icon('download', 18, 2.2) }}<span>{{ s.inst_all }}</span></a></p>
-    </div>
-    <div class="inst-card" id="inst">
-      <div class="ip ip-prompt">
-        <button class="btn btn-lg" type="button" data-install>{{ icon('download', 20, 2.2) }}<span>{{ s.inst_prompt_btn }}</span></button>
-        <p class="ip-help">{{ s.inst_prompt_help }}</p>
-      </div>
-      <div class="ip ip-inapp">
-        <h3>{{ s.inst_inapp_h }}</h3>
-        <p>{{ s.inst_inapp }}</p>
-        <button class="btn btn-ghost" type="button" data-copy="{{ site_url }}{{ here }}">{{ icon('copy', 18, 2.2) }}<span>{{ s.inst_copy }}</span></button>
-        <p class="ip-copied" role="status"></p>
-      </div>
-      <div class="ip ip-android">
-        <h3>{{ icon('phone', 20, 2.2) }}{{ s.inst_android_h }}</h3>
-        <ol class="steps">{% for st in s.inst_android %}<li>{{ st }}</li>{% endfor %}</ol>
-      </div>
-      <div class="ip ip-ios">
-        <h3>{{ icon('phone', 20, 2.2) }}{{ s.inst_ios_h }}</h3>
-        <ol class="steps">{% for st in s.inst_ios %}<li>{{ st }}</li>{% endfor %}</ol>
-      </div>
-      <div class="ip ip-desktop">
-        <div class="qr-box">{{ qr }}</div>
-        <div class="qr-copy">
-          <h3>{{ s.inst_desk_h }}</h3>
-          <p>{{ s.inst_desk }}</p>
-          <button class="btn btn-ghost desk-install" type="button" data-install>{{ icon('laptop', 18, 2.2) }}<span>{{ s.inst_desk_install }}</span></button>
-        </div>
-      </div>
-      <div class="ip ip-done">
-        <h3>{{ icon('check', 22, 2.6) }}{{ s.inst_done_h }}</h3>
-        <p>{{ s.inst_done }}</p>
-        <a class="btn" href="{{ app }}">{{ s.inst_done_open }}</a>
-      </div>
-      <p class="ip-nothing">{{ s.inst_nothing }} <a href="{{ app }}">{{ s.inst_nothing_link }}{{ icon('arrow', 16, 2.2) }}</a></p>
-    </div>
-  </div>
 </section>
 
 <section class="sec faq" id="faq" aria-labelledby="faq-h">

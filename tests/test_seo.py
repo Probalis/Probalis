@@ -78,11 +78,16 @@ def test_accueil_guide(tmp_path, monkeypatch):
     monkeypatch.setattr(build, "PUBLIC", tmp_path)
     sheet = [{"key": "popular", "title": "Les plus suivis", "leagues": [
         {"code": "E0", "name": "Premier League", "country": "Angleterre", "logo": None, "on_dark": False, "initials": "PL"}]}]
-    views = [{"league": "E0", "home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}},
+    logo = {"initials": "AR", "color": "#123456", "img": "/logos/ars-64.webp", "dark": False}
+    views = [{"league": "E0", "home": {"name": "Arsenal"}, "away": {"name": "Chelsea"}, "home_crest": logo},
              {"league": "E0", "home": {"name": "Chelsea"}, "away": {"name": "Everton"}}]
     build._write_onboard("fr", sheet, views, {"matches": []})
     d = json.loads((tmp_path / "data" / "onb-fr.json").read_text(encoding="utf-8"))
-    assert d["foot"][0]["leagues"][0]["teams"] == ["Arsenal", "Chelsea", "Everton"]
+    teams = d["foot"][0]["leagues"][0]["teams"]
+    assert [o["n"] for o in teams] == ["Arsenal", "Chelsea", "Everton"]
+    # Chaque équipe a son logo (28/12/2026), sinon ses initiales
+    assert teams[0]["i"] == "/logos/ars-64.webp" and teams[0]["c"] == "AR" and "i" not in teams[1]
+    assert d["t"]["au_google"] and d["t"]["ps_h"]
     assert d["basket"] and d["t"]["skip"] == "Passer"
     for lang in ("fr", "en"):
         t = site_text.ONBOARD[lang]

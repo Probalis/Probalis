@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="/assets/style.css?v={{ version }}">
 {% block head %}{% endblock %}
 {# Avant l'affichage : thème, compte (Premium = pas de pub), connexion lente #}
-<script>(function(d){d.classList.add('js');try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th;localStorage.setItem('lang','{{ lang }}');var a=JSON.parse(localStorage.getItem('pb-acct')||'null');if(a&&a.user){d.classList.add('signed');if(a.profile&&a.profile.premium_until&&new Date(a.profile.premium_until)>new Date())d.classList.add('premium')}}catch(e){}var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))d.classList.add('lite')})(document.documentElement)</script>
+<script>(function(d){d.classList.add('js');try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th;localStorage.setItem('lang','{{ lang }}');var a=JSON.parse(localStorage.getItem('{{ 'pb-office-acct' if page == 'office' else 'pb-acct' }}')||'null');{% if page not in ('office', 'legal') %}if(a&&a.profile&&a.profile.role==='admin')a=null;if(!(a&&a.user)&&!/[?&](code|mdp)=/.test(location.search))d.classList.add('gate');{% endif %}if(a&&a.user){d.classList.add('signed');if(a.profile&&a.profile.premium_until&&new Date(a.profile.premium_until)>new Date())d.classList.add('premium')}}catch(e){}var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))d.classList.add('lite')})(document.documentElement)</script>
 </head>
 <body class="page-{{ page }}{% if sport %} sport-{{ sport }}{% endif %}">
 {# Écran de lancement (27/12/2026) : appli installée (iPhone, ordinateur), une fois par ouverture ; l'appli Android a le sien #}

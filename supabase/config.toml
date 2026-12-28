@@ -33,3 +33,7 @@ verify_jwt = false
 # Alertes des équipes suivies : appelée chaque minute par la base (pg_cron), avec la clé « alerts_key »
 [functions.alerts]
 verify_jwt = false
+
+# Inscription par e-mail + mot de passe et « mot de passe oublié » (avant la connexion : pas de jeton)
+[functions.compte]
+verify_jwt = false

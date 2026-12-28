@@ -197,7 +197,10 @@ _MONTHS = {"fr": ("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "ao
 
 
 def js_strings(lang: str) -> dict:
-    return {"lang": lang, **_JS[lang]}
+    from .site_text import ONBOARD  # noqa: PLC0415 (textes du lien « mot de passe oublié », page Mon compte)
+    o = ONBOARD[lang]
+    me = {k: UI[lang][k] for k in ("me_title", "me_save", "me_cancel")}
+    return {"lang": lang, **_JS[lang], **me, "onb": {k: o[k] for k in ("mdp_h", "mdp_btn", "mdp_ok", "mdp_bad", "au_pw", "au_e_pw", "ps_bad", "ps_free", "ps_taken")}}
 
 
 def fold(s: str) -> str:
@@ -412,7 +415,7 @@ _EXTRA = {
         # Gratuit : 1 analyse complète par jour
         "free_title": "Ton analyse gratuite du jour",
         "free_text": "Avec ton compte gratuit, tu as droit à 1 analyse complète par jour, sur le match de ton choix. Tu l'utilises sur ce match ?",
-        "free_signin_text": "Crée ton compte gratuit (avec Google, en quelques secondes) : tu débloques 1 analyse complète par jour, sur le match de ton choix.",
+        "free_signin_text": "Crée ton compte gratuit (Google ou e-mail, en quelques secondes) : tu débloques 1 analyse complète par jour, sur le match de ton choix.",
         "free_signin_btn": "Me connecter gratuitement",
         "free_use": "Voir l'analyse de ce match",
         "free_used_title": "Analyse gratuite du jour déjà utilisée",
@@ -555,7 +558,7 @@ _EXTRA = {
         "lock_cta": "Go Premium", "lock_free": "With a free account: 1 full analysis a day, on the match of your choice.",
         "free_title": "Your free analysis of the day",
         "free_text": "With your free account you get 1 full analysis a day, on the match of your choice. Use it on this match?",
-        "free_signin_text": "Create your free account (with Google, in a few seconds) to unlock 1 full analysis a day, on the match of your choice.",
+        "free_signin_text": "Create your free account (Google or e-mail, in a few seconds) to unlock 1 full analysis a day, on the match of your choice.",
         "free_signin_btn": "Sign in for free",
         "free_use": "See this match's analysis",
         "free_used_title": "Today's free analysis already used",
@@ -729,7 +732,7 @@ _JS_EXTRA = {
         "rw_done_premium": "Premium activé jusqu'au {d} !", "rw_done_analyses": "+{n} analyses offertes ajoutées.",
         "rw_claim_wait": "Validation de ton cadeau…",
         "rw_claim_ok": "C'est validé : ta récompense est activée ! Elle t'attend juste en dessous.",
-        "rw_claim_other": "Ce cadeau est pour un autre compte. Connecte-toi avec le compte Google qui a reçu l'e-mail.",
+        "rw_claim_other": "Ce cadeau est pour un autre compte. Connecte-toi avec le compte qui a reçu l'e-mail.",
         "rw_claim_bad": "Ce lien n'est plus valide. Demande un nouveau lien à Probalis.",
         "rw_claim_expired": "Ce cadeau a expiré. Écris-nous sur WhatsApp si tu penses que c'est une erreur.",
         "rw_claim_signin": "Connecte-toi pour activer ton cadeau.",
@@ -785,7 +788,7 @@ _JS_EXTRA = {
         "rw_done_premium": "Premium on until {d}!", "rw_done_analyses": "+{n} free analyses added.",
         "rw_claim_wait": "Validating your gift…",
         "rw_claim_ok": "Done: your reward is activated! It's waiting for you just below.",
-        "rw_claim_other": "This gift is for another account. Sign in with the Google account that received the email.",
+        "rw_claim_other": "This gift is for another account. Sign in with the account that received the email.",
         "rw_claim_bad": "This link is no longer valid. Ask Probalis for a new one.",
         "rw_claim_expired": "This gift has expired. Message us on WhatsApp if you think it's a mistake.",
         "rw_claim_signin": "Sign in to activate your gift.",
@@ -1771,3 +1774,10 @@ for _l in LANGS:
 # Accueil guidé (27/12/2026) : lien « Refaire » dans Mon compte
 UI["fr"]["onb_redo"] = "Refaire mon accueil personnalisé"
 UI["en"]["onb_redo"] = "Redo my personalised home"
+# Mon compte refait (28/12/2026) : profil (pseudo, avatar), chiffres, équipes et compétitions avec leurs logos
+UI["fr"].update({"me_edit": "Modifier", "me_since": "Membre depuis", "me_teams": "Équipes", "me_leagues": "Compétitions",
+                 "me_change": "Changer", "me_no_leagues": "Aucune compétition favorite pour l'instant.",
+                 "me_save": "Enregistrer", "me_cancel": "Annuler", "me_title": "Mon profil"})
+UI["en"].update({"me_edit": "Edit", "me_since": "Member since", "me_teams": "Teams", "me_leagues": "Competitions",
+                 "me_change": "Change", "me_no_leagues": "No favourite competition yet.",
+                 "me_save": "Save", "me_cancel": "Cancel", "me_title": "My profile"})

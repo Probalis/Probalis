@@ -93,3 +93,16 @@ export async function hmacHex(secret: string, message: string): Promise<string> 
 }
 
 export const lang = (v: unknown): "fr" | "en" => (v === "en" ? "en" : "fr");
+
+/** Appel à l'API d'administration des comptes (création, lien « mot de passe oublié ») : côté serveur seulement. */
+export async function authAdmin(method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/admin/${path}`, {
+    method,
+    headers: { ...keyHeaders(SERVICE_KEY), "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await r.text();
+  let data: any = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  return { status: r.status, data };
+}

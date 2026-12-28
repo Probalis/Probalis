@@ -1,7 +1,7 @@
 {
-  "name": "1.0.0",
-  "code": 1,
-  "date": "2026-12-27",
-  "notes_fr": ["Première version de l'appli à installer : Android (fichier APK), iPhone et ordinateur."],
-  "notes_en": ["First installable version of the app: Android (APK file), iPhone and computer."]
+  "name": "1.1.0",
+  "code": 2,
+  "date": "2026-12-28",
+  "notes_fr": ["Connexion par Google ou par e-mail et mot de passe, avant d'entrer dans l'appli.", "Choisis ton pseudo et ton avatar.", "Les logos des équipes dans l'accueil, et une page Mon compte refaite.", "Les prochaines mises à jour s'installent directement depuis l'appli."],
+  "notes_en": ["Sign in with Google or with e-mail and password, before entering the app.", "Pick your username and avatar.", "Team logos in the welcome flow, and a redesigned My account page.", "Next updates install straight from the app."]
 }

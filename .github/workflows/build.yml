@@ -84,8 +84,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh release list --limit 30 --json tagName --jq '[.[] | select(.tagName | startswith("android-v"))][0].tagName // empty')
-          if [ -n "$tag" ]; then gh release download "$tag" --pattern probalis.apk --dir data/android --clobber && ls -l data/android; else echo "Pas encore d'APK."; fi
+          # La version écrite dans probalis/app_version.json si elle est publiée, sinon la plus récente.
+          # Le nom de la version reprise est noté (tag.txt) : l'appli ne propose la mise à jour que si l'APK est la bonne.
+          want="android-v$(python -c "import json;print(json.load(open('probalis/app_version.json'))['name'])")"
+          tags=$(gh release list --limit 30 --json tagName --jq '.[].tagName' | grep '^android-v' || true)
+          tag=$(echo "$tags" | grep -x "$want" || echo "$tags" | head -n1)
+          if [ -n "$tag" ]; then
+            gh release download "$tag" --pattern probalis.apk --dir data/android --clobber && echo "$tag" > data/android/tag.txt && ls -l data/android
+          else echo "Pas encore d'APK."; fi
 
       - name: Calculer les analyses et générer le site
         id: calcul
