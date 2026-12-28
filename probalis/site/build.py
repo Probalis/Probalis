@@ -1801,10 +1801,13 @@ def _write_download(env, site_url: str, version: str) -> None:
     if sha:
         wk = PUBLIC / ".well-known"
         wk.mkdir(exist_ok=True)
+        # Deux applis Android signées avec la même clé : Probalis (membres) et Probalis Office (administrateur).
+        # Sans cette déclaration, l'appli s'ouvrirait comme un site (barre d'adresse en haut).
+        prints = [x.strip() for x in sha.split(",") if x.strip()]
         (wk / "assetlinks.json").write_text(json.dumps([{
             "relation": ["delegate_permission/common.handle_all_urls"],
-            "target": {"namespace": "android_app", "package_name": "online.probalis.app",
-                       "sha256_cert_fingerprints": [x.strip() for x in sha.split(",") if x.strip()]}}], indent=2),
+            "target": {"namespace": "android_app", "package_name": pkg, "sha256_cert_fingerprints": prints}}
+            for pkg in ("online.probalis.app", "online.probalis.office")], indent=2),
             encoding="utf-8")
     for lang, here in DOWNLOAD_PAGES.items():
         other = "en" if lang == "fr" else "fr"
@@ -1922,6 +1925,8 @@ def build(data: dict) -> Path:
     for f in (BRAND / "png").iterdir():
         shutil.copy2(f, icons / f.name)
     shutil.copy2(BRAND / "probalis-icone.svg", icons / "probalis-icone.svg")
+    # Logo dans les résultats de Google (28/12/2026) : /favicon.ico à la racine et une icône de 48 px (multiple de 48)
+    shutil.copy2(BRAND / "favicon.ico", PUBLIC / "favicon.ico")
     # Images de partage (WhatsApp, Facebook…), dessinées par brand/og.py
     shutil.copytree(BRAND / "og", PUBLIC / "og")
 

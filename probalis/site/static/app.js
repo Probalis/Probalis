@@ -1464,7 +1464,7 @@
         '<div class="onb-uname"><span>@</span><input type="text" class="onb-in onb-un" autocomplete="username" value="' + esc(p.username || '') + '"></div>' +
         '<p class="onb-ust" role="status"></p><div class="onb-avs">' + AV_KEYS.map(function (k) {
           return '<button type="button" class="onb-av' + (k === cur ? ' on' : '') + '" data-av="' + k + '"><img src="' + avSrc(k) + '" alt="" loading="lazy"></button>';
-        }).join('') + '</div><div class="me-btns"><button type="button" class="btn btn-ghost" data-x>' + esc(T.me_cancel) + '</button>' +
+        }).join('') + '</div><div class="me-btns"><button type="button" class="me-cancel" data-x>' + esc(T.me_cancel) + '</button>' +
         '<button type="submit" class="onb-big">' + esc(T.me_save) + '</button></div></form></div>';
       doc.body.appendChild(m);
       var inp = m.querySelector('.onb-un'), st = m.querySelector('.onb-ust'), sv = m.querySelector('[type="submit"]');

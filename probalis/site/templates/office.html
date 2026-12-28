@@ -59,9 +59,12 @@
                               ('rewards', 'gift', 'Récompenses'), ('video', 'play', 'Vidéo'), ('emails', 'mail', 'E-mails'),
                               ('log', 'history', 'Journal'),
                               ('settings', 'sliders', 'Réglages')] %}
-      <button type="button" role="tab" id="tab-{{ key }}" aria-controls="pane-{{ key }}" data-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ icon(ic, 17, 2.2) }}<span>{{ label }}</span></button>
+      <button type="button" role="tab" id="tab-{{ key }}" aria-controls="pane-{{ key }}" data-tab="{{ key }}" data-label="{{ label }}"{% if loop.index > 4 %} data-extra{% endif %} aria-selected="{{ 'true' if loop.first else 'false' }}">{{ icon(ic, 20, 2) }}<span>{{ label }}</span>{% if key == 'dash' %}<span class="adm-short">Accueil</span>{% endif %}</button>
     {% endfor %}
+      {# Téléphone : 4 rubriques dans la barre du bas, les autres dans « Plus » #}
+      <button type="button" class="adm-more" id="adm-more" aria-haspopup="true" aria-expanded="false">{{ icon('grid', 20, 2) }}<span>Plus</span></button>
     </nav>
+    <div class="adm-head"><p class="adm-kicker">Probalis Office</p><h2 class="adm-title" id="adm-title">Tableau de bord</h2></div>
 
     {# ---------- Tableau de bord ---------- #}
     <section class="adm-pane" id="pane-dash" role="tabpanel" aria-labelledby="tab-dash">

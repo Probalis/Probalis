@@ -898,6 +898,12 @@
       if (on && focus) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     $$('.adm-pane').forEach(function (p) { p.hidden = p.id !== 'pane-' + key; });
+    var tb = $('.adm-tabs [data-tab="' + key + '"]');
+    if (tb && $('#adm-title')) $('#adm-title').textContent = tb.getAttribute('data-label');
+    var more = $('#adm-more');
+    if (more) more.classList.toggle('on', !!(tb && tb.hasAttribute('data-extra')));
+    closeMore();
+    try { win.scrollTo(0, 0); } catch (e) {}
     try { history.replaceState(history.state, '', '#' + key); } catch (e) {}
     if (!loaded[key] || Date.now() - loaded[key] > 60e3) { loaded[key] = Date.now(); Panes[key].reload(); }
   };
@@ -911,6 +917,28 @@
       n.focus();
       show(n.getAttribute('data-tab'));
     });
+  });
+
+  // ---------- « Plus » (téléphone) : les rubriques qui ne tiennent pas dans la barre du bas ----------
+  var plusBox = null;
+  var closeMore = function () {
+    if (plusBox) { plusBox.remove(); plusBox = null; }
+    var m = $('#adm-more'); if (m) m.setAttribute('aria-expanded', 'false');
+  };
+  var moreBtn = $('#adm-more');
+  if (moreBtn) moreBtn.addEventListener('click', function () {
+    if (plusBox) { closeMore(); return; }
+    plusBox = doc.createElement('div');
+    plusBox.className = 'adm-plus';
+    plusBox.innerHTML = '<div class="adm-plus-in" role="menu">' + $$('.adm-tabs [data-extra]').map(function (t) {
+      return '<button type="button" role="menuitem" data-go="' + t.getAttribute('data-tab') + '">' + t.innerHTML + '</button>';
+    }).join('') + '</div>';
+    plusBox.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-go]');
+      if (b) show(b.getAttribute('data-go')); else closeMore();
+    });
+    doc.body.appendChild(plusBox);
+    moreBtn.setAttribute('aria-expanded', 'true');
   });
 
   // ---------- Installer Probalis Office (Android, ordinateur) : l'appli a son propre nom et son icône dorée ----------

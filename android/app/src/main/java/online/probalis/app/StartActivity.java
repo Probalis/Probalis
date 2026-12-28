@@ -137,8 +137,11 @@ public class StartActivity extends Activity {
     }
 
     private void check() {
+        // Probalis Office (appli de l'administrateur) : pas de mise à jour par le site, on ouvre tout de suite
+        String vurl = getString(R.string.version_url);
+        if (vurl == null || vurl.isEmpty()) { open(); return; }
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(SITE + "/app-version.json?t=" + System.currentTimeMillis()).openConnection();
+            HttpURLConnection c = (HttpURLConnection) new URL(vurl + "?t=" + System.currentTimeMillis()).openConnection();
             c.setConnectTimeout(3500);
             c.setReadTimeout(3500);
             c.setUseCaches(false);

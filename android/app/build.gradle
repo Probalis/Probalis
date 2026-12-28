@@ -16,8 +16,30 @@ android {
         targetSdk 35
         versionCode appVersion.code
         versionName appVersion.name
-        // L'appli dit au site quelle version est installée (avis « nouvelle version » dans l'appli)
-        resValue 'string', 'launch_url', "${site}/app/?src=android&av=${appVersion.code}"
+    }
+
+    // Deux applis dans le même projet (28/12/2026) :
+    //  - membre : Probalis, publiée sur le site (page Télécharger), mise à jour obligatoire à l'ouverture ;
+    //  - office : Probalis Office, l'appli de l'administrateur, jamais publiée sur le site (envoyée par e-mail).
+    flavorDimensions 'appli'
+    productFlavors {
+        membre {
+            dimension 'appli'
+            applicationId 'online.probalis.app'
+            resValue 'string', 'app_name', 'Probalis'
+            // L'appli dit au site quelle version est installée (avis « nouvelle version » dans l'appli)
+            resValue 'string', 'launch_url', "${site}/app/?src=android&av=${appVersion.code}"
+            resValue 'string', 'version_url', "${site}/app-version.json"
+        }
+        office {
+            dimension 'appli'
+            applicationId 'online.probalis.office'
+            versionCode 1
+            versionName '1.0.0'
+            resValue 'string', 'app_name', 'Probalis Office'
+            resValue 'string', 'launch_url', "${site}/office/?src=android"
+            resValue 'string', 'version_url', ''
+        }
     }
 
     signingConfigs {

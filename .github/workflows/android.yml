@@ -43,7 +43,7 @@ jobs:
       - name: Essai de fabrication (sans clé)
         if: steps.cle.outputs.ok == '0'
         working-directory: android
-        run: gradle --no-daemon assembleDebug && ls -l app/build/outputs/apk/debug/
+        run: gradle --no-daemon assembleDebug && ls -lR app/build/outputs/apk/
 
       - name: Fabriquer l'APK signé
         if: steps.cle.outputs.ok == '1'
@@ -59,8 +59,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(python3 -c "import json;print(json.load(open('probalis/app_version.json'))['name'])")
-          cp android/app/build/outputs/apk/release/app-release.apk probalis.apk
+          cp android/app/build/outputs/apk/membre/release/app-membre-release.apk probalis.apk
           ls -l probalis.apk
           notes=$(python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('probalis/app_version.json'))['notes_fr']))")
           gh release delete "android-v$v" --yes --cleanup-tag 2>/dev/null || true
           gh release create "android-v$v" probalis.apk --title "Appli Android $v" --notes "$notes" --latest=false
+
+      # Probalis Office : jamais publiée sur le site ni dans les versions publiques. Gardée 7 jours dans
+      # « Artifacts » de ce lancement, puis envoyée à l'administrateur. (Office reste protégée par ADMIN_EMAILS côté serveur.)
+      - name: Garder l'APK Probalis Office (privée)
+        if: steps.cle.outputs.ok == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: probalis-office-apk
+          path: android/app/build/outputs/apk/office/release/app-office-release.apk
+          retention-days: 7

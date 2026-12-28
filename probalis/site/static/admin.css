@@ -272,3 +272,55 @@ button.ai-main { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .adm-ok-ic { animation: none; }
 }
+
+/* ================= Refonte 28/12/2026 : une vraie appli d'administration =================
+   Téléphone : en-tête fin, grand titre de la rubrique, barre de navigation en bas (4 rubriques + « Plus »).
+   Ordinateur (900 px et plus) : barre latérale à gauche avec toutes les rubriques, contenu à droite. */
+.page-office { background: var(--bg); }
+.page-office .app { max-width: 760px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.adm { margin-top: 6px; }
+.adm-head { margin: 6px 0 14px; }
+.adm-kicker { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-ink); }
+.adm-title { margin: 2px 0 0; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.4px; }
+.adm-pane { margin-top: 0; }
+.adm-pane .card { border-radius: 18px; }
+
+/* Barre du bas (téléphone) */
+.adm-tabs { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; display: grid !important; grid-template-columns: repeat(5, 1fr);
+  gap: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); overflow: visible !important;
+  background: var(--surface); border-top: 1px solid var(--line-2); box-shadow: 0 -8px 24px -18px rgba(0, 0, 0, .35); }
+.adm-tabs button, .adm-more { height: auto; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; padding: 6px 2px; border: 0; border-radius: 14px; background: none; color: var(--ink-2); font: inherit; font-size: 10.5px;
+  font-weight: 700; cursor: pointer; min-width: 0; }
+.adm-tabs button span, .adm-more span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-tabs button[aria-selected="true"], .adm-more.on { background: var(--gold-bg); color: var(--gold-ink); border: 0; }
+.adm-tabs button[data-extra] { display: none; }
+.adm-plus { position: fixed; inset: 0; z-index: 39; background: rgba(0, 0, 0, .35); display: flex; align-items: flex-end; }
+.adm-plus-in { width: 100%; background: var(--surface); border-radius: 22px 22px 0 0; padding: 12px 12px calc(84px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; animation: adm-up .2s ease-out; }
+.adm-plus-in button { display: flex; align-items: center; gap: 10px; padding: 16px; border: 0; border-radius: 14px; background: var(--bg);
+  color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+@keyframes adm-up { from { transform: translateY(30px); opacity: 0; } }
+
+/* Chiffres clés : plus lisibles */
+.kpis { gap: 10px; }
+.kpi { padding: 16px; border-radius: 18px; border: 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+.kpi b { font-size: 28px; }
+.kpi.gold { box-shadow: inset 0 0 0 2px var(--gold); }
+
+/* Ordinateur : barre latérale */
+@media (min-width: 900px) {
+  .page-office .app { max-width: 1180px; padding-left: 280px; padding-bottom: 48px; position: relative; }
+  .page-office .top { position: fixed; z-index: 41; top: 0; left: 0; width: 248px; padding: 22px 20px; flex-direction: column; align-items: flex-start; gap: 16px; }
+  .page-office .top .actions { position: fixed; left: 16px; bottom: 18px; display: flex; gap: 6px; }
+  .adm-tabs { top: 0; bottom: 0; right: auto; width: 248px; display: flex !important; flex-direction: column; gap: 4px; padding: 96px 14px 80px;
+    border-top: 0; border-right: 1px solid var(--line-2); box-shadow: none; }
+  .adm-tabs button, .adm-tabs button[data-extra] { display: flex; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 46px;
+    padding: 0 14px; font-size: 14.5px; }
+  .adm-more { display: none !important; }
+  .adm-head { margin: 34px 0 20px; }
+  .adm-title { font-size: 34px; }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.adm-short { display: none; }
+@media (max-width: 899px) { .adm-tabs [data-tab="dash"] span:not(.adm-short) { display: none; } .adm-tabs [data-tab="dash"] .adm-short { display: inline; } }
