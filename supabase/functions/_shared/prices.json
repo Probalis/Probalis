@@ -1,36 +1,433 @@
 {
-  "_note": "Prix des pass Premium, en unités normales (2.99 = 2,99 €). Le site et la fonction de paiement lisent ce même fichier : change un prix ici, reconstruis le site et redéploie les fonctions. L'ordre des formules ici est l'ordre d'affichage.",
+  "_note": "28/12/2026 : SasPay pour l'Afrique (mobile money), WhatsApp ailleurs tant que les cartes ne sont pas activées chez SasPay.",
   "plans": {
-    "week": {"days": 7},
-    "month": {"days": 30},
-    "quarter": {"days": 90},
-    "half": {"days": 180},
-    "year": {"days": 365}
+    "day": {
+      "days": 1
+    },
+    "week": {
+      "days": 7
+    },
+    "month": {
+      "days": 30
+    },
+    "quarter": {
+      "days": 90
+    },
+    "half": {
+      "days": 180
+    },
+    "year": {
+      "days": 365
+    }
   },
   "currencies": {
-    "EUR": {"provider": "stripe", "decimals": 2, "week": 2.99, "month": 7.99, "quarter": 19.99, "half": 34.99, "year": 59.99},
-    "USD": {"provider": "stripe", "decimals": 2, "week": 2.99, "month": 7.99, "quarter": 19.99, "half": 34.99, "year": 59.99},
-    "GBP": {"provider": "stripe", "decimals": 2, "week": 2.49, "month": 6.99, "quarter": 16.99, "half": 29.99, "year": 49.99},
-    "CAD": {"provider": "stripe", "decimals": 2, "week": 3.99, "month": 10.99, "quarter": 26.99, "half": 47.99, "year": 79.99},
-    "XOF": {"provider": "flutterwave", "decimals": 0, "week": 1000, "month": 3000, "quarter": 7500, "half": 13500, "year": 24000, "options": "mobilemoneyfranco, card"},
-    "XAF": {"provider": "flutterwave", "decimals": 0, "week": 1000, "month": 3000, "quarter": 7500, "half": 13500, "year": 24000, "options": "mobilemoneyfranco, card"},
-    "NGN": {"provider": "flutterwave", "decimals": 0, "week": 1500, "month": 4500, "quarter": 11000, "half": 20000, "year": 36000, "options": "card, banktransfer, ussd"},
-    "GHS": {"provider": "flutterwave", "decimals": 0, "week": 20, "month": 60, "quarter": 150, "half": 270, "year": 480, "options": "mobilemoneyghana, card"},
-    "KES": {"provider": "flutterwave", "decimals": 0, "week": 200, "month": 600, "quarter": 1500, "half": 2700, "year": 4800, "options": "mpesa, card"},
-    "UGX": {"provider": "flutterwave", "decimals": 0, "week": 5000, "month": 15000, "quarter": 37500, "half": 67500, "year": 120000, "options": "mobilemoneyuganda, card"},
-    "TZS": {"provider": "flutterwave", "decimals": 0, "week": 5000, "month": 15000, "quarter": 37500, "half": 67500, "year": 120000, "options": "mobilemoneytanzania, card"},
-    "RWF": {"provider": "flutterwave", "decimals": 0, "week": 2000, "month": 6000, "quarter": 15000, "half": 27000, "year": 48000, "options": "mobilemoneyrwanda, card"},
-    "ZMW": {"provider": "flutterwave", "decimals": 0, "week": 40, "month": 120, "quarter": 300, "half": 540, "year": 960, "options": "mobilemoneyzambia, card"},
-    "ZAR": {"provider": "flutterwave", "decimals": 0, "week": 49, "month": 139, "quarter": 349, "half": 629, "year": 1099, "options": "card"}
+    "EUR": {
+      "provider": "whatsapp",
+      "decimals": 2,
+      "day": 0.99,
+      "week": 3.99,
+      "month": 9.99,
+      "quarter": 24.99,
+      "half": 44.99,
+      "year": 74.99
+    },
+    "USD": {
+      "provider": "whatsapp",
+      "decimals": 2,
+      "day": 0.99,
+      "week": 3.99,
+      "month": 9.99,
+      "quarter": 24.99,
+      "half": 44.99,
+      "year": 74.99
+    },
+    "GBP": {
+      "provider": "whatsapp",
+      "decimals": 2,
+      "day": 0.79,
+      "week": 3.49,
+      "month": 8.49,
+      "quarter": 20.99,
+      "half": 37.99,
+      "year": 59.99
+    },
+    "CAD": {
+      "provider": "whatsapp",
+      "decimals": 2,
+      "day": 1.49,
+      "week": 5.49,
+      "month": 13.49,
+      "quarter": 33.99,
+      "half": 59.99,
+      "year": 99.99
+    },
+    "XOF": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 500,
+      "week": 1500,
+      "month": 4000,
+      "quarter": 10000,
+      "half": 18000,
+      "year": 30000
+    },
+    "XAF": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 500,
+      "week": 1500,
+      "month": 4000,
+      "quarter": 10000,
+      "half": 18000,
+      "year": 30000
+    },
+    "NGN": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 750,
+      "week": 2200,
+      "month": 6000,
+      "quarter": 14500,
+      "half": 27000,
+      "year": 45000
+    },
+    "GHS": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 10,
+      "week": 30,
+      "month": 80,
+      "quarter": 200,
+      "half": 360,
+      "year": 600
+    },
+    "KES": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 100,
+      "week": 300,
+      "month": 800,
+      "quarter": 2000,
+      "half": 3600,
+      "year": 6000
+    },
+    "UGX": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 2500,
+      "week": 7500,
+      "month": 20000,
+      "quarter": 50000,
+      "half": 90000,
+      "year": 150000
+    },
+    "TZS": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 2500,
+      "week": 7500,
+      "month": 20000,
+      "quarter": 50000,
+      "half": 90000,
+      "year": 150000
+    },
+    "RWF": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 1000,
+      "week": 3000,
+      "month": 8000,
+      "quarter": 20000,
+      "half": 36000,
+      "year": 60000
+    },
+    "ZMW": {
+      "provider": "saspay",
+      "decimals": 0,
+      "day": 20,
+      "week": 60,
+      "month": 160,
+      "quarter": 400,
+      "half": 700,
+      "year": 1200
+    },
+    "ZAR": {
+      "provider": "whatsapp",
+      "decimals": 0,
+      "day": 19,
+      "week": 69,
+      "month": 179,
+      "quarter": 449,
+      "half": 799,
+      "year": 1299
+    }
   },
   "countries": {
-    "SN": "XOF", "CI": "XOF", "BJ": "XOF", "BF": "XOF", "ML": "XOF", "NE": "XOF", "TG": "XOF", "GW": "XOF",
-    "CM": "XAF", "GA": "XAF", "CG": "XAF", "TD": "XAF", "CF": "XAF", "GQ": "XAF",
-    "NG": "NGN", "GH": "GHS", "KE": "KES", "UG": "UGX", "TZ": "TZS", "RW": "RWF", "ZM": "ZMW", "ZA": "ZAR",
-    "FR": "EUR", "BE": "EUR", "LU": "EUR", "DE": "EUR", "ES": "EUR", "IT": "EUR", "PT": "EUR", "NL": "EUR",
-    "IE": "EUR", "AT": "EUR", "FI": "EUR", "GR": "EUR", "MC": "EUR",
-    "CH": "EUR", "MA": "EUR", "DZ": "EUR", "TN": "EUR", "CD": "USD", "MG": "EUR", "HT": "USD",
-    "GB": "GBP", "US": "USD", "CA": "CAD"
+    "SN": "XOF",
+    "CI": "XOF",
+    "BJ": "XOF",
+    "BF": "XOF",
+    "ML": "XOF",
+    "NE": "XOF",
+    "TG": "XOF",
+    "GW": "XOF",
+    "CM": "XAF",
+    "GA": "XAF",
+    "CG": "XAF",
+    "TD": "XAF",
+    "CF": "XAF",
+    "GQ": "XAF",
+    "NG": "NGN",
+    "GH": "GHS",
+    "KE": "KES",
+    "UG": "UGX",
+    "TZ": "TZS",
+    "RW": "RWF",
+    "ZM": "ZMW",
+    "ZA": "ZAR",
+    "FR": "EUR",
+    "BE": "EUR",
+    "LU": "EUR",
+    "DE": "EUR",
+    "ES": "EUR",
+    "IT": "EUR",
+    "PT": "EUR",
+    "NL": "EUR",
+    "IE": "EUR",
+    "AT": "EUR",
+    "FI": "EUR",
+    "GR": "EUR",
+    "MC": "EUR",
+    "CH": "EUR",
+    "MA": "EUR",
+    "DZ": "EUR",
+    "TN": "EUR",
+    "CD": "USD",
+    "MG": "EUR",
+    "HT": "USD",
+    "GB": "GBP",
+    "US": "USD",
+    "CA": "CAD"
   },
-  "default_currency": {"fr": "EUR", "en": "USD"}
+  "default_currency": {
+    "fr": "EUR",
+    "en": "USD"
+  },
+  "saspay": {
+    "CM": {
+      "dial": "237",
+      "networks": [
+        [
+          "mtn_cm",
+          "MTN MoMo"
+        ],
+        [
+          "orange_cm",
+          "Orange Money"
+        ]
+      ]
+    },
+    "CI": {
+      "dial": "225",
+      "networks": [
+        [
+          "mtn_ci",
+          "MTN MoMo"
+        ],
+        [
+          "moov_ci",
+          "Moov Money"
+        ],
+        [
+          "wave_ci",
+          "Wave"
+        ]
+      ]
+    },
+    "SN": {
+      "dial": "221",
+      "networks": [
+        [
+          "orange_sn",
+          "Orange Money"
+        ],
+        [
+          "wave_sn",
+          "Wave"
+        ],
+        [
+          "freemoney_sn",
+          "Free Money"
+        ]
+      ]
+    },
+    "BJ": {
+      "dial": "229",
+      "networks": [
+        [
+          "mtn_bj",
+          "MTN MoMo"
+        ],
+        [
+          "moov_bj",
+          "Moov Money"
+        ],
+        [
+          "celtiis_bj",
+          "Celtiis Cash"
+        ]
+      ]
+    },
+    "BF": {
+      "dial": "226",
+      "networks": [
+        [
+          "moov_bf",
+          "Moov Money"
+        ]
+      ]
+    },
+    "ML": {
+      "dial": "223",
+      "networks": [
+        [
+          "orange_ml",
+          "Orange Money"
+        ],
+        [
+          "moov_ml",
+          "Moov Money"
+        ],
+        [
+          "mobi_cash_ml",
+          "Mobi Cash"
+        ]
+      ]
+    },
+    "NE": {
+      "dial": "227",
+      "networks": [
+        [
+          "airtel_ne",
+          "Airtel Money"
+        ]
+      ]
+    },
+    "TG": {
+      "dial": "228",
+      "networks": [
+        [
+          "togocel",
+          "Togocel Money"
+        ],
+        [
+          "moov_tg",
+          "Moov Money"
+        ]
+      ]
+    },
+    "GH": {
+      "dial": "233",
+      "networks": [
+        [
+          "mtn_gh",
+          "MTN MoMo"
+        ],
+        [
+          "vodafone_gh",
+          "Vodafone Cash"
+        ],
+        [
+          "tigo_gh",
+          "AirtelTigo Money"
+        ]
+      ]
+    },
+    "KE": {
+      "dial": "254",
+      "networks": [
+        [
+          "mpesa_ke",
+          "M-Pesa"
+        ]
+      ]
+    },
+    "NG": {
+      "dial": "234",
+      "networks": [
+        [
+          "mtn_ng",
+          "MTN"
+        ],
+        [
+          "airtel_ng",
+          "Airtel Money"
+        ]
+      ]
+    },
+    "RW": {
+      "dial": "250",
+      "networks": [
+        [
+          "mtn_rw",
+          "MTN MoMo"
+        ],
+        [
+          "airtel_rw",
+          "Airtel Money"
+        ]
+      ]
+    },
+    "TZ": {
+      "dial": "255",
+      "networks": [
+        [
+          "mpesa_tz",
+          "M-Pesa (Vodacom)"
+        ],
+        [
+          "tigo_tz",
+          "Tigo Pesa"
+        ],
+        [
+          "airtel_tz",
+          "Airtel Money"
+        ],
+        [
+          "halopesa_tz",
+          "Halopesa"
+        ]
+      ]
+    },
+    "UG": {
+      "dial": "256",
+      "networks": [
+        [
+          "mtn_ug",
+          "MTN MoMo"
+        ],
+        [
+          "airtel_ug",
+          "Airtel Money"
+        ]
+      ]
+    },
+    "ZM": {
+      "dial": "260",
+      "networks": [
+        [
+          "mtn_zm",
+          "MTN MoMo"
+        ],
+        [
+          "airtel_zm",
+          "Airtel Money"
+        ],
+        [
+          "zamtel_zm",
+          "Zamtel Kwacha"
+        ]
+      ]
+    }
+  }
 }

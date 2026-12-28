@@ -353,6 +353,22 @@
         return Promise.resolve(save(s));
       },
       referral: function () { return Promise.resolve(null); },
+      // Essai gratuit et promotions (démo) : essai ouvert, pas de promotion
+      offers: function () { return Promise.resolve({ trial_on: true, trial_days: 7, trial_plan: 'month', cards_on: false, promo_pct: 0 }); },
+      trial: function (body) {
+        var s = clone(state);
+        var now = Date.now();
+        if (body.action === 'cancel') s.profile.trial_cancelled_at = new Date(now).toISOString();
+        else {
+          var until = new Date(now + 7 * 864e5).toISOString();
+          s.profile.trial_used_at = new Date(now).toISOString();
+          s.profile.trial_until = until;
+          s.profile.trial_method = body.method;
+          s.profile.premium_until = until;
+        }
+        save(s);
+        return Promise.resolve({ ok: true });
+      },
       // Carnet « Mes paris » (démo) : gardé sur l'appareil, 500 coupons au plus comme dans la base
       slips: function () { return Promise.resolve(clone((state && state.slips) || [])); },
       slipAdd: function (row) {
@@ -535,6 +551,17 @@
       referral: function () {
         return sb().then(function (c) { return c.from('settings').select('value').eq('key', 'referral').maybeSingle(); })
           .then(check).then(function (r) { return r.data && r.data.value; });
+      },
+      offers: function () {
+        return sb().then(function (c) { return c.from('settings').select('value').eq('key', 'offers').maybeSingle(); })
+          .then(check).then(function (r) { return (r.data && r.data.value) || null; });
+      },
+      // Essai gratuit : la fonction « trial » renvoie le profil à jour
+      trial: function (body) {
+        return Real.fn('trial', body).then(function (r) {
+          if (r && r.profile && state) { var s = clone(state); Object.assign(s.profile, r.profile); save(s); }
+          return r;
+        });
       },
       // Carnet « Mes paris » : table slips (chaque membre ne voit que ses coupons, voir la migration du 05/12/2026)
       slips: function () {
@@ -1538,9 +1565,11 @@
       // Stripe revient avec ?paiement=ok&session_id=… ; Flutterwave avec ?status=…&tx_ref=…&transaction_id=…
       if (q.paiement === 'annule' || q.status === 'cancelled' || q.status === 'failed') { flash(scope, T.pay_cancel, 'warn'); cleanUrl(); return; }
       if (q.paiement !== 'ok' && !q.transaction_id) return;
+      // SasPay revient avec ?paiement=ok&sp=<n° du paiement Probalis>
       flash(scope, T.pay_pending);
       var tries = 0;
-      var confirmP = q.session_id ? api.confirm({ provider: 'stripe', session_id: q.session_id })
+      var confirmP = q.sp ? api.confirm({ provider: 'saspay', payment_id: q.sp })
+        : q.session_id ? api.confirm({ provider: 'stripe', session_id: q.session_id })
         : q.transaction_id ? api.confirm({ provider: 'flutterwave', transaction_id: q.transaction_id, tx_ref: q.tx_ref || '' })
           : Promise.resolve();
       cleanUrl();
@@ -1698,8 +1727,27 @@
     var methods = scope.querySelector('#pay-methods');
     var secure = scope.querySelector('#pay-secure');
     var plan = 'month';
+    var off = null; // réglages de l'essai et des promotions (Probalis Office)
+    var pct = function () {
+      if (!off || !(off.promo_pct > 0)) return 0;
+      return off.promo_until && Date.parse(off.promo_until) < Date.now() ? 0 : Math.min(90, off.promo_pct);
+    };
+    // Même arrondi que le serveur (_shared/payments.ts, discounted) : le prix affiché est celui payé
+    var promo = function (x, c) {
+      var p = pct();
+      if (!p) return x;
+      var y = x * (1 - p / 100);
+      if (c.decimals) return Math.max(0.5, Math.round(y * 100) / 100);
+      var step = y >= 1000 ? 50 : y >= 100 ? 10 : 1;
+      return Math.max(step, Math.round(y / step) * step);
+    };
     // Paiement en ligne pas encore branché : le bouton ouvre WhatsApp avec un message prêt
     var wa = payBtn && payBtn.getAttribute('data-wa');
+    // Paiement en ligne (SasPay) : les pays sans paiement en ligne (provider « whatsapp ») passent par WhatsApp
+    var waNum = wa || CFG.wa;
+    // Moyen de paiement réel du pays : SasPay seulement dans les pays qu'il couvre (même règle que le serveur, offer())
+    var provOf = function (c) { return c && c.provider === 'saspay' && !(P.saspay || {})[select.value] ? 'whatsapp' : c && c.provider; };
+    var viaWa = function () { var c = P.currencies[currencyOf(select.value)]; return !!wa || !!(provOf(c) === 'whatsapp' && waNum); };
     var names = null;
     try { names = new Intl.DisplayNames([lang], { type: 'region' }); } catch (e) {}
     var countries = Object.keys(P.countries).map(function (c) { return { c: c, n: names ? names.of(c) : c }; });
@@ -1716,11 +1764,26 @@
       var code = currencyOf(select.value);
       var c = P.currencies[code];
       if (!c) return;
-      $$('[data-price]', scope).forEach(function (el) { el.textContent = money(c[el.dataset.price], code, c.decimals); });
+      var p = pct();
+      $$('[data-price]', scope).forEach(function (el) {
+        var k = el.dataset.price;
+        el.textContent = money(promo(c[k], c), code, c.decimals);
+        var old = el.parentNode.querySelector('.was');
+        if (p) {
+          if (!old) { old = doc.createElement('s'); old.className = 'was num'; el.parentNode.insertBefore(old, el); }
+          old.textContent = money(c[k], code, c.decimals);
+        } else if (old) old.remove();
+      });
+      var pb = scope.querySelector('#promo-band');
+      if (pb) {
+        pb.hidden = !p;
+        if (p) pb.querySelector('span').textContent = fmt(off.promo_until ? T.promo_until : T.promo_on,
+          { n: p, name: off.promo_label || T.promo_name, d: off.promo_until ? new Date(Date.parse(off.promo_until)).toLocaleDateString(lang, { day: 'numeric', month: 'long' }) : '' });
+      }
       $$('[data-perday]', scope).forEach(function (el) {
         var k = el.dataset.perday;
         var days = (P.plans[k] || { days: 1 }).days;
-        el.textContent = fmt(T.per_day, { p: money(c[k] / days, code, c.decimals ? 2 : 0) });
+        el.textContent = fmt(T.per_day, { p: money(promo(c[k], c) / days, code, c.decimals ? 2 : 0) });
       });
       var monthDay = c.month / (P.plans.month || { days: 30 }).days;
       $$('[data-save]', scope).forEach(function (el) {
@@ -1735,10 +1798,104 @@
         b.setAttribute('aria-checked', on);
       });
       if (wa) { payBtn.setAttribute('href', waLink()); return; }
-      methods.textContent = methods.dataset[c.provider] || methods.textContent;
-      secure.textContent = secure.dataset[c.provider] || secure.textContent;
-      payBtn.querySelector('span').textContent = fmt(T.pay_btn, { p: money(c[plan], code, c.decimals) });
+      methods.textContent = methods.dataset[provOf(c)] || methods.textContent;
+      secure.textContent = secure.dataset[provOf(c)] || secure.textContent;
+      payBtn.querySelector('span').textContent = fmt(T.pay_btn, { p: money(promo(c[plan], c), code, c.decimals) });
+      renderTrial();
     };
+    // ---- Essai gratuit : moyen de paiement SasPay donné au début, demande de paiement automatique à la fin ----
+    var tBox = scope.querySelector('#trial');
+    var choice = scope.querySelector('#pay-choice');
+    var payZone = scope.querySelector('#pay-zone');
+    var mode = 'trial';
+    var canTrial = function () {
+      var st = Acct.get();
+      var pr = st && st.profile;
+      return !!(off && off.trial_on && (P.saspay || {})[select.value] && P.currencies[currencyOf(select.value)] &&
+        !(pr && pr.trial_used_at) && !Acct.premium(st));
+    };
+    var renderTrial = function () {
+      if (!tBox) return;
+      var can = canTrial();
+      if (choice) {
+        choice.hidden = !can;
+        choice.querySelector('.pc-t').textContent = fmt(T.choice_trial, { n: (off && off.trial_days) || 7 });
+        $$('.pc', choice).forEach(function (b) { var on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+      }
+      var trialMode = can && mode === 'trial';
+      var ph = scope.querySelector('.plans-head h2');
+      if (ph) { if (!ph.dataset.base) ph.dataset.base = ph.textContent; ph.textContent = trialMode ? T.trial_after : ph.dataset.base; }
+      if (payZone) payZone.hidden = trialMode;
+      // Pendant le choix de l'essai, le forfait choisi est celui qui suivra l'essai (pas le pass 1 jour)
+      var dayBtn = plansEl.querySelector('.plan[data-plan="day"]');
+      if (dayBtn) dayBtn.hidden = trialMode;
+      if (trialMode && plan === 'day') { plan = 'month'; render(); return; }
+      if (!tBox) return;
+      var st = Acct.get();
+      var pr = st && st.profile;
+      var sp = (P.saspay || {})[select.value];
+      var code = currencyOf(select.value);
+      var c = P.currencies[code];
+      var tp = mode === 'trial' && plan !== 'day' ? plan : (off && off.trial_plan) || 'month';
+      if (running && pr.trial_plan) tp = pr.trial_plan;
+      var running = pr && pr.trial_until && Date.parse(pr.trial_until) > Date.now();
+      var on = tBox.querySelector('.tr-on'), start = tBox.querySelector('.tr-start');
+      on.hidden = !(running);
+      start.hidden = !trialMode;
+      tBox.hidden = on.hidden && start.hidden;
+      if (tBox.hidden) return;
+      var price = money(promo(c[tp], c), code, c.decimals);
+      var passName = T['pass_' + tp] || tp;
+      if (running) {
+        var d = new Date(Date.parse(pr.trial_until)).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
+        tBox.querySelector('.tr-state').textContent = pr.trial_cancelled_at ? fmt(T.trial_stopped, { d: d })
+          : fmt(pr.trial_method === 'card' ? T.trial_running_card : T.trial_running, { d: d, p: price, pass: passName });
+        tBox.querySelector('.tr-cancel').hidden = !!(pr.trial_cancelled_at || pr.trial_charged_at);
+        return;
+      }
+      tBox.querySelector('.tr-title').textContent = fmt(T.trial_title, { n: off.trial_days || 7 });
+      tBox.querySelector('.tr-terms').textContent = fmt(T.trial_terms, { n: off.trial_days || 7, p: price, pass: passName });
+      var net = tBox.querySelector('.tr-net');
+      var keep = net.value;
+      net.innerHTML = '';
+      sp.networks.forEach(function (x) { var o = doc.createElement('option'); o.value = x[0]; o.textContent = x[1]; net.appendChild(o); });
+      if (keep && sp.networks.some(function (x) { return x[0] === keep; })) net.value = keep;
+      tBox.querySelector('.tr-dial').textContent = '+' + sp.dial;
+      var card = tBox.querySelector('.tr-card');
+      card.hidden = !off.cards_on;
+      var useCard = off.cards_on && tBox.querySelector('input[name=tr-m][value=card]').checked;
+      tBox.querySelector('.tr-momo').hidden = !!useCard;
+    };
+    if (choice) choice.addEventListener('click', function (e) {
+      var b = e.target.closest('.pc');
+      if (!b) return;
+      mode = b.dataset.mode;
+      renderTrial();
+    });
+    if (tBox) {
+      tBox.addEventListener('change', function (e) { if (e.target.name === 'tr-m') renderTrial(); });
+      tBox.querySelector('.tr-go').addEventListener('click', function () {
+        var st = Acct.get();
+        if (!st || !st.user) { toast(T.need_signin); local.set('pb-next', location.pathname); router.go('compte.html'); return; }
+        var card = off.cards_on && tBox.querySelector('input[name=tr-m][value=card]').checked;
+        var phone = tBox.querySelector('.tr-phone').value.replace(/\D/g, '');
+        if (!card && phone.length < 7) { toast(T.trial_phone_bad); tBox.querySelector('.tr-phone').focus(); return; }
+        if (!tBox.querySelector('.tr-ok').checked) { toast(T.trial_need_ok); return; }
+        var btn = tBox.querySelector('.tr-go');
+        btn.disabled = true;
+        Acct.api.trial({ action: 'start', country: select.value, plan: plan, method: card ? 'card' : 'momo', network: tBox.querySelector('.tr-net').value, phone: phone })
+          .then(function () {
+            btn.disabled = false;
+            flash(scope, fmt(T.trial_started, { d: untilTxt(Acct.get()) }));
+            win.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
+            renderTrial();
+          }, function (er) { btn.disabled = false; toast(T['trial_err_' + (er && er.code)] || T.error); });
+      });
+      tBox.querySelector('.tr-cancel').addEventListener('click', function () {
+        if (!win.confirm(T.trial_cancel_confirm)) return;
+        Acct.api.trial({ action: 'cancel' }).then(function () { toast(T.trial_cancelled); renderTrial(); }, function () { toast(T.error); });
+      });
+    }
     var waLink = function () {
       var code = currencyOf(select.value);
       var c = P.currencies[code] || {};
@@ -1747,10 +1904,10 @@
       var u = st && st.user;
       var msg = fmt(T.wa_msg, {
         plan: b ? b.textContent.trim() : plan,
-        price: c[plan] != null ? money(c[plan], code, c.decimals) : '',
+        price: c[plan] != null ? money(promo(c[plan], c), code, c.decimals) : '',
         who: u ? [u.name, u.email].filter(Boolean).join(' · ') : '—'
       });
-      return 'https://wa.me/' + wa + '?text=' + encodeURIComponent(msg);
+      return 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg);
     };
     plansEl.addEventListener('click', function (e) {
       var b = e.target.closest('.plan');
@@ -1790,6 +1947,9 @@
         router.go('compte.html');
         return;
       }
+      if (viaWa()) { win.open(waLink(), '_blank', 'noopener'); toast(T.wa_open); return; }
+      if (Acct.premium(st) && st.profile.trial_until && Date.parse(st.profile.trial_until) > Date.now() && !st.profile.trial_cancelled_at
+        && !win.confirm(T.trial_pay_now)) return;
       payBtn.disabled = true;
       if (!Acct.demo) toast(T.pay_redirect);
       Acct.api.checkout(plan, select.value).then(function (r) {
@@ -1799,9 +1959,14 @@
           win.scrollTo({ top: 0, behavior: reduced.matches ? 'auto' : 'smooth' });
         } else if (r && r.url) location.href = r.url;
         else throw new Error('checkout');
-      }).catch(function () { payBtn.disabled = false; toast(T.error); });
+      }).catch(function (er) {
+        payBtn.disabled = false;
+        if (er && /whatsapp/.test(String(er.code || er.message || '')) && waNum) { win.open(waLink(), '_blank', 'noopener'); toast(T.wa_open); return; }
+        toast(T.error);
+      });
     });
     render();
+    Acct.api.offers().then(function (o) { off = o; render(); }, noop);
   };
 
   // ---------- Gratuit : 1 analyse complète par jour, avec un compte, sur le match choisi ----------

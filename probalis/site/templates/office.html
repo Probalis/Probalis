@@ -68,6 +68,29 @@
 
     {# ---------- Tableau de bord ---------- #}
     <section class="adm-pane" id="pane-dash" role="tabpanel" aria-labelledby="tab-dash">
+      {# Carte SasPay (28/12/2026) : soldes et encaissements lus avec la clé d'encaissement ; les retraits se font chez SasPay #}
+      <section class="sp-card" id="sp-card" aria-labelledby="sp-title" aria-busy="true">
+        <div class="sp-top">
+          <span class="sp-brand">{{ logo_mark(24, '#FACC15') }}<b id="sp-title">Caisse Probalis</b></span>
+          <span class="sp-mode" id="sp-mode">SasPay</span>
+        </div>
+        <div class="sp-main">
+          <small>Disponible</small>
+          <b class="sp-amount num" id="sp-amount">—</b>
+          <span class="sp-pending" id="sp-pending"></span>
+        </div>
+        <div class="sp-wallets" id="sp-wallets"></div>
+        <div class="sp-stats">
+          <div><small>Aujourd'hui</small><b class="num" id="sp-today">—</b></div>
+          <div><small>30 jours</small><b class="num" id="sp-month">—</b></div>
+        </div>
+        <div class="sp-actions">
+          <a class="sp-btn" href="https://app.saspay.me/dashboard" target="_blank" rel="noopener">{{ icon('card', 18, 2.2) }}<span>Faire un retrait</span></a>
+          <button class="sp-btn ghost" type="button" id="sp-more" aria-expanded="false" aria-controls="sp-list">Transactions</button>
+        </div>
+        <p class="sp-note" id="sp-note"></p>
+        <ul class="sp-list" id="sp-list" hidden></ul>
+      </section>
       <div class="kpis" id="kpis"></div>
       <section class="card adm-chart" aria-labelledby="chart-title">
         <div class="card-head"><h2 id="chart-title">Inscriptions des 14 derniers jours</h2><b class="num" id="chart-total"></b></div>
@@ -187,6 +210,25 @@
 
     {# ---------- Réglages ---------- #}
     <section class="adm-pane" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <form class="card adm-form" id="offer-form" aria-labelledby="offer-title">
+        <h2 id="offer-title">{{ icon('gift', 18, 2.2) }}Essai gratuit et promotions</h2>
+        <p class="note">Essai : une fois par compte et par numéro. Le membre donne son moyen de paiement SasPay au début ; la veille de la fin il est prévenu, puis la demande de paiement part toute seule (il la valide avec son code secret). Promotion : la réduction s'applique à tous les pass jusqu'à la date de fin.</p>
+        <label class="adm-toggle"><input type="checkbox" name="trial_on"> <span>Essai gratuit ouvert</span></label>
+        <div class="num-grid">
+          <label><span>Durée de l'essai (jours)</span><input type="number" name="trial_days" min="1" max="30" inputmode="numeric" required></label>
+          <label><span>Pass demandé à la fin</span><select name="trial_plan">{% for p in plans if p != 'day' %}<option value="{{ p }}" data-plan-label="{{ p }}">{{ p }}</option>{% endfor %}</select></label>
+        </div>
+        <label class="adm-toggle"><input type="checkbox" name="cards_on"> <span>Cartes bancaires acceptées (seulement quand SasPay les a activées)</span></label>
+        <h3 class="sub">Promotion</h3>
+        <div class="num-grid">
+          <label><span>Réduction (%) · 0 = aucune</span><input type="number" name="promo_pct" min="0" max="90" step="5" inputmode="numeric" required></label>
+          <label><span>Jusqu'au (inclus)</span><input type="date" name="promo_until"></label>
+        </div>
+        <label class="adm-field"><span>Nom affiché (facultatif)</span><input name="promo_label" maxlength="60" placeholder="Ex. : Promo de janvier"></label>
+        <p class="note" id="offer-state"></p>
+        <button class="btn" type="submit">{{ icon('check', 18, 2.4) }}Enregistrer</button>
+      </form>
+
       <form class="card adm-form" id="ref-form" aria-labelledby="ref-title">
         <h2 id="ref-title">{{ icon('users', 18, 2.2) }}Barème du parrainage</h2>
         <p class="note">Analyses de match gagnées par le parrain pour chaque action de son ami (jamais de Premium). Les pages de l'appli suivent ces chiffres.</p>

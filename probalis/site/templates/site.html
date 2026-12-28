@@ -276,7 +276,7 @@
       </article>
       <article class="plan plan-prem" aria-labelledby="plan-prem-h">
         <h3 id="plan-prem-h">{{ icon('crown', 20, 2.2) }}{{ s.prem_name }}</h3>
-        <p class="plan-price"><span>{{ s.prem_from }}</span><b data-p="week">{{ prices.first.week }}</b><span>{{ s.prem_from_unit }}</span></p>
+        <p class="plan-price"><span>{{ s.prem_from }}</span><b data-p="day">{{ prices.first.day }}</b><span>{{ s.prem_from_unit }}</span></p>
         <ul class="passes" aria-label="{{ s.passes_label }}">
           {% for k in prices.plans %}<li{% if loop.last %} class="top"{% endif %}><span class="ps-name">{{ s.pass_names[k] }}{% if loop.last %}<small>{{ s.pass_best }}</small>{% endif %}</span><em data-p="{{ k }}_save"{% if not prices.first[k ~ '_save'] %} hidden{% endif %}>{{ prices.first[k ~ '_save'] }}</em><b data-p="{{ k }}">{{ prices.first[k] }}</b></li>
           {% endfor %}
@@ -296,7 +296,7 @@
     <h2 id="faq-h">{{ s.faq_h2 }}</h2>
     <div class="faq-list">
       {% for q, a in s.faq %}
-      <details><summary><span>{{ q }}</span>{{ icon('plus', 20, 2.2) }}</summary><p>{{ a.format(week=prices.first.week, month=prices.first.month, year=prices.first.year, signup=ref.signup, active=ref.active, active_days=ref.active_days, welcome=ref.welcome, buy_min=ref.buy_min, buy_max=ref.buy_max, data_src=s.data_src_api if odds_api else s.data_src) }}</p></details>
+      <details><summary><span>{{ q }}</span>{{ icon('plus', 20, 2.2) }}</summary><p>{{ a.format(day=prices.first.day, week=prices.first.week, month=prices.first.month, year=prices.first.year, signup=ref.signup, active=ref.active, active_days=ref.active_days, welcome=ref.welcome, buy_min=ref.buy_min, buy_max=ref.buy_max, data_src=s.data_src_api if odds_api else s.data_src) }}</p></details>
       {% endfor %}
     </div>
   </div>

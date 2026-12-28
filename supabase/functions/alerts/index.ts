@@ -32,6 +32,7 @@
 // « book », les coupons du carnet qui seraient réglés, sans rien écrire).
 import { json, preflight, readJson, rest, same, SITE_URL } from "../_shared/http.ts";
 import { morning, pushSubs } from "../_shared/notify.ts";
+import { runTrials } from "../_shared/trials.ts";
 import { BOOK_DAYS, BOOK_EVERY, bookResults, espnId, events, liveOf, livePath, message, momentOn, morningDay, nextCheck, pgArray, phase, sees,
   settleSlips, todayTexts, wants } from "./core.mjs";
 
@@ -167,7 +168,22 @@ Deno.serve(async (req) => {
   } catch (e) {
     console.error("matin", e);
   }
-  const reply = (o: Record<string, unknown>) => json({ ...o, ...(book ? { book } : {}), ...(am ? { morning: am } : {}) });
+  // Fin des essais gratuits (rappel la veille, puis demande de paiement), au plus toutes les 10 minutes
+  let trials: Record<string, number> | null = null;
+  try {
+    if (!dry) {
+      const row = (await rest<{ value: { at?: string } }[]>("GET", "app_secrets?key=eq.trials_next&select=value"))[0];
+      if (!(Date.parse(row?.value?.at ?? "") > now)) {
+        await rest("POST", "app_secrets?on_conflict=key",
+          [{ key: "trials_next", value: { at: new Date(now + 10 * 60000).toISOString() } }], "resolution=merge-duplicates");
+        trials = await runTrials(now);
+      }
+    }
+  } catch (e) {
+    console.error("essais", e);
+  }
+  const reply = (o: Record<string, unknown>) => json({ ...o, ...(book ? { book } : {}), ...(am ? { morning: am } : {}),
+    ...(trials && (trials.reminded || trials.charged || trials.failed) ? { trials } : {}) });
   try {
     const data = await getJson<{ matches?: Match[] }>(`${SITE_URL}/lk/data/alerts.json`, { Authorization: `Bearer ${SERVICE_KEY}` });
     const all = Array.isArray(data?.matches) ? data!.matches! : [];

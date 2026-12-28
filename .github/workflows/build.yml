@@ -42,6 +42,7 @@ jobs:
       PROBALIS_SUPABASE_ANON_KEY: ${{ vars.PROBALIS_SUPABASE_ANON_KEY }}
       PROBALIS_CONTACT_EMAIL: ${{ vars.PROBALIS_CONTACT_EMAIL }}
       PROBALIS_OWNER_NAME: ${{ vars.PROBALIS_OWNER_NAME }}
+      PROBALIS_PAYMENTS: ${{ vars.PROBALIS_PAYMENTS }}
       # Clé de la copie complète chiffrée de l'historique (/data/history-full.bin). Sans elle, le calcul s'arrête
       # au lieu de republier un historique amputé (voir probalis/site/history.py).
       PROBALIS_HISTORY_KEY: ${{ secrets.PROBALIS_HISTORY_KEY }}

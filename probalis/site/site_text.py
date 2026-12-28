@@ -169,9 +169,9 @@ SITE = {
                        "Les alertes de tes matchs, équipes et championnats", "Tout l'historique", "Ton carnet de paris : tes coupons joués, modifiables, réglés tout seuls, ton bilan du mois et ton budget",
                        "Des analyses en plus quand tu invites tes amis", "Quelques pubs"],
         "free_cta": "Créer mon compte gratuit",
-        "prem_name": "Premium", "prem_from": "Dès", "prem_from_unit": "pour 7 jours",
-        "passes_label": "Les 5 durées du pass Premium",
-        "pass_names": {"week": "7 jours", "month": "30 jours", "quarter": "3 mois", "half": "6 mois", "year": "1 an"},
+        "prem_name": "Premium", "prem_from": "Dès", "prem_from_unit": "pour 1 jour",
+        "passes_label": "Les 6 durées du pass Premium",
+        "pass_names": {"day": "1 jour", "week": "7 jours", "month": "30 jours", "quarter": "3 mois", "half": "6 mois", "year": "1 an"},
         "pass_best": "Le plus avantageux",
         "save_note": "Remises calculées par jour, par rapport au pass 30 jours.",
         "prem_items": ["Tous les matchs, avec le mot de Probalis et leurs paris du match (OUI / NON), recalculés en direct",
@@ -179,7 +179,7 @@ SITE = {
                        "Ton coupon analysé, nombre de matchs illimité", "Le générateur de coupons, sur un ou plusieurs jours",
                        "« Pari validé » sur ton téléphone, pour tous les matchs", "Sans pub"],
         "prem_note": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
-                     "Le paiement par mobile money et carte ouvre très bientôt.",
+                     "Paiement par mobile money (Orange Money, MTN MoMo, Wave…), et essai gratuit de 7 jours dans l'appli.",
         "prem_note_wa": "Pass sans abonnement : tu paies une fois, rien ne se renouvelle tout seul. "
                         "Pour l'instant, le paiement se fait avec nous sur WhatsApp, au {n} : ton pass est activé dès réception.",
         "prem_cta": "Découvrir Premium",
@@ -280,8 +280,8 @@ SITE = {
              "Probalis à ton écran d'accueil. Tu les coupes quand tu veux, d'un geste. Pas d'e-mails chaque jour : par "
              "e-mail, seulement l'essentiel (bienvenue, achats, cadeaux)."),
             ("Combien coûte Premium ?",
-             "Dès {week} pour 7 jours, {month} pour 30 jours, et jusqu'à {year} pour un an : plus le pass est long, "
-             "moins le jour coûte cher. Sans abonnement, et le compte gratuit reste gratuit."),
+             "Dès {day} pour 1 jour, {month} pour 30 jours, et jusqu'à {year} pour un an : plus le pass est long, "
+             "moins le jour coûte cher. Essai gratuit de 7 jours, sans abonnement, et le compte gratuit reste gratuit."),
         ],
 
         "final_line": "Choisis tes paris avec de vrais chiffres.",
@@ -444,9 +444,9 @@ SITE = {
                        "Alerts for your matches, teams and competitions", "The full history", "Your betting record: the accumulators you played, editable, settled by themselves, your monthly results and budget",
                        "Extra analyses when you invite friends", "A few ads"],
         "free_cta": "Create my free account",
-        "prem_name": "Premium", "prem_from": "From", "prem_from_unit": "for 7 days",
-        "passes_label": "The 5 Premium pass lengths",
-        "pass_names": {"week": "7 days", "month": "30 days", "quarter": "3 months", "half": "6 months", "year": "1 year"},
+        "prem_name": "Premium", "prem_from": "From", "prem_from_unit": "for 1 day",
+        "passes_label": "The 6 Premium pass lengths",
+        "pass_names": {"day": "1 day", "week": "7 days", "month": "30 days", "quarter": "3 months", "half": "6 months", "year": "1 year"},
         "pass_best": "Best value",
         "save_note": "Discounts worked out per day, compared with the 30-day pass.",
         "prem_items": ["Every match, with Probalis's take and its match picks (YES / NO), recalculated live",
@@ -454,7 +454,7 @@ SITE = {
                        "Your slip analysed, unlimited matches", "The accumulator generator, over one or more days",
                        "“Pick won” on your phone, for every match", "No ads"],
         "prem_note": "A pass, not a subscription: you pay once and nothing renews by itself. "
-                     "Mobile money and card payments open very soon.",
+                     "Mobile money payment (Orange Money, MTN MoMo, Wave…), and a 7-day free trial in the app.",
         "prem_note_wa": "A pass, not a subscription: you pay once and nothing renews by itself. "
                         "For now, payment is done with us on WhatsApp, at {n}: your pass is switched on as soon as it arrives.",
         "prem_cta": "Discover Premium",
@@ -552,8 +552,8 @@ SITE = {
              "match” button on Android and computers. On iPhone, first add Probalis to your Home Screen. Turn them off "
              "whenever you like. No daily emails: by email, only the essentials (welcome, purchases, gifts)."),
             ("How much is Premium?",
-             "From {week} for 7 days, {month} for 30 days, up to {year} for a year: the longer the pass, the less each "
-             "day costs. No subscription, and the free account stays free."),
+             "From {day} for 1 day, {month} for 30 days, up to {year} for a year: the longer the pass, the less each "
+             "day costs. 7-day free trial, no subscription, and the free account stays free."),
         ],
 
         "final_line": "Pick your bets with real numbers.",

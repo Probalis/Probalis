@@ -324,3 +324,69 @@ button.ai-main { cursor: pointer; }
 }
 .adm-short { display: none; }
 @media (max-width: 899px) { .adm-tabs [data-tab="dash"] span:not(.adm-short) { display: none; } .adm-tabs [data-tab="dash"] .adm-short { display: inline; } }
+
+/* Essai gratuit et promotions (28/12/2026) */
+.adm-toggle { display: flex; align-items: center; gap: 10px; margin: 12px 0; font-weight: 600; cursor: pointer; }
+.adm-toggle input { width: 20px; height: 20px; accent-color: var(--ink, #111); flex: none; }
+#offer-state { font-weight: 600; }
+
+/* Carte SasPay de l'accueil (28/12/2026) : bleu nuit de Probalis, liseré or d'Office, vert pour l'argent qui entre.
+   Même rendu en clair et en sombre (bloc fort, comme le ticket du jour), lisible sur téléphone et sur PC. */
+.sp-card { position: relative; overflow: hidden; margin: 0 0 16px; padding: 20px; border-radius: 22px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(34, 197, 94, .28) 0%, rgba(34, 197, 94, 0) 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(250, 204, 21, .16) 0%, rgba(250, 204, 21, 0) 60%),
+    linear-gradient(145deg, #0F2A4F 0%, #0B1F3A 55%, #071528 100%);
+  box-shadow: 0 10px 30px rgba(7, 21, 40, .28), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.sp-card::after { content: ""; position: absolute; right: -60px; top: -60px; width: 180px; height: 180px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .08); pointer-events: none; }
+.sp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sp-brand { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.sp-brand svg { flex: none; border-radius: 7px; }
+.sp-mode { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 4px 10px; border-radius: 99px;
+  background: rgba(255, 255, 255, .1); color: #D5DEEA; white-space: nowrap; }
+.sp-main { margin: 22px 0 6px; display: flex; flex-direction: column; gap: 2px; }
+.sp-main small, .sp-stats small, .sp-w small { color: #9FB0C6; font-size: 12.5px; font-weight: 600; }
+.sp-amount { font-family: var(--font-big); font-weight: 400; font-size: clamp(34px, 9vw, 46px); line-height: 1.05; letter-spacing: .01em; }
+.sp-pending { color: #86EFAC; font-size: 13px; font-weight: 600; min-height: 1em; }
+.sp-wallets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.sp-wallets:empty { display: none; }
+.sp-w { display: flex; flex-direction: column; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .07); }
+.sp-w b { font-size: 14px; }
+.sp-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.sp-stats > div { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .07); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sp-stats b { font-size: 15.5px; overflow-wrap: anywhere; }
+.sp-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.sp-btn { flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px;
+  border-radius: 14px; border: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none;
+  background: #22C55E; color: #052E16; }
+.sp-btn:hover { filter: brightness(1.06); }
+.sp-btn.ghost { background: rgba(255, 255, 255, .1); color: #fff; }
+.sp-btn:focus-visible { outline: 2px solid #FACC15; outline-offset: 2px; }
+.sp-note { margin: 12px 0 0; color: #9FB0C6; font-size: 12.5px; line-height: 1.45; }
+.sp-card.frozen .sp-note { color: #FDE68A; font-weight: 600; }
+.sp-card.off .sp-amount { opacity: .5; }
+.sp-card[aria-busy="true"] .sp-amount { opacity: .4; }
+.sp-list { list-style: none; margin: 14px 0 0; padding: 4px 0 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+.sp-list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.sp-list li:last-child { border-bottom: 0; }
+.sp-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-weight: 800; }
+.sp-ic.in { background: rgba(34, 197, 94, .18); color: #86EFAC; }
+.sp-ic.out { background: rgba(250, 204, 21, .16); color: #FDE68A; }
+.sp-l { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sp-l b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-l small { color: #9FB0C6; font-size: 12px; }
+.sp-r { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+.sp-r b { font-size: 14px; }
+.sp-r .st { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .1); }
+.sp-r .st.ok { color: #86EFAC; } .sp-r .st.bad { color: #FCA5A5; } .sp-r .st.wait { color: #FDE68A; }
+@media (min-width: 900px) {
+  .sp-card { grid-column: 1 / -1; padding: 26px 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 28px; row-gap: 14px; align-items: end; }
+  .sp-top, .sp-note, .sp-list { grid-column: 1 / -1; }
+  .sp-main { grid-column: 1; grid-row: 2; margin: 8px 0 0; }
+  .sp-stats { grid-column: 2; grid-row: 2; margin: 0; }
+  .sp-wallets { grid-column: 1; grid-row: 3; margin: 0; align-self: center; }
+  .sp-actions { grid-column: 2; grid-row: 3; }
+  .sp-note { margin: 0; }
+}
+.sp-stats b .sp-n { display: block; font-weight: 600; font-size: 12px; color: #9FB0C6; margin-top: 2px; }

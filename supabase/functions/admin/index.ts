@@ -1,7 +1,7 @@
 // Fonction « admin » : tout ce que fait l'administrateur depuis la page /admin/ du site.
 // Réservée aux adresses du secret ADMIN_EMAILS (séparées par des virgules), vérifiées à chaque appel avec le jeton
 // de connexion Google. Chaque action qui change quelque chose est notée dans admin_log.
-import { CURRENCIES, finalize, PLANS } from "../_shared/payments.ts";
+import { CURRENCIES, finalize, OFFERS_DEFAULT, PLANS, saspayOverview } from "../_shared/payments.ts";
 import { sendEmail } from "../_shared/email.ts";
 import { getUser, json, preflight, readJson, rest, type User } from "../_shared/http.ts";
 import { giftLabel, pushSubs, pushUser, sendGift } from "../_shared/notify.ts";
@@ -55,6 +55,16 @@ Deno.serve(async (req) => {
         // Le profil de l'admin est marqué (l'appli affiche alors le lien « Administration » dans Mon compte)
         await rest("PATCH", `profiles?id=eq.${user.id}&role=neq.admin`, { role: "admin" }).catch(() => {});
         return json({ ok: true, admin: true });
+      }
+
+      // Carte SasPay de l'accueil (lecture seule ; une panne de SasPay ne casse jamais l'accueil)
+      case "saspay": {
+        try {
+          return json({ ok: true, ...(await saspayOverview()) });
+        } catch (e) {
+          console.error("saspay", e);
+          return json({ ok: true, ready: true, error: true });
+        }
       }
 
       case "stats":
@@ -192,8 +202,25 @@ Deno.serve(async (req) => {
       }
 
       case "settings": {
-        const rows = await rest<{ value: unknown }[]>("GET", "settings?key=eq.referral&select=value");
-        return json({ ok: true, referral: rows[0]?.value ?? null });
+        const rows = await rest<{ key: string; value: unknown }[]>("GET", "settings?key=in.(referral,offers)&select=key,value");
+        const v = (k: string) => rows.find((r) => r.key === k)?.value ?? null;
+        return json({ ok: true, referral: v("referral"), offers: { ...OFFERS_DEFAULT, ...((v("offers") as object) ?? {}) } });
+      }
+
+      // Essai gratuit et promotions (28/12/2026) : la réduction s'applique à tous les pass, jusqu'à la date choisie
+      case "offers_set": {
+        const r = (b.offers ?? {}) as Record<string, unknown>;
+        const until = typeof r.promo_until === "string" && !Number.isNaN(Date.parse(r.promo_until)) ? new Date(r.promo_until).toISOString() : null;
+        const value = {
+          trial_on: r.trial_on === true, trial_days: int(r.trial_days, 1, 30, 7),
+          trial_plan: Object.hasOwn(PLANS, String(r.trial_plan)) && r.trial_plan !== "day" ? String(r.trial_plan) : "month",
+          cards_on: r.cards_on === true, promo_pct: int(r.promo_pct, 0, 90, 0), promo_until: until,
+          promo_label: String(r.promo_label ?? "").trim().slice(0, 60),
+        };
+        await rest("POST", "settings?on_conflict=key", [{ key: "offers", value, updated_at: new Date().toISOString() }],
+          "resolution=merge-duplicates");
+        await log(user, "offers", null, value);
+        return json({ ok: true, offers: value });
       }
 
       case "settings_set": {

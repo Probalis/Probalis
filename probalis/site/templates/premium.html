@@ -25,6 +25,12 @@
   {% endfor %}
 </section>
 
+<p class="promo-band" id="promo-band" role="status" hidden>{{ icon('gift', 16, 2.2) }}<span></span></p>
+{# Choix d'entrée (28/12/2026) : essai gratuit ou paiement direct ; montré par app.js quand l'essai est possible #}
+<div class="pay-choice js-only" id="pay-choice" role="radiogroup" aria-label="{{ t.choice_label }}" hidden>
+  <button class="pc on" type="button" role="radio" aria-checked="true" data-mode="trial">{{ icon('gift', 22, 2.2) }}<b class="pc-t"></b><small>{{ t.choice_trial_sub }}</small></button>
+  <button class="pc" type="button" role="radio" aria-checked="false" data-mode="pay">{{ icon('lock', 22, 2.2) }}<b>{{ t.choice_pay }}</b><small>{{ t.choice_pay_sub }}</small></button>
+</div>
 <div class="panel-head plans-head"><h2>{{ t.plans_title }}</h2></div>
 <label class="field country">{{ t.country }}
   <select id="pay-country"><option value="">{{ t.other_country }}</option></select>
@@ -40,17 +46,41 @@
 {% endfor %}
 </div>
 <p class="note save-note">{{ t.save_note }}</p>
+{# Essai gratuit (28/12/2026) : rempli par app.js selon les réglages de Probalis Office et le pays #}
+<section class="card trial js-only" id="trial" aria-labelledby="trial-title" hidden>
+  <div class="tr-start" hidden>
+    <h2 id="trial-title" class="tr-title sr-only">{{ t.trial_go }}</h2>
+    <p class="tr-terms"></p>
+    <div class="tr-card seg" role="radiogroup" hidden>
+      <label><input type="radio" name="tr-m" value="momo" checked> <span>{{ t.trial_momo }}</span></label>
+      <label><input type="radio" name="tr-m" value="card"> <span>{{ t.trial_card }}</span></label>
+    </div>
+    <div class="tr-momo">
+      <label class="field">{{ t.trial_net }}<select class="tr-net"></select></label>
+      <label class="field">{{ t.trial_phone }}<span class="tr-tel"><b class="tr-dial num"></b><input class="tr-phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="15" placeholder="6XX XX XX XX"></span></label>
+    </div>
+    <label class="tr-check"><input type="checkbox" class="tr-ok"> <span>{{ t.trial_ok }}</span></label>
+    <button class="btn tr-go" type="button">{{ icon('gift', 18, 2.2) }}<span>{{ t.trial_go }}</span></button>
+  </div>
+  <div class="tr-on" hidden>
+    <p class="tr-state"></p>
+    <button class="btn ghost tr-cancel" type="button">{{ t.trial_cancel }}</button>
+  </div>
+</section>
+
+<div id="pay-zone">
 {% if cfg.pay == 'whatsapp' %}
 {# Paiement en ligne pas encore branché : on écrit à Probalis sur WhatsApp, message prêt (app.js) #}
 <p class="methods"><span class="m-ic">{{ icon('phone', 18, 2.2) }}</span><span>{{ t.wa_methods }}</span></p>
 <a class="btn pay wa" id="pay-btn" href="https://wa.me/{{ cfg.wa }}" target="_blank" rel="noopener" data-wa="{{ cfg.wa }}">{{ icon('chat', 20, 2.2) }}<span>{{ t.wa_btn.format(n=cfg.wa_n) }}</span></a>
 <p class="note center">{{ t.wa_secure }}</p>
 {% else %}
-<p class="methods"><span class="m-ic">{{ icon('card', 18, 2.2) }}{{ icon('phone', 18, 2.2) }}</span><span id="pay-methods" data-stripe="{{ t.methods_stripe }}" data-flutterwave="{{ t.methods_flutterwave }}">{{ t.methods_stripe }}</span></p>
+<p class="methods"><span class="m-ic">{{ icon('card', 18, 2.2) }}{{ icon('phone', 18, 2.2) }}</span><span id="pay-methods" data-stripe="{{ t.methods_stripe }}" data-flutterwave="{{ t.methods_flutterwave }}" data-saspay="{{ t.methods_saspay }}" data-whatsapp="{{ t.wa_methods }}">{{ t.methods_stripe }}</span></p>
 <button class="btn pay js-only" id="pay-btn" type="button">{{ icon('lock', 18, 2.4) }}<span>{{ t.go_premium }}</span></button>
-<p class="note center" id="pay-secure" data-stripe="{{ t.secure_stripe }}" data-flutterwave="{{ t.secure_flutterwave }}">{{ t.secure_stripe }}</p>
+<p class="note center" id="pay-secure" data-stripe="{{ t.secure_stripe }}" data-flutterwave="{{ t.secure_flutterwave }}" data-saspay="{{ t.secure_saspay }}" data-whatsapp="{{ t.wa_secure }}">{{ t.secure_stripe }}</p>
 {% endif %}
 <p class="note center">{{ t.no_renewal }}</p>
+</div>
 
 <section class="card faq" aria-labelledby="faq-title">
   <h2 id="faq-title">{{ t.faq_title }}</h2>

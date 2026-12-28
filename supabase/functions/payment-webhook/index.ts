@@ -2,8 +2,10 @@
 // Adresses à donner dans leurs tableaux de bord :
 //   https://<projet>.supabase.co/functions/v1/payment-webhook?provider=stripe
 //   https://<projet>.supabase.co/functions/v1/payment-webhook?provider=flutterwave
+//   https://<projet>.supabase.co/functions/v1/payment-webhook?provider=saspay (événements transaction.success et
+//   transaction.failed ; secret de signature dans SASPAY_WEBHOOK_SECRET)
 import { json, rest, same } from "../_shared/http.ts";
-import { finalize, flutterwaveConfirm, getPayment, stripeConfirm, stripeSignatureOk } from "../_shared/payments.ts";
+import { finalize, flutterwaveConfirm, getPayment, type Payment, saspayConfirm, saspaySignatureOk, stripeConfirm, stripeSignatureOk } from "../_shared/payments.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -41,6 +43,25 @@ Deno.serve(async (req) => {
         else if (tx.status === "failed" && tx.tx_ref) {
           await rest("PATCH", `payments?id=eq.${encodeURIComponent(String(tx.tx_ref))}&status=eq.pending`, { status: "failed" })
             .catch(() => {});
+        }
+      }
+      return json({ received: true });
+    }
+
+    if (provider === "saspay") {
+      const secret = Deno.env.get("SASPAY_WEBHOOK_SECRET") ?? "";
+      if (!secret || !(await saspaySignatureOk(raw, req.headers.get("X-Webhook-Signature") ?? "",
+        req.headers.get("X-Webhook-Timestamp") ?? "", secret))) return json({ error: "signature" }, 401);
+      const event = JSON.parse(raw);
+      // L'avis ne dit pas à quelle session il se rapporte : on revérifie chez SasPay les paiements SasPay en
+      // attente des dernières 48 h (le Premium ne s'active que si SasPay confirme la session payée).
+      if (event.event === "transaction.success" || event.event === "transaction.failed" || event.event === "webhook.test") {
+        const since = new Date(Date.now() - 48 * 3600e3).toISOString();
+        const pending = await rest<Payment[]>("GET",
+          `payments?provider=eq.saspay&status=eq.pending&provider_ref=not.is.null&created_at=gte.${since}&select=*&order=created_at.desc&limit=30`);
+        for (const p of pending) {
+          const found = await saspayConfirm(p.id).catch((e) => { console.error("saspay", p.id, e); return null; });
+          if (found) await finalize(found.payment.id, found.ref);
         }
       }
       return json({ received: true });

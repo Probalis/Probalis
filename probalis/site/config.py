@@ -37,7 +37,7 @@ FREE_MARKETS: frozenset[str] = frozenset()
 # Barème du parrainage par défaut (le vrai est dans la base, table settings, réglable dans l'admin) : analyses
 # offertes au parrain à chaque étape de son ami, et bonus de bienvenue de l'ami. Mêmes valeurs que la migration.
 REFERRAL_DEFAULTS = {"signup": 2, "active": 3, "active_days": 3, "welcome": 2, "monthly_cap": 10,
-                     "purchase": {"week": 4, "month": 5, "quarter": 6, "half": 8, "year": 10}}
+                     "purchase": {"day": 1, "week": 4, "month": 5, "quarter": 6, "half": 8, "year": 10}}
 
 
 def referral_view() -> dict:
@@ -90,6 +90,7 @@ def public_config() -> dict:
         if not s["demo"] else None,
         "prices": prices(),
         "pay": s["pay"],
-        "wa": s["whatsapp"] if s["pay"] == "whatsapp" else None,
-        "wa_n": whatsapp_display(s["whatsapp"]) if s["pay"] == "whatsapp" else None,
+        # Numéro WhatsApp toujours donné : avec le paiement en ligne, il sert aux pays que SasPay ne couvre pas
+        "wa": s["whatsapp"],
+        "wa_n": whatsapp_display(s["whatsapp"]),
     }

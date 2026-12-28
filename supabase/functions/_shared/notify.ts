@@ -9,8 +9,8 @@ const lg = (v: unknown): L => (v === "en" ? "en" : "fr");
 
 // ---------- Libellés ----------
 const DURATION: Record<L, Record<string, string>> = {
-  fr: { week: "7 jours", month: "30 jours", quarter: "3 mois", half: "6 mois", year: "1 an" },
-  en: { week: "7-day", month: "30-day", quarter: "3-month", half: "6-month", year: "1-year" },
+  fr: { day: "1 jour", week: "7 jours", month: "30 jours", quarter: "3 mois", half: "6 mois", year: "1 an" },
+  en: { day: "1-day", week: "7-day", month: "30-day", quarter: "3-month", half: "6-month", year: "1-year" },
 };
 
 /** « Pass Premium 30 jours », « 5 analyses de match »… */

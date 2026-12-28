@@ -17,7 +17,7 @@
   try { DATA = JSON.parse($('#adm-data').textContent); } catch (e) {}
 
   // ---------- Libellés ----------
-  var DUR = { week: '7 jours', month: '30 jours', quarter: '3 mois', half: '6 mois', year: '1 an' };
+  var DUR = { day: '1 jour', week: '7 jours', month: '30 jours', quarter: '3 mois', half: '6 mois', year: '1 an' };
   var pass = function (plan) { return 'Pass ' + (DUR[plan] || plan || ''); };
   var giftLabel = function (r) { return r.kind === 'premium' ? 'Premium · ' + (DUR[r.plan] || r.plan) : analyses(r.amount); };
   var analyses = function (n) { return n + (n > 1 ? ' analyses de match' : ' analyse de match'); };
@@ -27,12 +27,12 @@
     expired: ['Expiré', 'off'], cancelled: ['Annulé', 'off'] };
   var PSTATUS = { pending: ['En attente', 'wait'], paid: ['Payé', 'ok'], failed: ['Échoué', 'bad'], cancelled: ['Annulé', 'off'],
     refunded: ['Remboursé', 'off'] };
-  var PROVIDER = { manual: 'WhatsApp (direct)', stripe: 'Carte (Stripe)', flutterwave: 'Flutterwave' };
+  var PROVIDER = { manual: 'WhatsApp (direct)', stripe: 'Carte (Stripe)', flutterwave: 'Flutterwave', saspay: 'SasPay' };
   var EMAIL = { welcome: 'Bienvenue', receipt: 'Reçu de paiement', expiry: 'Fin du Premium', big_match: 'Grand match',
     gift: 'Cadeau', reward: 'Récompense', premium_on: 'Premium activé' };
   var ACTION = { gift: 'Cadeau offert', resend_gift: 'Cadeau renvoyé', cancel_reward: 'Récompense annulée',
     manual_payment: 'Paiement WhatsApp enregistré', end_premium: 'Premium arrêté', settings: 'Barème du parrainage modifié',
-    broadcast: 'Annonce envoyée' };
+    broadcast: 'Annonce envoyée', offers: 'Essai et promotions modifiés' };
   var FR = 'fr-FR';
   var fDay = new Intl.DateTimeFormat(FR, { day: 'numeric', month: 'short', year: 'numeric' });
   var fDt = new Intl.DateTimeFormat(FR, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -82,7 +82,7 @@
     var COUNTRIES = ['CM', 'CM', 'CM', 'CI', 'SN', 'FR', 'CM', 'GA', 'BE', 'CM'];
     var code = function () { var a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 6; i++) s += pick(a.split('')); return s; };
     var db = { members: [], rewards: [], payments: [], emails: [], log: [], subs: {},
-      referral: { signup: 2, active: 3, active_days: 3, welcome: 2, monthly_cap: 10, purchase: { week: 4, month: 5, quarter: 6, half: 8, year: 10 } } };
+      referral: { signup: 2, active: 3, active_days: 3, welcome: 2, monthly_cap: 10, purchase: { day: 1, week: 4, month: 5, quarter: 6, half: 8, year: 10 } } };
     NAMES.forEach(function (name, i) {
       var since = Math.floor(rnd() * 40) + (i === 0 ? 0 : 1) - (i < 2 ? 1 : 0);
       var slug = name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]+/g, '.');
@@ -236,7 +236,8 @@
       payments: function (b) { return { ok: true, payments: named(page(db.payments, b)) }; },
       emails: function (b) { return { ok: true, emails: named(page(db.emails, b)) }; },
       log: function (b) { return { ok: true, log: named(page(db.log, b, 60)) }; },
-      settings: function () { return { ok: true, referral: db.referral }; },
+      settings: function () { return { ok: true, referral: db.referral, offers: db.offers || { trial_on: true, trial_days: 7, trial_plan: 'month', cards_on: false, promo_pct: 0, promo_until: null, promo_label: '' } }; },
+      offers_set: function (b) { db.offers = b.offers; log('offers', null, b.offers); return { ok: true, offers: db.offers }; },
       settings_set: function (b) { db.referral = b.referral; log('settings', null, { referral: b.referral }); return { ok: true, referral: db.referral }; },
       push_test: function () { return { ok: true, sent: 0 }; },
       broadcast: function (b) {
@@ -244,7 +245,18 @@
         log('broadcast', null, { title: b.title, body: b.body, sent: n });
         return { ok: true, sent: n, devices: n };
       },
-      email_test: function () { return { ok: false }; }
+      email_test: function () { return { ok: false }; },
+      // Carte SasPay (démo) : chiffres d'exemple, jamais montrés hors de la démo
+      saspay: function () {
+        var d = new Date().toISOString();
+        return { ok: true, ready: true, live: false, demo: true,
+          balances: [{ country: 'CM', currency: 'XAF', available: 48000, pending: 4000, frozen: false },
+            { country: 'CI', currency: 'XOF', available: 12000, pending: 0, frozen: false }],
+          totals: { XAF: { today: 8000, month: 52000, n_today: 2, n_month: 13 }, XOF: { today: 0, month: 12000, n_today: 0, n_month: 3 } },
+          last: [{ ref: 'TXN-EXEMPLE-1', type: 'PAIEMENT', dir: 'INBOUND', status: 'SUCCESS', currency: 'XAF', amount: 4000, net: 4000, fee: 120, label: 'Pass 30 jours', at: d },
+            { ref: 'TXN-EXEMPLE-2', type: 'PAIEMENT', dir: 'INBOUND', status: 'FAILED', currency: 'XAF', amount: 1500, net: 1500, fee: 45, label: 'Pass 7 jours', at: d },
+            { ref: 'TXN-EXEMPLE-3', type: 'RETRAIT', dir: 'OUTBOUND', status: 'SUCCESS', currency: 'XAF', amount: 20000, net: 20000, fee: 700, label: 'Retrait', at: d }] };
+      }
     };
     return {
       call: function (b) {
@@ -651,7 +663,10 @@
   var mFilter = 'all';
   var mQ = '';
   var Panes = {
-    dash: { reload: function () { return api('stats').then(function (r) { dash(r.stats || {}); }, function (e) { $('#kpis').innerHTML = '<p class="adm-none">' + esc(errText(e)) + '</p>'; }); } },
+    dash: { reload: function () {
+      loadSaspay();
+      return api('stats').then(function (r) { dash(r.stats || {}); }, function (e) { $('#kpis').innerHTML = '<p class="adm-none">' + esc(errText(e)) + '</p>'; });
+    } },
     members: listPane({ action: 'members', key: 'members', list: '#m-list', more: '#m-more', page: 30, empty: 'Aucun membre trouvé.',
       body: function () { return { q: mQ, filter: mFilter, limit: 30 }; }, row: memberRow,
       after: function (r) { $('#m-count').textContent = num(r.total || 0) + (r.total > 1 ? ' membres' : ' membre'); } }),
@@ -700,6 +715,58 @@
     var dev = $('#bc-devices');
     if (dev) dev.textContent = 'Envoyée à tous les téléphones qui ont activé les notifications (' + num(s.push) + ' membre(s) aujourd’hui). Pas d’e-mail.';
   };
+  // ---- Carte SasPay ----
+  var COUNTRY_NAME = { CM: 'Cameroun', CI: 'Côte d’Ivoire', SN: 'Sénégal', BJ: 'Bénin', BF: 'Burkina Faso', ML: 'Mali', NE: 'Niger',
+    TG: 'Togo', GH: 'Ghana', KE: 'Kenya', NG: 'Nigeria', RW: 'Rwanda', TZ: 'Tanzanie', UG: 'Ouganda', ZM: 'Zambie' };
+  var SP_STATUS = { SUCCESS: ['Réussi', 'ok'], PENDING: ['En attente', 'wait'], FAILED: ['Échoué', 'bad'], CANCELLED: ['Annulé', 'off'] };
+  var SP_TYPE = { PAIEMENT: 'Paiement', RETRAIT: 'Retrait', RECHARGE: 'Recharge', TRANSFERT: 'Transfert' };
+  var loadSaspay = function () {
+    var card = $('#sp-card');
+    if (!card) return;
+    card.setAttribute('aria-busy', 'true');
+    var note = $('#sp-note');
+    api('saspay').then(function (r) {
+      card.setAttribute('aria-busy', 'false');
+      card.classList.toggle('off', !r.ready || !!r.error);
+      $('#sp-mode').textContent = r.demo ? 'Exemple' : !r.ready ? 'Pas encore branché' : r.live ? 'SasPay · live' : 'SasPay · test';
+      if (!r.ready) { $('#sp-amount').textContent = '—'; note.textContent = 'Ajoute ta clé SasPay dans Supabase (SASPAY_SECRET_KEY) : la carte se remplira toute seule.'; return; }
+      if (r.error) { note.textContent = 'SasPay ne répond pas pour l’instant. Réessaie dans un moment.'; return; }
+      var bal = r.balances || [];
+      // Le Cameroun (XAF) d'abord, puis les autres pays
+      bal.sort(function (a, b) { return (b.currency === 'XAF') - (a.currency === 'XAF') || b.available - a.available; });
+      var main = bal[0];
+      $('#sp-amount').textContent = main ? cash(main.available, main.currency) : cash(0, 'XAF');
+      $('#sp-pending').textContent = main && main.pending ? '+ ' + cash(main.pending, main.currency) + ' en attente' : '';
+      $('#sp-wallets').innerHTML = bal.length > 1 ? bal.slice(1).map(function (b) {
+        return '<span class="sp-w"><small>' + esc(COUNTRY_NAME[b.country] || b.country) + '</small><b class="num">' + esc(cash(b.available, b.currency)) + '</b></span>';
+      }).join('') : '';
+      var frozen = bal.some(function (b) { return b.frozen; });
+      var tot = r.totals || {};
+      var cur = main ? main.currency : Object.keys(tot)[0] || 'XAF';
+      var t = tot[cur] || { today: 0, month: 0, n_today: 0, n_month: 0 };
+      var paid = function (n) { return '<small class="sp-n">' + num(n) + ' paiement' + (n > 1 ? 's' : '') + '</small>'; };
+      $('#sp-today').innerHTML = esc(cash(t.today, cur)) + paid(t.n_today);
+      $('#sp-month').innerHTML = esc(cash(t.month, cur)) + paid(t.n_month);
+      note.textContent = frozen ? 'SasPay a bloqué les sorties d’argent sur un de tes soldes : les paiements arrivent toujours, mais les retraits attendent. Contacte le support SasPay.'
+        : 'Les retraits se font sur SasPay (ils ne passent pas par une appli). Montants nets, après frais.';
+      card.classList.toggle('frozen', frozen);
+      var last = r.last || [];
+      $('#sp-list').innerHTML = last.length ? last.map(function (x) {
+        var st = SP_STATUS[x.status] || [x.status, 'off'];
+        var out = x.dir === 'OUTBOUND';
+        return '<li><span class="sp-ic ' + (out ? 'out' : 'in') + '" aria-hidden="true">' + (out ? '↑' : '↓') + '</span>' +
+          '<span class="sp-l"><b>' + esc(x.label || SP_TYPE[x.type] || x.type) + '</b><small>' + esc(SP_TYPE[x.type] || x.type) + ' · ' +
+          esc(x.at ? new Date(x.at).toLocaleString(FR, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</small></span>' +
+          '<span class="sp-r"><b class="num">' + (out ? '−' : '+') + esc(cash(x.net, x.currency)) + '</b><em class="st ' + st[1] + '">' + esc(st[0]) + '</em></span></li>';
+      }).join('') : '<li class="adm-none">Aucune transaction sur 30 jours.</li>';
+    }, function (e) { card.setAttribute('aria-busy', 'false'); card.classList.add('off'); note.textContent = errText(e); });
+  };
+  $('#sp-more').addEventListener('click', function () {
+    var l = $('#sp-list');
+    l.hidden = !l.hidden;
+    this.setAttribute('aria-expanded', String(!l.hidden));
+    this.textContent = l.hidden ? 'Transactions' : 'Masquer';
+  });
   $('#kpis').addEventListener('click', function (e) {
     var b = e.target.closest('[data-kpi]');
     if (!b) return;
@@ -788,8 +855,37 @@
   // Réglages : barème du parrainage, annonce, notification de test
   var refForm = $('#ref-form');
   $$('[data-plan-label]', refForm).forEach(function (s) { s.textContent = 'Pass ' + (DUR[s.getAttribute('data-plan-label')] || s.textContent); });
+  var offForm = $('#offer-form');
+  $$('[data-plan-label]', offForm).forEach(function (s) { s.textContent = 'Pass ' + (DUR[s.getAttribute('data-plan-label')] || s.textContent); });
+  var offState = function (o) {
+    var st = $('#offer-state');
+    var on = o.promo_pct > 0 && (!o.promo_until || Date.parse(o.promo_until) >= Date.now());
+    st.textContent = (o.trial_on ? 'Essai ouvert (' + o.trial_days + ' jours). ' : 'Essai fermé. ') +
+      (on ? 'Promotion en cours : −' + o.promo_pct + ' %' + (o.promo_until ? ' jusqu\'au ' + new Date(o.promo_until).toLocaleDateString('fr-FR') : '') + '.' : 'Aucune promotion en cours.');
+  };
+  var fillOffers = function (o) {
+    o = o || {};
+    offForm.trial_on.checked = !!o.trial_on; offForm.cards_on.checked = !!o.cards_on;
+    offForm.trial_days.value = o.trial_days || 7; offForm.trial_plan.value = o.trial_plan || 'month';
+    offForm.promo_pct.value = o.promo_pct || 0; offForm.promo_label.value = o.promo_label || '';
+    // Date de fin : le dernier jour inclus (on enregistre 23 h 59, heure du Cameroun)
+    offForm.promo_until.value = o.promo_until ? new Date(Date.parse(o.promo_until) + 3600e3).toISOString().slice(0, 10) : '';
+    offState(o);
+  };
+  offForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = $('button[type=submit]', offForm);
+    var d = offForm.promo_until.value;
+    var o = { trial_on: offForm.trial_on.checked, cards_on: offForm.cards_on.checked, trial_days: +offForm.trial_days.value,
+      trial_plan: offForm.trial_plan.value, promo_pct: +offForm.promo_pct.value, promo_label: offForm.promo_label.value.trim(),
+      promo_until: d ? d + 'T22:59:59Z' : null };
+    busy(btn, true);
+    api('offers_set', { offers: o }).then(function (r) { busy(btn, false); fillOffers(r.offers); toast('Offres enregistrées'); },
+      function (er) { busy(btn, false); toast(errText(er)); });
+  });
   var loadSettings = function () {
     return api('settings').then(function (r) {
+      fillOffers(r.offers);
       var v = r.referral || {};
       ['signup', 'active', 'active_days', 'welcome', 'monthly_cap'].forEach(function (k) { if (refForm[k]) refForm[k].value = v[k] != null ? v[k] : ''; });
       DATA.plans.forEach(function (p) { var f = refForm['buy_' + p]; if (f) f.value = (v.purchase || {})[p] != null ? v.purchase[p] : ''; });
