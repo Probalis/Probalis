@@ -1830,7 +1830,8 @@ def _write_download(env, site_url: str, version: str) -> None:
             ver={"name": ver["name"], "notes": ver["notes_" + lang]}), encoding="utf-8")
 
 
-def _write_onboard(lang: str, sheet: list, views: list, bdata: dict | None) -> None:
+def _write_onboard(lang: str, sheet: list, views: list, bdata: dict | None, hist: dict | None = None,
+                   bhist: dict | None = None) -> None:
     """Accueil guidé (27/12/2026) : compétitions (par rubrique) et équipes des prochains matchs, pour chaque sport,
     avec les textes des écrans. Lu par l'appli à la première ouverture (et par « Refaire mon accueil »)."""
     from ..core.names import clean_team  # noqa: PLC0415
@@ -1854,6 +1855,14 @@ def _write_onboard(lang: str, sheet: list, views: list, bdata: dict | None) -> N
     for v in views:
         for side in ("home", "away"):
             add(teams, v["league"], v[side]["name"], v.get(f"{side}_crest"))
+    # Aussi les équipes des matchs déjà joués (28/12/2026) : pendant une trêve (Bundesliga en hiver…), un club sans
+    # match à venir manquait à la liste, et ses logos dans Mon compte et l'accueil (ex. le Bayern).
+    for e in ((hist or {}).get("days") or {}).values():
+        for mt in (e.get("matches") or {}).values():
+            for side in ("home", "away"):
+                t = mt.get(side) or {}
+                if t.get("name") and mt.get("league"):
+                    add(teams, mt["league"], t["name"], _crest(t))
 
     def listed(store: dict, code: str) -> list[dict]:
         return sorted((store.get(code) or {}).values(), key=lambda o: o["n"])
@@ -1870,6 +1879,11 @@ def _write_onboard(lang: str, sheet: list, views: list, bdata: dict | None) -> N
         for side in ("home", "away"):
             nm = clean_team(m[side]["name"])
             add(bteams, m["league"], nm, basket_site._crest(nm, m[side].get("logo")))
+    for r in ((bhist or {}).get("matches") or {}).values():
+        for side, lk_ in (("home", "hl"), ("away", "al")):
+            if r.get(side) and r.get("league"):
+                nm = clean_team(r[side])
+                add(bteams, r["league"], nm, basket_site._crest(nm, r.get(lk_)))
     basket = [{"code": lv["code"], "name": lv["name"], "country": lv["country"], "logo": lv["logo"], "dark": lv["on_dark"],
                "ini": lv["initials"], "teams": listed(bteams, lv["code"])}
               for lv in (basket_site.league_view(lg, lang, 0) for lg in basket_site.LEAGUES)]
@@ -2041,7 +2055,7 @@ def build(data: dict) -> Path:
             if os.environ.get("PROBALIS_STRICT"):
                 raise
         try:
-            _write_onboard(lang, sheet, views, bdata)
+            _write_onboard(lang, sheet, views, bdata, hist, bhist)
         except Exception as e:  # noqa: BLE001
             print(f"Accueil guidé : données non écrites ({type(e).__name__}: {e}).")
             if os.environ.get("PROBALIS_STRICT"):
