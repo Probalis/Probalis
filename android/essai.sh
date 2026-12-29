@@ -30,7 +30,7 @@ adb logcat -d -s Probalis:I | grep "page " | tail -5
 # L'appli doit être au premier plan (pas Chrome)
 top=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true)
 echo "$top"
-echo "$top" | grep -q "$PKG/.MainActivity" || fail "ce n'est pas l'appli qui est au premier plan"
+echo "$top" | grep -qE "$PKG/\.(MainActivity|StartActivity)" || fail "ce n'est pas l'appli qui est au premier plan"
 
 # Pas de plantage
 if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then fail "l'appli a planté"; fi
