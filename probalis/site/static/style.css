@@ -676,6 +676,17 @@ html.premium .tabbar a[data-tab="compte"]::before { content: ""; position: absol
   padding: 10px 16px; border-radius: 20px; background: var(--strong); color: var(--strong-ink); font-size: 13px; font-weight: 700;
   box-shadow: var(--shadow-nav); }
 
+/* Carte « Activer les notifications » sur iPhone (29/12/2026) */
+.ios-ask { position: fixed; z-index: 31; left: 12px; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom));
+  max-width: 440px; margin: 0 auto; padding: 16px; border-radius: 22px; background: var(--strong); color: var(--strong-ink);
+  box-shadow: var(--shadow-nav); }
+.ios-ask b { display: block; font-size: 15px; }
+.ios-ask p { margin: 4px 0 12px; font-size: 13px; opacity: .85; line-height: 1.4; }
+.ios-ask div { display: flex; gap: 8px; }
+.ios-ask button { flex: 1; border: 0; border-radius: 14px; padding: 11px 12px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ios-ask .go { background: #22C55E; color: #06210F; }
+.ios-ask .no { background: rgba(255,255,255,.14); color: inherit; }
+
 /* Bandeau « nouvelle version de l'appli Android » (27/12/2026) */
 .upd-bar { position: fixed; z-index: 31; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px);

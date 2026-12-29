@@ -604,14 +604,20 @@ DOWNLOAD = {
         "android_soon": "Le fichier APK arrive très bientôt. En attendant, tu peux déjà installer Probalis depuis Chrome :",
         "android_pwa": ["Ouvre probalis.online dans Chrome.", "Touche le menu ⋮ en haut à droite.",
                         "Touche « Installer l'application »."],
-        "ios_p": "Apple ne permet pas d'installer un fichier comme sur Android. Ce bouton pose l'icône Probalis sur ton "
-                 "écran d'accueil, et l'appli s'ouvre en plein écran.",
-        "ios_btn": "Installer sur iPhone",
-        "ios_steps": ["Ouvre cette page dans Safari et touche « Installer sur iPhone », puis « Autoriser ».",
-                      "Ouvre Réglages : touche « Profil téléchargé » en haut, puis « Installer ».",
-                      "L'icône Probalis est sur ton écran d'accueil."],
-        "ios_alt": "Autre façon, sans profil : dans Safari, touche Partager (le carré avec une flèche), puis « Sur "
-                   "l'écran d'accueil ».",
+        "ios_p": "Apple ne permet pas d'installer un fichier comme sur Android : sur iPhone, Probalis s'ajoute à ton "
+                 "écran d'accueil depuis Safari. Elle s'ouvre alors en plein écran, comme une appli, avec ses "
+                 "notifications.",
+        "ios_safari": "Ouvre cette page dans Safari : les autres navigateurs (Chrome, WhatsApp, Facebook…) ne "
+                      "permettent pas les notifications.",
+        "ios_copy": "Copier le lien de cette page",
+        "ios_copied": "Lien copié : colle-le dans Safari.",
+        "ios_steps": ["Dans Safari, touche Partager (le carré avec une flèche vers le haut), en bas de l'écran.",
+                      "Fais défiler et touche « Sur l'écran d'accueil », puis « Ajouter ».",
+                      "Ouvre Probalis depuis sa nouvelle icône (pas depuis Safari) et connecte-toi.",
+                      "Touche « Activer » sur la carte qui s'affiche, puis « Autoriser »."],
+        "ios_req": "Notifications : iPhone avec iOS 16.4 ou plus récent (Réglages → Général → Informations).",
+        "ios_alt": "Autre façon, sans les notifications : un profil qui pose l'icône pour toi.",
+        "ios_btn": "Installer avec le profil",
         "desk_h": "Ordinateur",
         "desk_p": "Un vrai programme pour Windows : Probalis s'ouvre dans sa propre fenêtre, avec son icône sur le bureau, "
                   "et se met à jour tout seul.",
@@ -641,14 +647,19 @@ DOWNLOAD = {
                           "Tap “Install”: the Probalis icon appears on your screen."],
         "android_soon": "The APK file is coming very soon. Meanwhile you can already install Probalis from Chrome:",
         "android_pwa": ["Open probalis.online in Chrome.", "Tap the ⋮ menu at the top right.", "Tap “Install app”."],
-        "ios_p": "Apple doesn't allow installing a file like on Android. This button puts the Probalis icon on your "
-                 "home screen, and the app opens full screen.",
-        "ios_btn": "Install on iPhone",
-        "ios_steps": ["Open this page in Safari, tap “Install on iPhone”, then “Allow”.",
-                      "Open Settings: tap “Profile Downloaded” at the top, then “Install”.",
-                      "The Probalis icon is on your home screen."],
-        "ios_alt": "Another way, without a profile: in Safari, tap Share (the square with an arrow), then “Add to Home "
-                   "Screen”.",
+        "ios_p": "Apple doesn't allow installing a file like on Android: on iPhone, Probalis is added to your Home "
+                 "Screen from Safari. It then opens full screen, like an app, with its notifications.",
+        "ios_safari": "Open this page in Safari: other browsers (Chrome, WhatsApp, Facebook…) don't allow "
+                      "notifications.",
+        "ios_copy": "Copy this page's link",
+        "ios_copied": "Link copied: paste it into Safari.",
+        "ios_steps": ["In Safari, tap Share (the square with an up arrow) at the bottom of the screen.",
+                      "Scroll and tap “Add to Home Screen”, then “Add”.",
+                      "Open Probalis from its new icon (not from Safari) and sign in.",
+                      "Tap “Turn on” on the card that shows up, then “Allow”."],
+        "ios_req": "Notifications: iPhone with iOS 16.4 or newer (Settings → General → About).",
+        "ios_alt": "Another way, without notifications: a profile that adds the icon for you.",
+        "ios_btn": "Install with the profile",
         "desk_h": "Computer",
         "desk_p": "A real Windows program: Probalis opens in its own window, with its icon on your desktop, and "
                   "updates itself.",

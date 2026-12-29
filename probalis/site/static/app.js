@@ -3662,11 +3662,41 @@
     } catch (e) {}
     return null;
   };
+  // iPhone (29/12/2026) : Apple n'autorise les notifications que pour Probalis ouverte depuis son icône, et seulement
+  // après un geste du membre. À l'ouverture, une carte « Activer les notifications » ; « Plus tard » la cache 3 jours.
+  var IosAsk = function () {
+    var ua = navigator.userAgent || '';
+    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var standalone = navigator.standalone === true || (win.matchMedia && win.matchMedia('(display-mode: standalone)').matches);
+    if (!ios || !standalone || Acct.demo || !Push.ok() || doc.getElementById('ios-ask')) return;
+    if (Notification.permission !== 'default' || local.get('pb-push') === 'on' || local.get('pb-push') === 'off') return;
+    if (Date.now() - (+local.get('pb-ios-later') || 0) < 3 * 864e5) return;
+    var box = doc.createElement('div');
+    box.id = 'ios-ask';
+    box.className = 'ios-ask';
+    box.setAttribute('role', 'dialog');
+    box.innerHTML = '<b></b><p></p><div><button type="button" class="go"></button><button type="button" class="no"></button></div>';
+    box.querySelector('b').textContent = T.ios_push_title || '';
+    box.querySelector('p').textContent = T.ios_push_text || '';
+    var go = box.querySelector('.go'), no = box.querySelector('.no');
+    go.textContent = T.ios_push_go || '';
+    no.textContent = T.ios_push_later || '';
+    go.addEventListener('click', function () {
+      go.disabled = true;
+      Push.enable().then(function () { box.remove(); toast(T.push_on); }, function (e) {
+        box.remove();
+        toast(e && e.code === 'denied' ? T.push_blocked : T.error);
+      });
+    });
+    no.addEventListener('click', function () { local.set('pb-ios-later', String(Date.now())); box.remove(); });
+    doc.body.appendChild(box);
+  };
   var Member = {
     start: function (force) {
       var s = Acct.get();
       if (!s || !s.user || Acct.demo || !Acct.api.member) return Promise.resolve();
       Push.sync(force).catch(noop);  // les notifications de ce téléphone marchent-elles toujours ?
+      IosAsk();  // iPhone (icône sur l'écran d'accueil) : propose les notifications d'un geste
       var code = refCode();
       var key = s.user.id + ':' + dayKey(new Date());
       if (!force && !code && local.get('pb-start') === key) return Promise.resolve();

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* 27/12/2026 : l'appli a son adresse probalis.online ; l'ancienne y renvoie */if(location.hostname==="probalis.pages.dev")location.replace("https://probalis.online"+location.pathname+location.search+location.hash)</script>
+<script>/* 29/12/2026 : icône ajoutée depuis cette page (iPhone) : elle ouvre l'appli, pas la page */if(navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches))location.replace("/app/")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ d.title }}</title>
 <meta name="description" content="{{ d.description }}">
@@ -42,6 +43,8 @@
 .dl-meta { font-size: .8rem !important; }
 .dl-alt { font-size: .88rem !important; }
 .dl-alt a { color: inherit; }
+.dl-warn { margin: 4px 0 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #F59E0B 14%, transparent); }
+.dl-warn p { margin: 0 0 10px; font-weight: 600; }
 .dl-ver { margin-top: 32px; background: var(--surface); border-radius: 22px; padding: 20px 22px; box-shadow: inset 0 0 0 1.5px var(--line); }
 .dl-ver h2 { font-size: 1.1rem; margin: 0 0 6px; }
 .dl-ver ul { margin: 0; padding-left: 1.2em; color: var(--ink-2); }
@@ -78,9 +81,14 @@
         <span class="dl-me">{{ d.for_you }}</span>
         <h2 id="dl-i">{{ icon('phone', 22, 2.2) }}iPhone · iPad</h2>
         <p>{{ d.ios_p }}</p>
-        <a class="btn btn-lg" href="/telecharger/probalis.mobileconfig">{{ icon('download', 20, 2.2) }}<span>{{ d.ios_btn }}</span></a>
+        {# 29/12/2026 : Safari d'abord (seule façon d'avoir les notifications sur iPhone) ; le profil reste en secours #}
+        <div class="dl-warn" id="ios-safari" hidden>
+          <p>{{ d.ios_safari }}</p>
+          <button type="button" class="btn" id="ios-copy" data-done="{{ d.ios_copied }}">{{ icon('copy', 18, 2.2) }}<span>{{ d.ios_copy }}</span></button>
+        </div>
         <ol>{% for st in d.ios_steps %}<li>{{ st }}</li>{% endfor %}</ol>
-        <p class="dl-alt">{{ d.ios_alt }}</p>
+        <p class="dl-meta">{{ d.ios_req }}</p>
+        <p class="dl-alt">{{ d.ios_alt }} <a href="/telecharger/probalis.mobileconfig">{{ d.ios_btn }}</a></p>
       </section>
       <section class="dl-card" id="ordinateur" data-os="desktop" aria-labelledby="dl-d">
         <span class="dl-me">{{ d.for_you }}</span>
@@ -107,6 +115,16 @@
   var os = ios ? 'ios' : (/Android/i.test(ua) ? 'android' : 'desktop');
   var card = document.querySelector('[data-os="' + os + '"]');
   if (card) { card.classList.add('is-me'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
+  // iPhone : seul Safari permet d'ajouter Probalis avec ses notifications ; ailleurs, on le dit et on propose le lien
+  if (ios && /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Twitter/i.test(ua)) {
+    var w = document.getElementById('ios-safari');
+    var b = document.getElementById('ios-copy');
+    if (w) w.hidden = false;
+    if (b) b.addEventListener('click', function () {
+      var done = function () { b.querySelector('span').textContent = b.dataset.done; };
+      if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(done, function () {}); else done();
+    });
+  }
 })();
 </script>
 </body>

@@ -782,6 +782,9 @@ _JS_EXTRA = {
         "push_on": "Notifications activées sur ce téléphone.", "push_off": "Notifications coupées sur ce téléphone.",
         "push_blocked": "Les notifications sont bloquées pour Probalis. Autorise-les dans les réglages du navigateur.",
         "push_lost": "Tes alertes se sont coupées sur ce téléphone. Rallume-les dans Mon compte.",
+        "ios_push_title": "Reçois tes alertes sur cet iPhone",
+        "ios_push_text": "Début des matchs que tu suis, résultats et nouvelles analyses : touche « Activer », puis « Autoriser ».",
+        "ios_push_go": "Activer", "ios_push_later": "Plus tard",
         "ref_ok": "Invitation prise en compte : tes analyses de bienvenue t'attendent dans Récompenses.",
     },
     "en": {
@@ -864,6 +867,9 @@ _JS_EXTRA = {
         "push_on": "Notifications on for this phone.", "push_off": "Notifications off for this phone.",
         "push_blocked": "Notifications are blocked for Probalis. Allow them in your browser settings.",
         "push_lost": "Your alerts went off on this phone. Turn them back on in My account.",
+        "ios_push_title": "Get your alerts on this iPhone",
+        "ios_push_text": "Kick-offs of the matches you follow, results and new analyses: tap “Turn on”, then “Allow”.",
+        "ios_push_go": "Turn on", "ios_push_later": "Later",
         "ref_ok": "Invitation received: your welcome analyses are waiting in Rewards.",
     },
 }
