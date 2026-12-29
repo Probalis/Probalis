@@ -2,4 +2,5 @@
 <resources>
     <color name="bar">#0F1113</color>
     <color name="splash">#0F1113</color>
+    <color name="green">#22C55E</color>
 </resources>

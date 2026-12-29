@@ -2,9 +2,16 @@ plugins {
     id 'com.android.application'
 }
 
+// Notifications Firebase : google-services.json vient du secret GitHub GOOGLE_SERVICES_JSON (posé par la fabrication).
+// Sans lui, l'appli se fabrique quand même, sans notifications.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
 // Version commune à l'appli et au site (page Télécharger, avis de mise à jour)
 def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../probalis/app_version.json'))
 def site = 'https://probalis.online'
+def alerts = 'https://vtzjifobwmxudhchdyvy.supabase.co/functions/v1/alerts'
 
 android {
     namespace 'online.probalis.app'
@@ -16,6 +23,9 @@ android {
         targetSdk 35
         versionCode appVersion.code
         versionName appVersion.name
+        resValue 'string', 'site', site
+        // « Couper ce match » depuis une notification
+        resValue 'string', 'alerts_url', alerts
     }
 
     // Deux applis dans le même projet (28/12/2026) :
@@ -34,8 +44,8 @@ android {
         office {
             dimension 'appli'
             applicationId 'online.probalis.office'
-            versionCode 2
-            versionName '1.0.1'
+            versionCode 3
+            versionName '1.1.0'
             resValue 'string', 'app_name', 'Probalis Office'
             resValue 'string', 'launch_url', "${site}/office/?src=android"
             resValue 'string', 'version_url', ''
@@ -68,5 +78,10 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    // Connexion Google : Google refuse sa page dans une appli, elle s'ouvre dans un onglet Chrome puis revient
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }

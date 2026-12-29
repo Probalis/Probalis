@@ -1,76 +1,133 @@
-# Appli Android de Probalis (27/12/2026) : fabrique l'APK signé et le publie (release GitHub « android-v<version> »).
-# Lancement à la main (onglet Actions → « Appli Android ») après avoir changé probalis/app_version.json.
-# La construction du site recopie ensuite cet APK dans https://probalis.online/telecharger/probalis.apk.
+# Vraie appli Android de Probalis (29/12/2026) : fabrique l'APK signé, l'essaie sur des téléphones virtuels, puis le
+# publie (release GitHub « android-v<version> ») si « publier » est coché.
+# Lancement à la main (onglet Actions → « Appli Android »). Pour une nouvelle version : changer d'abord
+# probalis/app_version.json (code + 1, name, notes). La construction du site recopie ensuite l'APK publié dans
+# https://probalis.online/telecharger/probalis.apk et annonce la mise à jour dans les applis installées.
 name: Appli Android
 
 on:
   workflow_dispatch:
+    inputs:
+      publier:
+        description: Publier la version pour les téléphones (sinon fabrication et essai seulement)
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency: android
 
 jobs:
-  apk:
+  fabriquer:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      firebase: ${{ steps.fb.outputs.ok }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Vérifier la clé de signature
-        id: cle
+      - name: Clé de signature
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-          KP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          # Sans clé : essai de fabrication seulement (rien n'est publié)
-          if [ -z "$KS" ] || [ -z "$KP" ]; then
-            echo "::warning::Clé de signature absente : essai seulement. Lancer une fois scripts/cle-android.ps1."
-            echo "ok=0" >> "$GITHUB_OUTPUT"
-          else
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/probalis.jks"
+          [ -n "$KS" ] || { echo "::error::Clé de signature absente (secret ANDROID_KEYSTORE_B64)."; exit 1; }
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/probalis.jks"
+
+      # Notifications : fichier Firebase (secret GOOGLE_SERVICES_JSON, collé par le propriétaire)
+      - name: Firebase
+        id: fb
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GS" ]; then
+            printf '%s' "$GS" > android/app/google-services.json
+            python3 -c "import json;d=json.load(open('android/app/google-services.json'));print('Firebase :', d['project_info']['project_id'], [c['client_info']['android_client_info']['package_name'] for c in d['client']])"
             echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Pas de fichier Firebase (secret GOOGLE_SERVICES_JSON) : appli sans notifications."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
+        with: { distribution: temurin, java-version: "17" }
 
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.11.1"
+        with: { gradle-version: "8.11.1" }
 
-      - name: Essai de fabrication (sans clé)
-        if: steps.cle.outputs.ok == '0'
-        working-directory: android
-        run: gradle --no-daemon assembleDebug && ls -lR app/build/outputs/apk/
-
-      - name: Fabriquer l'APK signé
-        if: steps.cle.outputs.ok == '1'
+      - name: Fabriquer les APK signés
         working-directory: android
         env:
           KEYSTORE_FILE: ${{ runner.temp }}/probalis.jks
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon --console=plain assembleRelease
 
+      - name: Contrôler les APK
+        run: |
+          mkdir sortie
+          cp android/app/build/outputs/apk/membre/release/app-membre-release.apk sortie/probalis.apk
+          cp android/app/build/outputs/apk/office/release/app-office-release.apk sortie/probalis-office.apk
+          rm -f "$RUNNER_TEMP/probalis.jks" android/app/google-services.json
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          for f in sortie/*.apk; do
+            $B/apksigner verify --print-certs "$f" | grep -i "SHA-256" | head -1
+            $B/aapt2 dump badging "$f" | grep -E "^package|application-label:|^sdkVersion|^targetSdk"
+          done
+          ls -l sortie
+
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: sortie, retention-days: 7 }
+
+  essayer:
+    needs: fabriquer
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # 30 : Android 11, composant web plus ancien. 34 : Android 14.
+        include:
+          - { android: 30, gpu: swiftshader_indirect, plus: '-feature -Vulkan' }
+          - { android: 34, gpu: swangle_indirect, plus: '' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: sortie }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.android }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 3072M
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} ${{ matrix.plus }} -noaudio -no-boot-anim
+          script: bash android/essai.sh sortie/probalis.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'captures-${{ matrix.android }}', path: captures, retention-days: 7 }
+
+  publier:
+    needs: [fabriquer, essayer]
+    if: inputs.publier
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Firebase obligatoire pour publier
+        if: needs.fabriquer.outputs.firebase != '1'
+        run: |
+          echo "::error::Pas de publication sans Firebase : les membres perdraient leurs notifications."
+          exit 1
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: sortie }
       - name: Publier l'APK
-        if: steps.cle.outputs.ok == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(python3 -c "import json;print(json.load(open('probalis/app_version.json'))['name'])")
-          cp android/app/build/outputs/apk/membre/release/app-membre-release.apk probalis.apk
-          ls -l probalis.apk
           notes=$(python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('probalis/app_version.json'))['notes_fr']))")
           gh release delete "android-v$v" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "android-v$v" probalis.apk --title "Appli Android $v" --notes "$notes" --latest=false
-
-      # Probalis Office : jamais publiée sur le site ni dans les versions publiques. Gardée 7 jours dans
-      # « Artifacts » de ce lancement, puis envoyée à l'administrateur. (Office reste protégée par ADMIN_EMAILS côté serveur.)
-      - name: Garder l'APK Probalis Office (privée)
-        if: steps.cle.outputs.ok == '1'
-        uses: actions/upload-artifact@v4
-        with:
-          name: probalis-office-apk
-          path: android/app/build/outputs/apk/office/release/app-office-release.apk
-          retention-days: 7
+          gh release create "android-v$v" sortie/probalis.apk --title "Appli Android $v" --notes "$notes" --latest=false
+      # Probalis Office : jamais publiée sur le site ni dans les versions publiques : elle reste dans les
+      # « Artifacts » de ce lancement (7 jours), puis est envoyée à l'administrateur.

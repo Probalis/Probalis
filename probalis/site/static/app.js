@@ -56,6 +56,8 @@
   var syncThemeColor = function () {
     var c = isDark() ? '#071426' : '#F3F5F8';
     $$('meta[name="theme-color"]').forEach(function (m) { m.setAttribute('content', c); });
+    // Vraie appli Android : les barres du téléphone prennent la couleur du thème
+    if (win.ProbalisAndroid) { try { win.ProbalisAndroid.bars(c); } catch (e) {} }
   };
   if (root.dataset.theme) syncThemeColor();
   doc.addEventListener('click', function (e) {
@@ -1409,6 +1411,10 @@
     var api = Acct.api;
     var adult = box.querySelector('#adult');
     var gbtn = box.querySelector('#google');
+    var ver = box.querySelector('#app-ver');
+    if (ver && win.ProbalisAndroid) {
+      try { ver.textContent = T.app_version_android.replace('{v}', win.ProbalisAndroid.versionName()); } catch (e) {}
+    }
     var render = function (s) {
       box.dataset.state = s && s.user ? 'in' : 'out';
       if (!s || !s.user) { gbtn.disabled = false; return; }
@@ -3986,6 +3992,108 @@
     }
   };
   // </push>
+  // <android> Vraie appli Android (29/12/2026) : plus de Chrome, donc plus de web push. L'appli donne un pont
+  // « ProbalisAndroid » : autorisation d'Android (vraie fenêtre « Autoriser les notifications »), jeton Firebase du
+  // téléphone (gardé côté serveur sous « fcm:<jeton> »), partage d'Android. Mêmes états et mêmes choix qu'avant.
+  var NAT = win.ProbalisAndroid || null;
+  if (NAT) {
+    var natN = 0, natW = {};
+    win.__pbNative = function (id, ok, v) {
+      var w = natW[id];
+      if (!w) return;
+      delete natW[id];
+      if (ok) w[0](v); else w[1](new Error(v || 'natif'));
+    };
+    var nat = function (m, a) {
+      return new Promise(function (res, rej) {
+        var id = ++natN;
+        natW[id] = [res, rej];
+        try { NAT.call(id, m, a == null ? '' : String(a)); } catch (e) { delete natW[id]; rej(e); }
+      });
+    };
+    if (!navigator.share) {
+      navigator.share = function (d) {
+        d = d || {};
+        try { NAT.share(String(d.text || d.title || ''), String(d.url || '')); return Promise.resolve(); }
+        catch (e) { return Promise.reject(e); }
+      };
+    }
+    var natPerm = function () { try { return NAT.perm(); } catch (e) { return 'denied'; } };
+    var natSub = function () { return nat('token').then(function (t) { return t ? { endpoint: 'fcm:' + t } : null; }); };
+    Push.ok = function () { try { return !!NAT.firebase(); } catch (e) { return false; } };
+    Push.current = function () { return Push.ok() ? natSub().catch(function () { return null; }) : Promise.resolve(null); };
+    Push.state = function () {
+      if (Acct.demo) return Promise.resolve(local.get('pb-demo-push') ? 'on' : 'off');
+      if (!Push.ok()) return Promise.resolve('unsupported');
+      var p = natPerm(), want = local.get('pb-push');
+      if (p === 'denied') return Promise.resolve('blocked');
+      if (want === 'on' && p === 'granted') return Promise.resolve('on');
+      return Promise.resolve(want === 'lost' ? 'lost' : 'off');
+    };
+    Push.link = function () {
+      return natSub().then(function (sub) {
+        if (!sub) throw new Error('token');
+        return Acct.api.member({ action: 'push_sub', fcm: sub.endpoint.slice(4), lang: lang }).then(function () {
+          local.set('pb-push', 'on');
+          local.set('pb-push-ok', Push.mark(sub));
+          return 'on';
+        });
+      });
+    };
+    Push.sync = function (force) {
+      var s = Acct.get();
+      if (Acct.demo || !s || !s.user || !Push.ok() || local.get('pb-push') === 'off') return Promise.resolve(null);
+      if (Push.run) return Push.run;
+      if (!force && Date.now() - Push.tried < 10 * 60e3) return Promise.resolve(null);
+      Push.tried = Date.now();
+      var run = natSub().then(function (sub) {
+        var want = local.get('pb-push');
+        if (!want) return null;
+        var p = natPerm();
+        if (p === 'denied') return 'blocked';
+        if (p !== 'granted') {
+          if (want !== 'lost') { local.set('pb-push', 'lost'); toast(T.push_lost); }
+          return 'lost';
+        }
+        if (sub && !force && local.get('pb-push-ok') === Push.mark(sub)) return 'on';
+        return Push.link();
+      });
+      var done = function () { if (Push.run === run) Push.run = null; };
+      Push.run = run;
+      run.then(done, done);
+      return run;
+    };
+    Push.enable = function () {
+      if (Acct.demo) { local.set('pb-demo-push', '1'); return Promise.resolve('on'); }
+      if (Push.going) return Push.going;
+      // Refusées pour de bon : seuls les réglages du téléphone peuvent les rendre
+      if (natPerm() === 'denied') {
+        try { NAT.settings(); } catch (e) {}
+        var d = new Error('denied');
+        d.code = 'denied';
+        return Promise.reject(d);
+      }
+      var go = nat('ask').then(function (perm) {
+        if (perm !== 'granted') { var e = new Error('denied'); e.code = 'denied'; throw e; }
+        return Push.idle();
+      }).then(function () { return Push.link(); }).then(function (r) {
+        Acct.api.member({ action: 'push_test' }).catch(noop);
+        return r;
+      });
+      var done = function () { if (Push.going === go) Push.going = null; };
+      Push.going = go;
+      go.then(done, done);
+      return go;
+    };
+    Push.disable = function () {
+      if (Acct.demo) { local.del('pb-demo-push'); return Promise.resolve(); }
+      return Push.idle().then(Push.current).then(function (sub) {
+        local.set('pb-push', 'off');
+        if (sub) return Acct.api.member({ action: 'push_unsub', endpoint: sub.endpoint }).catch(noop);
+      });
+    };
+  }
+  // </android>
   var initPush = function (scope) {
     var card = scope.querySelector('#push-card');
     if (!card) return;

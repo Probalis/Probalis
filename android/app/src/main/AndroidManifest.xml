@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Vraie appli Android (29/12/2026) : Probalis s'affiche dans l'appli elle-même (plus dans Chrome), avec les
+     notifications d'Android (Firebase), la connexion Google qui revient dans l'appli et le paiement SasPay dedans. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Mise à jour de l'appli avant son ouverture (écran StartActivity) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+ : les mises à jour suivantes s'installent sans redemander -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <!-- Android 11+ : pouvoir ouvrir les applis de paiement, WhatsApp, le téléphone… et l'onglet de connexion -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"
@@ -12,58 +28,69 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        android:usesCleartextTraffic="false"
+        android:theme="@android:style/Theme.Material.NoActionBar">
 
-        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
-
-        <!-- Démarrage : vérifie s'il y a une nouvelle version (mise à jour obligatoire), puis ouvre Probalis -->
+        <!-- Probalis lui-même -->
         <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@style/Probalis"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale">
+            <!-- Retour de la connexion Google : online.probalis.app://auth?code=… -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${applicationId}" android:host="auth" />
+            </intent-filter>
+        </activity>
+
+        <!-- Icône de l'écran d'accueil : même nom qu'avant (StartActivity), pour que l'icône déjà posée par les
+             membres continue de marcher après la mise à jour -->
+        <activity-alias
             android:name=".StartActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@android:style/Theme.Material.NoActionBar"
-            android:screenOrientation="unspecified">
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
-        <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true"
-            android:label="@string/app_name">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/launch_url" />
-            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/bar" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/splash" />
-            <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300" />
-            <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="${applicationId}.fileprovider" />
-            <!-- Téléphone sans Chrome à jour : l'appli s'ouvre quand même (WebView) -->
-            <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="webview" />
-            <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="default" />
-            <!-- Pas de filtre « liens probalis.online » (28/12/2026) : le site s'ouvre toujours dans le navigateur
-                 (lien Google, WhatsApp…) ; seule l'icône de l'appli ouvre l'appli. -->
-        </activity>
-
-        <!-- Notifications de Probalis montrées par l'appli (et non par Chrome) -->
-        <service
-            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
-            android:enabled="true"
-            android:exported="true">
+        <!-- Mise à jour : réponse d'Android pendant l'installation, puis « Mise à jour installée » -->
+        <receiver android:name=".Installe" android:exported="false">
             <intent-filter>
-                <action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" />
-                <category android:name="android.intent.category.DEFAULT" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Notifications : reçues par Firebase et montrées par l'appli (logo et icônes de Probalis) -->
+        <service
+            android:name=".Messaging"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/badge_96" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/green" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="alertes" />
+
+        <!-- Bouton « Couper ce match » d'une alerte -->
+        <receiver android:name=".Mute" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
-            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths" />
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/filepaths" />
         </provider>
     </application>
 </manifest>

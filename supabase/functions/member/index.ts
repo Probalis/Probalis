@@ -79,6 +79,20 @@ Deno.serve(async (req) => {
       return json({ ok: true, ...row });
     }
 
+    if (action === "push_sub" && body.fcm != null) {
+      // Vraie appli Android (29/12/2026) : jeton Firebase du téléphone, gardé sous l'adresse « fcm:<jeton> »
+      const token = String(body.fcm);
+      if (!/^[A-Za-z0-9:_-]{20,1000}$/.test(token)) return json({ error: "bad_subscription" }, 400);
+      const endpoint = `fcm:${token}`;
+      const before = await rest<{ id: number }[]>("GET", `push_subs?endpoint=eq.${encodeURIComponent(endpoint)}&select=id&limit=1`);
+      await rest("POST", "push_subs?on_conflict=endpoint",
+        [{ user_id: user.id, endpoint, p256dh: "", auth: "", lang: lang(body.lang), fails: 0 }], "resolution=merge-duplicates");
+      const mine = await rest<{ id: number }[]>("GET", `push_subs?user_id=eq.${user.id}&select=id&order=created_at.desc`);
+      const extra = mine.slice(MAX_DEVICES).map((r) => r.id);
+      if (extra.length) await rest("DELETE", `push_subs?id=in.(${extra.join(",")})`);
+      return json({ ok: true, known: before.length > 0 });
+    }
+
     if (action === "push_sub") {
       const s = body.sub ?? {};
       const endpoint = String(s.endpoint ?? "");

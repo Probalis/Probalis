@@ -2,6 +2,7 @@
 // Par e-mail (Gmail ou Resend, voir email.ts) et par notification sur ses téléphones abonnés (webpush.ts).
 import { claim, firstName, fmtDate, sendEmail, unclaim } from "./email.ts";
 import { rest, SITE_URL } from "./http.ts";
+import { fcmSend } from "./fcm.ts";
 import { generateKeys, type Keys, type Message, send } from "./webpush.ts";
 
 type L = "fr" | "en";
@@ -61,7 +62,11 @@ export async function pushSubs(subs: Sub[], msg: (l: L) => Message): Promise<num
   const gone: number[] = [];
   for (let i = 0; i < subs.length; i += 25) {
     const chunk = subs.slice(i, i + 25);
-    const res = await Promise.all(chunk.map((s) => send(s, { ...msg(lg(s.lang)), lang: lg(s.lang) }, keys, subject)));
+    const res = await Promise.all(chunk.map((s) => {
+      const m = { ...msg(lg(s.lang)), lang: lg(s.lang) };
+      // Vraie appli Android : par Firebase (adresse « fcm:<jeton> ») ; sinon web push (site, iPhone, PC)
+      return s.endpoint.startsWith("fcm:") ? fcmSend(s.endpoint.slice(4), m) : send(s, m, keys, subject);
+    }));
     res.forEach((r, j) => (r.ok ? ok : r.gone ? gone : []).push(chunk[j].id));
   }
   if (gone.length) await rest("DELETE", `push_subs?id=in.(${gone.join(",")})`).catch(() => {});

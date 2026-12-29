@@ -76,7 +76,7 @@ const setNext = (at: number) =>
 async function mute(body: Record<string, unknown>): Promise<Response> {
   const endpoint = String(body.endpoint ?? "");
   const m = String(body.m ?? "");
-  if (!/^\d{5,12}$/.test(m) || !/^https:\/\/[^\s]{10,1000}$/.test(endpoint)) return json({ error: "bad" }, 400);
+  if (!/^\d{5,12}$/.test(m) || !/^(https:\/\/[^\s]{10,1000}|fcm:[A-Za-z0-9:_-]{20,1000})$/.test(endpoint)) return json({ error: "bad" }, 400);
   const sub = (await rest<{ id: number }[]>("GET", `push_subs?endpoint=eq.${encodeURIComponent(endpoint)}&select=id&limit=1`))[0];
   if (!sub) return json({ ok: true, muted: false }); // abonnement inconnu : rien à faire (et rien à apprendre)
   // Au plus 40 matchs coupés à la fois par téléphone (les marques s'effacent après 3 jours) : la base ne se remplit pas

@@ -501,6 +501,7 @@ _EXTRA = {
         "fav_title": "Championnats favoris",
         "fav_help": "Les alertes des grands chocs ne concerneront que ces championnats. Aucun choisi : tous.",
         "signout": "Se déconnecter", "delete_account": "Supprimer mon compte",
+        "app_version_web": "Probalis · version web",
         "responsible_title": "Jeu responsable",
         "responsible_text": "Parier doit rester un loisir. Fixe-toi un budget, ne cherche jamais à te refaire et fais une pause si ça devient une source de stress.",
         "responsible_link": "Conseils et numéros d'aide",
@@ -648,6 +649,7 @@ _EXTRA = {
         "fav_title": "Favourite competitions",
         "fav_help": "Big-match alerts will only cover these competitions. None selected: all of them.",
         "signout": "Sign out", "delete_account": "Delete my account",
+        "app_version_web": "Probalis · web version",
         "responsible_title": "Responsible gambling",
         "responsible_text": "Betting should stay fun. Set yourself a budget, never chase your losses and take a break if it becomes stressful.",
         "responsible_link": "Advice and helplines",
@@ -701,6 +703,7 @@ _EXTRA = {
 
 _JS_EXTRA = {
     "fr": {
+        "app_version_android": "Probalis {v} · appli Android",
         "net_slow": "Connexion lente : on charge l'essentiel d'abord.",
         "net_offline": "Pas de connexion Internet.",
         "off_title": "Pas de connexion Internet",
@@ -782,6 +785,7 @@ _JS_EXTRA = {
         "ref_ok": "Invitation prise en compte : tes analyses de bienvenue t'attendent dans Récompenses.",
     },
     "en": {
+        "app_version_android": "Probalis {v} · Android app",
         "net_slow": "Slow connection: loading the essentials first.",
         "net_offline": "No internet connection.",
         "off_title": "No internet connection",

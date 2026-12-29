@@ -948,6 +948,7 @@ html:not(.js) .acct-loading { display: none; }
 .fav-chip .lgl { width: 28px; height: 28px; }
 .fav-chip[aria-pressed="true"] { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-ink); }
 .acct-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.app-ver { margin: 18px 0 4px; text-align: center; font-size: 12.5px; color: var(--muted, #8A93A0); letter-spacing: .01em; }
 .link.danger { display: inline-flex; align-items: center; gap: 6px; color: var(--bad-ink); }
 
 /* Onglets « Mon compte » / « Récompenses » */
@@ -2022,7 +2023,7 @@ html.signed .sb-anon { display: none; }
   .page-compte main { max-width: 1080px; }
   .acct-in { display: block; columns: 2; column-gap: 14px; }
   .acct-in > * { break-inside: avoid; margin: 0 0 14px !important; }
-  .acct-in > .profile, .acct-in > .acct-actions { column-span: all; }
+  .acct-in > .profile, .acct-in > .acct-actions, .acct-in > .app-ver { column-span: all; }
 }
 
 @media (min-width: 1500px) {
