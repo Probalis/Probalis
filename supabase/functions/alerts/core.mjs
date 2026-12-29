@@ -168,40 +168,62 @@ export function events(m, ph, d, now) {
 
   out.push({ key: "ko", kind: "ko", send: d.s === "in" && clock != null && clock <= KO_MAX, score: sc || [0, 0] });
 
-  const g = goals(ev, sc);
+  // Tirs au but (5e période) : pas des buts du match (ni alerte « But », ni score)
+  const evm = ev.filter((x) => !(x.k === "b" && (x.p ?? 1) >= 5));
+  const g = goals(evm, sc);
   let gi = 0;
   let h = 0;
   let a = 0;
+  // 30/12/2026 : le score d'une alerte est celui des buts comptés un par un dans le fil (avant, quand le fil et le score
+  // officiel ne collaient pas, on prenait le score officiel, parfois en retard : « Égalisation » à 0-0). Le score
+  // officiel ne sert que s'il a de l'avance (but pas encore dans le fil) : max(compté, officiel), côté par côté.
+  const nGoals = g.list.length;
+  const nX = evm.filter((x) => x.k === "x").length;
+  // But annulé par la VAR resté dans le fil : on le retire du compte au moment de l'annulation
+  const keptX = !!sc && nX > 0 && nGoals - nX === sc[0] + sc[1];
+  const lastGoal = evm.reduce((i, x, j) => (x.k === "b" ? j : i), -1);
+  const shown = () => (g.odd && sc ? [Math.max(h, sc[0]), Math.max(a, sc[1])] : [h, a]);
   const seen = new Map();
   const uid = (base) => {
     const n = (seen.get(base) || 0) + 1;
     seen.set(base, n);
     return `${base}:${n}`;
   };
-  for (const x of ev) {
+  evm.forEach((x, j) => {
     if (x.k === "b") {
       const s = g.list[gi++].side;
-      const before = [h, a];
+      let before = [h, a];
       if (s === "h") h++;
       else if (s === "a") a++;
+      let after = [h, a];
+      // Dernier but du fil alors que le score officiel en compte plus (un but plus ancien manque encore au fil)
+      if (j === lastGoal && g.odd && sc && s && sc[0] >= h && sc[1] >= a && (sc[0] > h || sc[1] > a)) {
+        after = [sc[0], sc[1]];
+        before = [sc[0] - (s === "h" ? 1 : 0), sc[1] - (s === "a" ? 1 : 0)];
+      }
       out.push({
         key: uid(`g:${x.p ?? ""}:${minuteOf(x.m) ?? ""}:${x.e ?? ""}`), kind: "goal", send: fresh(minuteOf(x.m)) && (!!s),
         min: x.m, who: (x.n || [])[0] || null, x: x.x || "", side: s,
-        before, score: g.odd ? sc : [h, a], p: x.p ?? null,
+        before, score: after, p: x.p ?? null,
       });
     } else if (x.k === "r" || x.k === "jr") {
       out.push({
         key: uid(`r:${x.p ?? ""}:${minuteOf(x.m) ?? ""}:${x.e ?? ""}`), kind: "red", send: fresh(minuteOf(x.m)) && (x.e === "h" || x.e === "a"),
-        min: x.m, who: (x.n || [])[0] || null, side: x.e, score: g.odd ? sc : [h, a], second: x.k === "jr",
+        min: x.m, who: (x.n || [])[0] || null, side: x.e, score: shown(), second: x.k === "jr",
       });
     } else if (MOMENTS[x.k]) {
-      const before = [h + (x.e === "h" ? 1 : 0), a + (x.e === "a" ? 1 : 0)];  // but annulé : le score qu'il avait donné
+      if (x.k === "x" && keptX) {
+        if (x.e === "h" && h > 0) h--;
+        else if (x.e === "a" && a > 0) a--;
+      }
+      const now2 = shown();
+      const before = [now2[0] + (x.e === "h" ? 1 : 0), now2[1] + (x.e === "a" ? 1 : 0)];  // but annulé : le score qu'il avait donné
       out.push({
         key: uid(`${x.k}:${x.p ?? ""}:${minuteOf(x.m) ?? ""}:${x.e ?? ""}`), kind: MOMENTS[x.k], send: fresh(minuteOf(x.m)),
-        min: x.m, who: (x.n || [])[0] || null, x: x.x || "", side: x.e, before, score: g.odd ? sc : [h, a],
+        min: x.m, who: (x.n || [])[0] || null, x: x.x || "", side: x.e, before, score: now2,
       });
     }
-  }
+  });
   // Penalty accordé puis déjà tiré ou annulé dans le même passage : seule la suite est annoncée
   out.forEach((e, i) => {
     if (e.kind === "pen" && out.slice(i + 1).some((n) => n.side === e.side && minuteOf(n.min) - minuteOf(e.min) <= 6 &&
@@ -210,7 +232,7 @@ export function events(m, ph, d, now) {
 
   // Mi-temps (pas celle de la prolongation) : tant que le match est à la pause, l'alerte part (une seule fois)
   if (d.s === "in" && d.sn === "STATUS_HALFTIME") {
-    out.push({ key: "ht", kind: "ht", send: true, score: g.odd ? sc : [h, a] });
+    out.push({ key: "ht", kind: "ht", send: true, score: sc || [h, a] });
   }
 
   if (fin && sc) {
@@ -441,7 +463,10 @@ export function message(m, e, l, prem, mine = "h", bell = false) {
     out.title = fr ? "C'est parti" : bk ? "Tip-off" : "Kick-off";
     lines.push(line(m, e.score || [0, 0]));
   } else if (e.kind === "goal") {
-    const level = e.score && e.score[0] === e.score[1];
+    // Égalisation : l'équipe qui marque était menée d'un but et le score est à égalité (jamais à 0-0)
+    const b4 = e.before;
+    const level = !!(e.score && b4 && e.score[0] === e.score[1] && e.score[0] > 0 &&
+      (e.side === "h" ? b4[0] === b4[1] - 1 : e.side === "a" ? b4[1] === b4[0] - 1 : false));
     out.title = level ? (fr ? `Égalisation pour ${team}` : `Equaliser for ${team}`) : (fr ? `But pour ${team}` : `Goal for ${team}`);
     const how = e.x === "pen" ? (fr ? " (penalty)" : " (pen.)") : e.x === "csc" ? (fr ? " (contre son camp)" : " (own goal)") : "";
     const who = [e.who, e.min].filter(Boolean).join(" ") + how;

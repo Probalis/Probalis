@@ -54,6 +54,11 @@ public class Messaging extends FirebaseMessagingService {
         if (title == null || title.isEmpty()) title = c.getString(R.string.app_name);
         if (body == null) body = "";
         if (tag == null || !tag.matches("[A-Za-z0-9_.:-]{1,64}")) tag = "probalis-" + System.currentTimeMillis();
+        // 30/12/2026 : une notification par match (tag « m-… »), mise à jour à chaque nouvelle alerte du match ; tous les
+        // matchs s'empilent dans un même groupe « Probalis », le match qui vient de bouger remonte en haut (heure
+        // mise à jour, et il sonne). Les autres notifications (essai, annonce du jour…) restent à part.
+        boolean stack = tag.startsWith("m-");
+        int id = 1;
         int req = tag.hashCode();
 
         Intent open = new Intent(c, MainActivity.class).putExtra("url", url == null ? "/" : url)
@@ -65,6 +70,7 @@ public class Messaging extends FirebaseMessagingService {
                 .setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body))
                 .setAutoCancel(true).setContentIntent(pi).setWhen(System.currentTimeMillis()).setShowWhen(true);
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+        if (stack) b.setGroup(GROUPE).setSortKey(String.valueOf(Long.MAX_VALUE - System.currentTimeMillis()));
 
         String muteTitle = d.get("mute_title");
         if (mute != null && !mute.isEmpty() && muteTitle != null && !muteTitle.isEmpty()) {
@@ -73,7 +79,40 @@ public class Messaging extends FirebaseMessagingService {
             b.addAction(new Notification.Action.Builder(null, muteTitle, mp).build());
         }
         try {
-            c.getSystemService(NotificationManager.class).notify(tag, 1, b.build());
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.notify(tag, id, b.build());
+            if (stack && Build.VERSION.SDK_INT >= 24) summary(c, nm);
         } catch (SecurityException ignore) { }  // notifications refusées par le téléphone
+    }
+
+    static final String GROUPE = "probalis-matchs";
+
+    /** Le haut de la pile des matchs : Android y range les notifications des matchs, qui se déplient d'un geste. Il ne
+     *  sonne jamais lui-même (seule la notification du match qui vient de bouger sonne). */
+    static void summary(Context c, NotificationManager nm) {
+        Notification.Builder g = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CANAL) : new Notification.Builder(c);
+        g.setSmallIcon(R.drawable.badge_96).setColor(0xFF22C55E).setContentTitle(c.getString(R.string.app_name))
+                .setGroup(GROUPE).setGroupSummary(true).setAutoCancel(true)
+                .setContentIntent(PendingIntent.getActivity(c, 7, new Intent(c, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        if (Build.VERSION.SDK_INT >= 26) g.setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN);
+        nm.notify(GROUPE, 0, g.build());
+    }
+
+    /** Retire la notification d'un match (« Couper ce match ») ; le haut de la pile part avec le dernier match. */
+    static void clear(Context c, String tag) {
+        if (tag == null) return;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        try {
+            nm.cancel(tag, 1);
+            if (Build.VERSION.SDK_INT >= 24) {
+                boolean left = false;
+                for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
+                    if (n.getTag() != null && n.getTag().startsWith("m-") && !tag.equals(n.getTag())) left = true;
+                }
+                if (!left) nm.cancel(GROUPE, 0);
+            }
+        } catch (Exception ignore) { }
     }
 }

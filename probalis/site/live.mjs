@@ -344,11 +344,13 @@ const events = (data, sideOf, comp) => {
     const text = ((k.type && k.type.text) || '') + ' ' + (k.text || '');
     const side = sideOf[String((k.team && k.team.id) || '')] || null;
     const base = { m: (k.clock && k.clock.displayValue) || '', p: (k.period && k.period.number) || null, e: side, v: k.clock && k.clock.value };
-    if (k.scoringPlay || type.startsWith('goal') || type.includes('penalty---scored') || type.includes('own-goal')) {
+    if (k.shootout || base.p >= 5) {
+      // Tirs au but : pas des buts du match (30/12/2026)
+    } else if (k.scoringPlay || type.startsWith('goal') || type.includes('penalty---scored') || type.includes('own-goal')) {
       const own = type.includes('own') || /own goal/i.test(text);
       const pen = type.includes('penalty') || /penalty/i.test(k.type && k.type.text || '');
       out.push({ ...base, k: 'b', n: [who(k, 0), own ? null : who(k, 1)].filter(Boolean), x: own ? 'csc' : pen ? 'pen' : '' });
-    } else if (/^penalty---(missed|saved)/.test(type) && !k.shootout && !(base.p >= 5)) {
+    } else if (/^penalty---(missed|saved)/.test(type)) {
       out.push({ ...base, k: 'pm', n: [who(k, 0)].filter(Boolean), x: type.includes('saved') ? 'arr' : '' });
     } else if (type === 'yellow-card') {
       booked.add(side + '|' + who(k, 0));

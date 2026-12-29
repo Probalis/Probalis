@@ -60,7 +60,7 @@ def test_page_telecharger(tmp_path, monkeypatch):
     prof = plistlib.loads((tmp_path / "telecharger" / "probalis.mobileconfig").read_bytes())
     assert prof["PayloadContent"][0]["URL"].startswith("https://probalis.online/app/")
     import json
-    assert json.loads((tmp_path / "app-version.json").read_text())["code"] >= 1
+    assert json.loads((tmp_path / "app-version.json").read_text(encoding="utf-8"))["code"] >= 1
     assert "AA:BB" in (tmp_path / ".well-known" / "assetlinks.json").read_text()
     # Avec un APK : bouton de téléchargement et taille
     apk = tmp_path / "p.apk"

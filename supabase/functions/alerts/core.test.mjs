@@ -115,6 +115,26 @@ assert.equal(msg.title, "Égalisation pour Arsenal");
 assert.equal(msg.body, "Arsenal 1-1 Manchester City · Kai Havertz 40'\n« Plus de 1,5 buts ? OUI » : déjà validé");
 assert.equal(msg.icon, ARS("but"));
 assert.equal(A.message(AM, goal, "en", false).title, "Equaliser for Arsenal");
+// 30/12/2026 : score officiel en retard sur le fil (encore 0-0) : « But pour… » 0-1, jamais « Égalisation » à 0-0
+ev = A.events(AM, "live", live("35'", [haaland], [0, 0], "in", "STATUS_FIRST_HALF"), at(36));
+goal = ev.find((e) => e.kind === "goal");
+assert.deepEqual(goal.score, [0, 1]);
+msg = A.message(AM, goal, "fr", false);
+assert.equal(msg.title, "But pour Manchester City");
+assert.equal(msg.body, "Arsenal 0-1 Manchester City · Erling Haaland 34'");
+// Fil en retard (le but d'Arsenal n'y est pas encore) : le score officiel 1-1 sert, et c'est bien une égalisation
+const havertz50 = g("50'", "a", "Erling Haaland");
+ev = A.events(AM, "live", live("51'", [havertz50], [1, 1], "in", "STATUS_SECOND_HALF"), at(52));
+goal = ev.find((e) => e.kind === "goal");
+assert.deepEqual(goal.score, [1, 1]);
+assert.equal(A.message(AM, goal, "fr", false).title, "Égalisation pour Manchester City");
+// Le 2-1 n'est pas une égalisation, le 1-0 non plus
+ev = A.events(AM, "live", live("60'", [havertz, haaland, g("59'", "h", "Bukayo Saka")], [2, 1], "in", "STATUS_SECOND_HALF"), at(60));
+assert.deepEqual(ev.filter((e) => e.kind === "goal").map((e) => A.message(AM, e, "fr", false).title),
+  ["But pour Arsenal", "Égalisation pour Manchester City", "But pour Arsenal"]);
+// Tirs au but : jamais d'alerte « But »
+ev = A.events(AM, "live", live("120'", [havertz, { ...g("121'", "a", "X"), p: 5 }], [1, 0], "in", "STATUS_SHOOTOUT"), at(150));
+assert.equal(ev.filter((e) => e.kind === "goal").length, 1);
 // Mi-temps : où en sont les paris du match (Premium)
 ev = A.events(AM, "live", live("HT", [haaland, havertz], [1, 1], "in", "STATUS_HALFTIME"), at(50));
 const ht = ev.find((e) => e.kind === "ht");

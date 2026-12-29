@@ -42,8 +42,7 @@ public class Mute extends BroadcastReceiver {
                     h.disconnect();
                 }
             } catch (Exception ignore) { }
-            NotificationManager nm = c.getSystemService(NotificationManager.class);
-            if (tag != null) nm.cancel(tag, 1);
+            Messaging.clear(c, tag);
             if (!ok) {
                 Map<String, String> d = new HashMap<>();
                 d.put("title", en ? "Alerts not muted" : "Alertes pas coupées");
