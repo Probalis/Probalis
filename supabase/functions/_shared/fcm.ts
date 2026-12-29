@@ -9,14 +9,43 @@ type Account = { project_id: string; client_email: string; private_key: string }
 let account: Account | null | undefined;
 let access: { token: string; until: number } | null = null;
 
+// Ce qu'on sait du secret quand il est illisible (30/12/2026) : longueur, premier caractère, noms des champs connus
+// trouvés. Jamais son contenu.
+let shape = "";
+
+/** Lit le secret avec tolérance : espaces, guillemets autour, JSON mis deux fois entre guillemets, texte en base64,
+ *  clé privée avec des « \\n » écrits en toutes lettres. */
+function parseAccount(raw: string): Account | null {
+  const tries: string[] = [];
+  let t = raw.trim().replace(/^\uFEFF/, "");
+  tries.push(t);
+  if (/^['"`]/.test(t) && t.length > 2 && t[0] === t[t.length - 1]) tries.push(t.slice(1, -1));
+  if (!t.startsWith("{")) {
+    try { tries.push(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s+/g, "")), (c) => c.charCodeAt(0)))); } catch { /* pas du base64 */ }
+  }
+  for (const x of tries) {
+    let a: unknown;
+    try { a = JSON.parse(x); } catch { continue; }
+    if (typeof a === "string") { try { a = JSON.parse(a); } catch { continue; } }
+    const o = a as Record<string, unknown>;
+    if (o && typeof o === "object") {
+      const pk = typeof o.private_key === "string" ? o.private_key.replace(/\\n/g, "\n") : "";
+      if (o.project_id && o.client_email && pk.includes("PRIVATE KEY")) {
+        return { project_id: String(o.project_id), client_email: String(o.client_email), private_key: pk };
+      }
+      const known = ["type", "project_id", "private_key_id", "private_key", "client_email", "client_id", "auth_uri",
+        "token_uri", "project_info", "client", "configuration_version"];
+      shape = `champs trouvés : ${known.filter((k) => k in o).join(", ") || "aucun connu"}`;
+      return null;
+    }
+  }
+  shape ||= `pas du JSON (longueur ${t.length}, commence par « ${t.slice(0, 1)} »)`;
+  return null;
+}
+
 function readAccount(): Account | null {
   if (account !== undefined) return account;
-  try {
-    const a = JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "");
-    account = a?.project_id && a?.client_email && a?.private_key ? a : null;
-  } catch {
-    account = null;
-  }
+  account = parseAccount(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "");
   return account;
 }
 
@@ -81,7 +110,7 @@ async function noteError(status: number, text: string): Promise<void> {
 export async function fcmSend(token: string, msg: Message): Promise<{ ok: boolean; status: number; gone: boolean }> {
   const a = readAccount();
   if (!a) {
-    await noteError(0, "FCM_SERVICE_ACCOUNT absent ou illisible (project_id, client_email, private_key)");
+    await noteError(0, `FCM_SERVICE_ACCOUNT illisible : ${shape || "vide"}`);
     return { ok: false, status: 0, gone: false };
   }
   try {
