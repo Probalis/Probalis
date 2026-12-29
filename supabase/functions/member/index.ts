@@ -87,6 +87,11 @@ Deno.serve(async (req) => {
       const before = await rest<{ id: number }[]>("GET", `push_subs?endpoint=eq.${encodeURIComponent(endpoint)}&select=id&limit=1`);
       await rest("POST", "push_subs?on_conflict=endpoint",
         [{ user_id: user.id, endpoint, p256dh: "", auth: "", lang: lang(body.lang), fails: 0 }], "resolution=merge-duplicates");
+      // 30/12/2026 : l'appli remplace Chrome (le site n'ouvre plus l'appli dans un navigateur) : les anciens abonnements
+      // web de ce compte (Chrome, Firefox, Edge) s'en vont, sinon les notifications arrivent aussi « par Chrome ».
+      // Ceux d'Apple (icône iPhone) restent.
+      await rest("DELETE", `push_subs?user_id=eq.${user.id}&endpoint=like.https*&endpoint=not.like.*push.apple.com*`)
+        .catch((e) => console.error("anciens abonnements", e));
       const mine = await rest<{ id: number }[]>("GET", `push_subs?user_id=eq.${user.id}&select=id&order=created_at.desc`);
       const extra = mine.slice(MAX_DEVICES).map((r) => r.id);
       if (extra.length) await rest("DELETE", `push_subs?id=in.(${extra.join(",")})`);

@@ -3,6 +3,7 @@
 // Clé : secret Supabase FCM_SERVICE_ACCOUNT = le fichier JSON du compte de service Firebase (collé par le
 // propriétaire, jamais dans le dépôt). Sans lui, rien ne part vers les téléphones Android (le reste marche).
 import type { Message } from "./webpush.ts";
+import { rest } from "./http.ts";
 
 type Account = { project_id: string; client_email: string; private_key: string };
 let account: Account | null | undefined;
@@ -68,10 +69,21 @@ export function fcmData(msg: Message): Record<string, string> {
   return d;
 }
 
+/** Dernière erreur de Firebase (30/12/2026), lisible dans la base (app_secrets « fcm_error ») : code et début de la
+ *  réponse de Google, jamais la clé. Sert à comprendre pourquoi un téléphone ne reçoit rien. */
+async function noteError(status: number, text: string): Promise<void> {
+  await rest("POST", "app_secrets?on_conflict=key",
+    [{ key: "fcm_error", value: { at: new Date().toISOString(), status, text: text.slice(0, 300) } }],
+    "resolution=merge-duplicates").catch(() => {});
+}
+
 /** Envoie à un téléphone Android. gone : jeton qui n'existe plus (appli désinstallée…), à effacer. */
 export async function fcmSend(token: string, msg: Message): Promise<{ ok: boolean; status: number; gone: boolean }> {
   const a = readAccount();
-  if (!a) return { ok: false, status: 0, gone: false };
+  if (!a) {
+    await noteError(0, "FCM_SERVICE_ACCOUNT absent ou illisible (project_id, client_email, private_key)");
+    return { ok: false, status: 0, gone: false };
+  }
   try {
     const ttl = Math.max(60, Math.round(msg.ttl ?? 24 * 3600));
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.project_id}/messages:send`, {
@@ -92,10 +104,14 @@ export async function fcmSend(token: string, msg: Message): Promise<{ ok: boolea
     });
     const text = await r.text();
     const gone = r.status === 404 || (r.status === 400 && /UNREGISTERED|registration token is not a valid/i.test(text));
-    if (!r.ok && !gone) console.error("fcm", r.status, text.slice(0, 200));
+    if (!r.ok && !gone) {
+      console.error("fcm", r.status, text.slice(0, 200));
+      await noteError(r.status, text);
+    }
     return { ok: r.ok, status: r.status, gone };
   } catch (e) {
     console.error("fcm", e);
+    await noteError(0, String((e as Error)?.message ?? e));
     return { ok: false, status: 0, gone: false };
   }
 }
