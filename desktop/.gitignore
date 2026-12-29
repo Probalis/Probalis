@@ -1,0 +1,5 @@
+node_modules/
+sortie/
+flavor.json
+icone.png
+package-lock.json

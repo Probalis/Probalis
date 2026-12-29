@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <script>/* 27/12/2026 : l'appli a son adresse probalis.online ; l'ancienne y renvoie */if(location.hostname==="probalis.pages.dev")location.replace("https://probalis.online"+location.pathname+location.search+location.hash)</script>
+{% block gate %}{% if page not in ('legal', 'office') %}
+{# 29/12/2026 : l'appli ne s'ouvre plus dans un navigateur, seulement dans les applis installées (Android, ordinateur,
+   icône iPhone). Ailleurs, on part sur la page Télécharger. Exceptions : retours de connexion par e-mail (code dans
+   l'adresse), pages légales, invitation, Probalis Office. #}
+<script>(function(){var w=window,n=navigator,u=n.userAgent||"",l=location;if(w.ProbalisAndroid||/ProbalisPC\//.test(u)||n.standalone===true||(w.matchMedia&&w.matchMedia("(display-mode: standalone)").matches))return;if(/[?&#](code|access_token|token_hash|error_description)=|type=recovery/.test(l.search+l.hash))return;document.documentElement.style.visibility="hidden";l.replace(l.pathname.indexOf("/en/")===0?"/download/":"/telecharger/")})()</script>
+{% endif %}{% endblock %}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% set seo = (t.seo or {}).get((page or '') ~ ('_basket' if sport == 'basket' else '')) or {} %}
 <title>{% block title %}{% if seo %}{{ seo.title }} · Probalis{% else %}Probalis · {{ t.tagline }}{% endif %}{% endblock %}</title>

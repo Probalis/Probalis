@@ -21,7 +21,7 @@
 <link rel="icon" href="/icons/probalis-icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
 <link rel="stylesheet" href="/assets/site.css?v={{ version }}">
-<script>(function(d,w){try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th}catch(e){}w.addEventListener('beforeinstallprompt',function(e){e.preventDefault();w.__pbBip=e;d.classList.add('can-install')})})(document.documentElement,window)</script>
+<script>(function(d,w){try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th}catch(e){}})(document.documentElement,window)</script>
 <script type="application/ld+json">{{ ld|tojson }}</script>
 <style>
 .dl { padding: 40px 0 72px; }
@@ -45,9 +45,6 @@
 .dl-ver { margin-top: 32px; background: var(--surface); border-radius: 22px; padding: 20px 22px; box-shadow: inset 0 0 0 1.5px var(--line); }
 .dl-ver h2 { font-size: 1.1rem; margin: 0 0 6px; }
 .dl-ver ul { margin: 0; padding-left: 1.2em; color: var(--ink-2); }
-.dl-desk-done, .can-install .dl-desk-help { display: none; }
-.can-install .dl-desk-btn { display: inline-flex; }
-.dl-desk-btn { display: none; }
 </style>
 </head>
 <body>
@@ -56,7 +53,6 @@
     <a class="brand" href="{{ home }}" aria-label="Probalis">{{ logo_mark(34) }}<span class="wordmark" aria-hidden="true">Proba<span>lis</span></span></a>
     <div class="hd-act">
       <a class="hd-lang" href="{{ other_url }}" hreflang="{{ other }}" lang="{{ other }}">{{ d.other_short }}</a>
-      <a class="btn btn-sm" href="/{{ lang }}/">{{ d.open_app }}</a>
     </div>
   </div>
 </header>
@@ -90,9 +86,11 @@
         <span class="dl-me">{{ d.for_you }}</span>
         <h2 id="dl-d">{{ icon('laptop', 22, 2.2) }}{{ d.desk_h }}</h2>
         <p>{{ d.desk_p }}</p>
-        <button class="btn btn-lg dl-desk-btn" type="button">{{ icon('download', 20, 2.2) }}<span>{{ d.desk_btn }}</span></button>
-        <ol class="dl-desk-help">{% for st in d.desk_steps %}<li>{{ st }}</li>{% endfor %}</ol>
-        <p class="dl-desk-done">{{ d.desk_done }}</p>
+        {# 29/12/2026 : un vrai programme Windows (.exe, dossier desktop/), publié par GitHub ; il se met à jour tout seul #}
+        <a class="btn btn-lg" href="{{ pc_url }}" rel="nofollow">{{ icon('download', 20, 2.2) }}<span>{{ d.desk_btn }}</span></a>
+        <p class="dl-meta">{{ d.desk_meta.format(v=ver.name) }}</p>
+        <ol>{% for st in d.desk_steps %}<li>{{ st }}</li>{% endfor %}</ol>
+        <p class="dl-alt">{{ d.desk_alt }}</p>
       </section>
     </div>
     <section class="dl-ver" aria-labelledby="dl-v">
@@ -109,15 +107,6 @@
   var os = ios ? 'ios' : (/Android/i.test(ua) ? 'android' : 'desktop');
   var card = document.querySelector('[data-os="' + os + '"]');
   if (card) { card.classList.add('is-me'); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
-  var btn = document.querySelector('.dl-desk-btn');
-  btn.addEventListener('click', function () {
-    var p = window.__pbBip; if (!p) return;
-    window.__pbBip = null; document.documentElement.classList.remove('can-install');
-    p.prompt();
-  });
-  window.addEventListener('appinstalled', function () {
-    document.querySelector('.dl-desk-done').style.display = 'block';
-  });
 })();
 </script>
 </body>

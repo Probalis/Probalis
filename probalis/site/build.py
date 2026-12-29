@@ -1729,11 +1729,18 @@ def _site_pages(env: Environment, hist: dict, today: str, slugs: set, sim: dict 
                                      "/telecharger/probalis.mobileconfig\n  Content-Type: application/x-apple-aspen-config\n"
                                      "/.well-known/assetlinks.json\n  Content-Type: application/json\n"
                                      "/app-version.json\n  Cache-Control: no-cache\n"
+                                     "/office/version.json\n  Cache-Control: no-cache\n"
+                                     "/office/probalis-office.apk\n  Content-Type: application/vnd.android.package-archive\n"
+                                     "  Cache-Control: no-cache\n"
                                      "/logos/*\n  Cache-Control: public, max-age=31536000, immutable\n", encoding="utf-8")
 
 
 APP_VERSION = ROOT / "probalis" / "app_version.json"   # version de l'appli à installer (Android, iPhone, ordinateur)
 APK = ROOT / "data" / "android" / "probalis.apk"          # posé par la construction (dernière « release » android-v*)
+# Appli Windows (29/12/2026, dossier desktop/) : installateur publié par .github/workflows/ordinateur.yml
+PC_URL = "https://github.com/Probalis/Probalis/releases/download/pc-probalis/Probalis-Setup.exe"
+OFFICE_VERSION = ROOT / "probalis" / "office_version.json"   # version de Probalis Office (appli de l'administrateur)
+OFFICE_APK = APK.parent / "probalis-office.apk"
 DOWNLOAD_PAGES = {"fr": "/telecharger/", "en": "/download/"}
 
 
@@ -1795,6 +1802,18 @@ def _write_download(env, site_url: str, version: str) -> None:
         pub["apk"] = "/telecharger/probalis.apk"
         pub["size"] = APK.stat().st_size
     (PUBLIC / "app-version.json").write_text(json.dumps(pub, ensure_ascii=False), encoding="utf-8")
+    # Probalis Office (29/12/2026) : même mise à jour automatique, avec sa propre version (probalis/office_version.json),
+    # sous /office/ (jamais dans les moteurs de recherche). L'APK vient de la même « release » que celle des membres.
+    over = json.loads(OFFICE_VERSION.read_text(encoding="utf-8"))
+    opub = {"name": over["name"], "code": over["code"], "date": over["date"], "notes_fr": over.get("notes_fr", []),
+            "notes_en": over.get("notes_en", over.get("notes_fr", []))}
+    office_dir = PUBLIC / "office"
+    office_dir.mkdir(exist_ok=True)
+    if same and OFFICE_APK.exists() and OFFICE_APK.stat().st_size > 100_000:
+        shutil.copyfile(OFFICE_APK, office_dir / "probalis-office.apk")
+        opub["apk"] = "/office/probalis-office.apk"
+        opub["size"] = OFFICE_APK.stat().st_size
+    (office_dir / "version.json").write_text(json.dumps(opub, ensure_ascii=False), encoding="utf-8")
     (dl / "probalis.mobileconfig").write_text(_mobileconfig(site_url), encoding="utf-8")
     # Lien appli Android ↔ site (sans lui, une barre d'adresse s'affiche en haut de l'appli) : empreinte publique de la clé
     sha = os.environ.get("ANDROID_CERT_SHA256", "").strip()
@@ -1826,7 +1845,7 @@ def _write_download(env, site_url: str, version: str) -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(env.get_template("download.html").render(
             lang=lang, d=d, site_url=site_url, here=here, other=other, other_url=DOWNLOAD_PAGES[other],
-            home=SITE_PAGES[lang], version=version, apk=apk_l, ld=ld,
+            home=SITE_PAGES[lang], version=version, apk=apk_l, ld=ld, pc_url=PC_URL,
             ver={"name": ver["name"], "notes": ver["notes_" + lang]}), encoding="utf-8")
 
 

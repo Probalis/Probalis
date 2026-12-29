@@ -4043,6 +4043,13 @@
     Push.sync = function (force) {
       var s = Acct.get();
       if (Acct.demo || !s || !s.user || !Push.ok() || local.get('pb-push') === 'off') return Promise.resolve(null);
+      // Première ouverture de la vraie appli (29/12/2026) : l'abonnement de Chrome n'existe plus ici, et rien ne
+      // demandait l'autorisation, d'où aucune notification. Une seule fois, connecté : la fenêtre d'Android s'ouvre
+      // (« Autoriser les notifications ? ») et le téléphone est inscrit. Refusé : on n'insiste pas (Mon compte le permet).
+      if (!local.get('pb-push') && !local.get('pb-nat-asked')) {
+        local.set('pb-nat-asked', '1');
+        return Push.enable().catch(function () { return null; });
+      }
       if (Push.run) return Push.run;
       if (!force && Date.now() - Push.tried < 10 * 60e3) return Promise.resolve(null);
       Push.tried = Date.now();

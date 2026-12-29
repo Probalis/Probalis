@@ -91,7 +91,9 @@ jobs:
           tags=$(gh release list --limit 30 --json tagName --jq '.[].tagName' | grep '^android-v' || true)
           tag=$(echo "$tags" | grep -x "$want" || echo "$tags" | head -n1)
           if [ -n "$tag" ]; then
-            gh release download "$tag" --pattern probalis.apk --dir data/android --clobber && echo "$tag" > data/android/tag.txt && ls -l data/android
+            gh release download "$tag" --pattern probalis.apk --dir data/android --clobber && echo "$tag" > data/android/tag.txt
+            gh release download "$tag" --pattern probalis-office.apk --dir data/android --clobber || echo "Pas d'APK Office dans $tag."
+            ls -l data/android
           else echo "Pas encore d'APK."; fi
 
       - name: Calculer les analyses et générer le site

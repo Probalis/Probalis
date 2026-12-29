@@ -318,7 +318,7 @@ button.ai-main { cursor: pointer; }
    point doré sous la rubrique ouverte. Ordinateur (900 px et plus) : barre latérale bleu nuit, contenu aéré à droite. */
 .page-office { background: var(--bg); }
 .page-office .app { max-width: 720px; padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
-.page-office .top { padding-top: 14px; padding-bottom: 4px; }
+.page-office .top { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 4px; }
 .adm { margin-top: 4px; }
 .adm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 10px 0 18px; }
 .adm-title { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -.6px; }

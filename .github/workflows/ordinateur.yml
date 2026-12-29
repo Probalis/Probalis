@@ -1,0 +1,101 @@
+# Probalis pour ordinateur (29/12/2026) : fabrique les applis Windows (.exe) de Probalis et de Probalis Office
+# (dossier desktop/), les essaie, et les publie si « publier » est coché :
+#   - version « pc-probalis » et « pc-office » sur GitHub (installateur Probalis-Setup.exe / Probalis-Office-Setup.exe) ;
+#   - les applis déjà installées y trouvent leur mise à jour toutes seules (fichier latest.yml).
+# Version : celle de probalis/app_version.json (Probalis) et de probalis/office_version.json (Office).
+name: Appli ordinateur
+
+on:
+  workflow_dispatch:
+    inputs:
+      publier:
+        description: "Publier les installateurs (sinon : seulement fabriquer et essayer)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  fabriquer:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        appli: [probalis, office]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Préparer ${{ matrix.appli }}
+        shell: python
+        run: |
+          import json, shutil
+          office = "${{ matrix.appli }}" == "office"
+          ver = json.load(open("probalis/office_version.json" if office else "probalis/app_version.json", encoding="utf-8"))
+          name = "Probalis Office" if office else "Probalis"
+          tag = "pc-office" if office else "pc-probalis"
+          setup = "Probalis-Office-Setup.exe" if office else "Probalis-Setup.exe"
+          json.dump({"name": name, "id": "online.probalis.office" if office else "online.probalis.app",
+                     "site": "https://probalis.online", "start": "/office/?src=pc" if office else "/app/?src=pc"},
+                    open("desktop/flavor.json", "w", encoding="utf-8"), ensure_ascii=False)
+          shutil.copyfile("brand/png/office-512.png" if office else "brand/png/icone-512.png", "desktop/icone.png")
+          p = json.load(open("desktop/package.json", encoding="utf-8"))
+          p["version"] = ver["name"]
+          p["productName"] = name
+          p["name"] = "probalis-office-pc" if office else "probalis-pc"
+          b = p["build"]
+          b["appId"] = "online.probalis.office.pc" if office else "online.probalis.app.pc"
+          b["productName"] = name
+          b["win"]["artifactName"] = setup
+          b["nsis"]["shortcutName"] = name
+          b["nsis"]["uninstallDisplayName"] = name
+          b["protocols"] = [{"name": name, "schemes": ["online.probalis.office" if office else "online.probalis.app"]}]
+          b["publish"] = [{"provider": "generic", "url": f"https://github.com/${{ github.repository }}/releases/download/{tag}"}]
+          json.dump(p, open("desktop/package.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          print(name, ver["name"], setup)
+
+      - name: Installer Electron
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Fabriquer l'installateur
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Essayer (l'appli s'ouvre et reste ouverte 30 s)
+        shell: pwsh
+        working-directory: desktop/sortie/win-unpacked
+        run: |
+          $exe = Get-ChildItem -Filter *.exe | Where-Object { $_.Name -notlike "Uninstall*" } | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -PassThru
+          Start-Sleep -Seconds 30
+          if ($p.HasExited) { throw "L'appli s'est fermée toute seule (code $($p.ExitCode))" }
+          Write-Host "OK : $($exe.Name) tourne toujours"
+          Stop-Process -Id $p.Id -Force
+
+      - name: Garder l'installateur
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-${{ matrix.appli }}
+          path: |
+            desktop/sortie/*.exe
+            desktop/sortie/*.blockmap
+            desktop/sortie/latest.yml
+          retention-days: 7
+
+      - name: Publier
+        if: inputs.publier
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=pc-${{ matrix.appli }}
+          cd desktop/sortie
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" *.exe *.blockmap latest.yml --title "Appli ordinateur ($tag)" \
+            --notes "Installateur Windows. Les applis déjà installées se mettent à jour toutes seules." --latest=false

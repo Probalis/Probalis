@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'">
+<title>Probalis</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { background: #0F1113; color: #fff; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; display: grid; place-items: center; }
+  main { max-width: 380px; padding: 24px; text-align: center; }
+  img { width: 72px; height: 72px; border-radius: 18px; }
+  h1 { font-size: 24px; margin: 18px 0 6px; }
+  p { color: #B8C0CC; margin: 0 0 22px; }
+  button { width: 100%; height: 50px; border: 0; border-radius: 14px; background: #22C55E; color: #0B1F12; font: 700 16px system-ui, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icone.png" alt="">
+  <h1>Pas de connexion</h1>
+  <p>Vérifie ta connexion à internet. Probalis réessaie tout seul.</p>
+  <button type="button" id="r">Réessayer</button>
+</main>
+<script>
+  var to = new URLSearchParams(location.search).get('retour') || 'https://probalis.online/app/?src=pc';
+  if (!/^https:\/\/([a-z0-9-]+\.)*probalis\.online\//.test(to)) to = 'https://probalis.online/app/?src=pc';
+  function go() { location.href = to; }
+  document.getElementById('r').onclick = go;
+  setInterval(function () { if (navigator.onLine) go(); }, 5000);
+</script>
+</body>
+</html>

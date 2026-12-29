@@ -128,6 +128,6 @@ jobs:
           v=$(python3 -c "import json;print(json.load(open('probalis/app_version.json'))['name'])")
           notes=$(python3 -c "import json;print('\n'.join('- '+n for n in json.load(open('probalis/app_version.json'))['notes_fr']))")
           gh release delete "android-v$v" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "android-v$v" sortie/probalis.apk --title "Appli Android $v" --notes "$notes" --latest=false
-      # Probalis Office : jamais publiée sur le site ni dans les versions publiques : elle reste dans les
-      # « Artifacts » de ce lancement (7 jours), puis est envoyée à l'administrateur.
+          gh release create "android-v$v" sortie/probalis.apk sortie/probalis-office.apk --title "Appli Android $v" --notes "$notes" --latest=false
+      # Probalis Office (29/12/2026) : publiée avec l'appli des membres pour se mettre à jour toute seule. Elle n'ouvre que
+      # /office/, protégé côté serveur (seuls les administrateurs y entrent) : l'APK ne contient aucun secret.

@@ -37,6 +37,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.browser.customtabs.CustomTabColorSchemeParams;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.browser.customtabs.CustomTabsIntent;
 
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -107,6 +110,16 @@ public class MainActivity extends Activity {
         splash = buildSplash();
         root.addView(splash, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
+        // Android 15 et plus : l'appli s'étend sous l'heure et la barre du bas. On garde la page entre les deux
+        // (sinon le haut de Probalis Office passait sous l'heure et la batterie) ; le clavier remonte la page.
+        if (Build.VERSION.SDK_INT >= 35) {
+            ViewCompat.setOnApplyWindowInsetsListener(root, (v, in) -> {
+                Insets bars = in.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = in.getInsets(WindowInsetsCompat.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                return WindowInsetsCompat.CONSUMED;
+            });
+        }
         setupWeb();
         Messaging.channel(this);
         maj = new Maj(this);
@@ -388,6 +401,7 @@ public class MainActivity extends Activity {
     /** Couleur des barres du téléphone, accordée au thème de la page (clair ou sombre). */
     void bars(int color) {
         Window w = getWindow();
+        if (root != null) root.setBackgroundColor(color);  // Android 15 : la couleur derrière l'heure, c'est le fond
         w.setStatusBarColor(color);
         w.setNavigationBarColor(color);
         if (Build.VERSION.SDK_INT >= 26) {

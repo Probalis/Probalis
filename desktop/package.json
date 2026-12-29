@@ -1,0 +1,30 @@
+{
+  "name": "probalis-pc",
+  "productName": "Probalis",
+  "version": "1.0.0",
+  "description": "Probalis pour ordinateur",
+  "main": "main.js",
+  "private": true,
+  "author": "Probalis",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "files": ["main.js", "hors-ligne.html", "flavor.json", "icone.png"],
+    "directories": { "output": "sortie" },
+    "win": { "target": "nsis", "icon": "icone.png" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

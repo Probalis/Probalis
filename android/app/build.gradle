@@ -10,6 +10,7 @@ if (file('google-services.json').exists()) {
 
 // Version commune à l'appli et au site (page Télécharger, avis de mise à jour)
 def appVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../probalis/app_version.json'))
+def officeVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../probalis/office_version.json'))
 def site = 'https://probalis.online'
 def alerts = 'https://vtzjifobwmxudhchdyvy.supabase.co/functions/v1/alerts'
 
@@ -44,11 +45,12 @@ android {
         office {
             dimension 'appli'
             applicationId 'online.probalis.office'
-            versionCode 3
-            versionName '1.1.0'
+            versionCode officeVersion.code
+            versionName officeVersion.name
             resValue 'string', 'app_name', 'Probalis Office'
             resValue 'string', 'launch_url', "${site}/office/?src=android"
-            resValue 'string', 'version_url', ''
+            // Depuis la 1.1.1 (29/12/2026) : Office se met à jour tout seul, comme l'appli des membres
+            resValue 'string', 'version_url', "${site}/office/version.json"
         }
     }
 

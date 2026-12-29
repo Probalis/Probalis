@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# L'invitation reste lisible dans un navigateur : elle mène ensuite au téléchargement #}
+{% block gate %}{% endblock %}
 {% block title %}{{ t.invp_title }} · Probalis{% endblock %}
 {% block description %}{{ t.invp_gift.format(n=ref.welcome) }}. {{ t.invp_lead }}{% endblock %}
 {% block og_image %}/og/invite-{{ lang }}.png{% endblock %}
