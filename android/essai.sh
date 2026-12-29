@@ -6,9 +6,15 @@ set -u
 APK="$1"
 PKG=online.probalis.app
 mkdir -p captures
-fail() { echo "::error::$1"; adb logcat -d -s Probalis:* AndroidRuntime:E | tail -60; exit 1; }
+fail() { echo "::error::$1"; adb logcat -d -s Probalis:* AndroidRuntime:E chromium:E | tail -80; exit 1; }
 
 adb install -r "$APK" || fail "installation refusée"
+
+# Le téléphone virtuel met parfois du temps à avoir Internet : on attend qu'il joigne probalis.online
+for i in $(seq 1 45); do
+  if adb shell "ping -c 1 -W 2 probalis.online" >/dev/null 2>&1 || adb shell "curl -sI https://probalis.online" 2>/dev/null | grep -q "HTTP"; then echo "Internet prêt"; break; fi
+  sleep 2
+done
 adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "l'appli ne s'ouvre pas"
 

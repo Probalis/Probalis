@@ -983,6 +983,9 @@
 
   // ---------- Onglets (flèches du clavier, rubrique gardée dans l'adresse) ----------
   var tabs = $$('.adm-tabs [role=tab]');
+  // Date du jour sous le titre (« lundi 29 décembre »)
+  var dateEl = $('#adm-date');
+  if (dateEl) { try { dateEl.textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) {} }
   var current = 'dash';
   var show = function (key, focus) {
     if (!Panes[key]) key = 'dash';
@@ -1026,8 +1029,11 @@
     if (plusBox) { closeMore(); return; }
     plusBox = doc.createElement('div');
     plusBox.className = 'adm-plus';
-    plusBox.innerHTML = '<div class="adm-plus-in" role="menu">' + $$('.adm-tabs [data-extra]').map(function (t) {
-      return '<button type="button" role="menuitem" data-go="' + t.getAttribute('data-tab') + '">' + t.innerHTML + '</button>';
+    plusBox.innerHTML = '<div class="adm-plus-in" role="menu" aria-label="Autres rubriques">' + $$('.adm-tabs [data-extra]').map(function (t) {
+      var svg = t.querySelector('svg');
+      return '<button type="button" role="menuitem" data-go="' + t.getAttribute('data-tab') + '"><span class="pi-ic">' +
+        (svg ? svg.outerHTML : '') + '</span><b>' + esc(t.getAttribute('data-label')) + '</b><small>' +
+        esc(t.getAttribute('data-desc') || '') + '</small></button>';
     }).join('') + '</div>';
     plusBox.addEventListener('click', function (e) {
       var b = e.target.closest('[data-go]');

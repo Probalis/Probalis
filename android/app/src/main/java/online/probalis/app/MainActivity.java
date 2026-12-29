@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     WebView web;
     private FrameLayout root;
     private View splash, offline;
-    private boolean loaded;
+    private boolean loaded, errored;
     private volatile String host = "";
     private ValueCallback<Uri[]> fileCb;
     private int askId;
@@ -176,14 +176,16 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView v, String url, Bitmap icon) {
                 host = hostOf(url);
+                errored = false;
             }
 
             @Override
             public void onPageFinished(WebView v, String url) {
                 host = hostOf(url);
-                Log.i(TAG, "page " + url + " · " + v.getTitle());
-                if (ours(host)) {
+                Log.i(TAG, (errored ? "page en erreur " : "page ") + url + " · " + v.getTitle());
+                if (ours(host) && !errored) {
                     loaded = true;
+                    hideOffline();
                     hideSplash();
                     CookieManager.getInstance().flush();
                 }
@@ -191,7 +193,10 @@ public class MainActivity extends Activity {
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) showOffline();
+                if (!r.isForMainFrame()) return;
+                errored = true;
+                Log.w(TAG, "erreur " + e.getErrorCode() + " " + e.getDescription() + " · " + r.getUrl());
+                showOffline();
             }
         });
 
@@ -328,9 +333,29 @@ public class MainActivity extends Activity {
         if (fresh) web.loadUrl(getString(R.string.launch_url));
     }
 
+    private void hideOffline() {
+        if (offline == null) return;
+        root.removeView(offline);
+        offline = null;
+    }
+
+    private void retry() {
+        String u = web.getUrl();
+        if (u == null || u.startsWith("data:") || u.equals("about:blank") || !ours(hostOf(u))) web.loadUrl(getString(R.string.launch_url));
+        else web.reload();
+    }
+
+    /** Pas de connexion : écran d'attente ; l'appli réessaie seule toutes les 5 s, et le bouton tout de suite. */
     private void showOffline() {
         hideSplash();
         if (offline != null) return;
+        root.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (offline == null || isFinishing()) return;
+                retry();
+                root.postDelayed(this, 5000);
+            }
+        }, 5000);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
@@ -349,13 +374,7 @@ public class MainActivity extends Activity {
         box.addView(title, lp);
         box.addView(text, new LinearLayout.LayoutParams(lp));
         Button again = Maj.button(this, t("Réessayer", "Try again"), true);
-        again.setOnClickListener(v -> {
-            root.removeView(box);
-            offline = null;
-            String u = web.getUrl();
-            if (u == null || u.startsWith("data:") || u.equals("about:blank")) web.loadUrl(getString(R.string.launch_url));
-            else web.reload();
-        });
+        again.setOnClickListener(v -> retry());
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, dp(52));
         bl.topMargin = dp(28);
         box.addView(again, bl);

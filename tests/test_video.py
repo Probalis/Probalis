@@ -269,7 +269,7 @@ def test_rubrique_video_dans_office():
     site = ROOT / "probalis" / "site"
     tpl = (site / "templates" / "office.html").read_text(encoding="utf-8")
     js = (site / "static" / "admin.js").read_text(encoding="utf-8")
-    assert "('video', 'play', 'Vidéo')" in tpl and 'id="pane-video"' in tpl and 'id="v-box"' in tpl
+    assert "('video', 'play', 'Vidéo du jour'" in tpl and 'id="pane-video"' in tpl and 'id="v-box"' in tpl
     assert "video: { reload: function () { return loadVideo(); } }" in js and "/video/jour.json" in js
 
 

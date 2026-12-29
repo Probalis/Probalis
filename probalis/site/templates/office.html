@@ -54,17 +54,23 @@
   </section>
 
   <div class="adm-in" data-when="in">
-    <nav class="adm-tabs scroll-x" role="tablist" aria-label="Rubriques">
-    {% for key, ic, label in [('dash', 'grid', 'Tableau de bord'), ('members', 'users', 'Membres'), ('payments', 'card', 'Paiements'),
-                              ('rewards', 'gift', 'Récompenses'), ('video', 'play', 'Vidéo'), ('emails', 'mail', 'E-mails'),
-                              ('log', 'history', 'Journal'),
-                              ('settings', 'sliders', 'Réglages')] %}
-      <button type="button" role="tab" id="tab-{{ key }}" aria-controls="pane-{{ key }}" data-tab="{{ key }}" data-label="{{ label }}"{% if loop.index > 4 %} data-extra{% endif %} aria-selected="{{ 'true' if loop.first else 'false' }}">{{ icon(ic, 20, 2) }}<span>{{ label }}</span>{% if key == 'dash' %}<span class="adm-short">Accueil</span>{% endif %}</button>
+    {# Navigation (refonte 29/12/2026) : comme l'appli Probalis. Téléphone : barre flottante en bas (4 rubriques + « Plus »).
+       Ordinateur : barre latérale bleu nuit avec toutes les rubriques. #}
+    <nav class="adm-tabs" role="tablist" aria-label="Rubriques">
+      <a class="adm-side-brand" href="/office/" data-reload aria-label="Probalis Office">{{ logo_mark(34, '#FACC15') }}<span class="wordmark" aria-hidden="true">Proba<span>lis</span></span><span class="office-tag" aria-hidden="true">Office</span></a>
+    {% for key, ic, label, desc in [('dash', 'home', 'Accueil', 'Caisse, chiffres et inscriptions'),
+                                    ('members', 'users', 'Membres', 'Chercher, offrir, enregistrer un paiement'),
+                                    ('payments', 'card', 'Paiements', 'SasPay et WhatsApp'),
+                                    ('settings', 'sliders', 'Réglages', 'Essai, promotions, parrainage, annonces'),
+                                    ('rewards', 'gift', 'Récompenses', 'Cadeaux et parrainage'),
+                                    ('video', 'play', 'Vidéo du jour', 'À publier sur TikTok et WhatsApp'),
+                                    ('emails', 'mail', 'E-mails', 'Ce qui est parti, et les essais'),
+                                    ('log', 'history', 'Journal', 'Tout ce qui a été fait ici')] %}
+      <button type="button" role="tab" id="tab-{{ key }}" aria-controls="pane-{{ key }}" data-tab="{{ key }}" data-label="{{ label }}" data-desc="{{ desc }}"{% if loop.index > 4 %} data-extra{% endif %} aria-selected="{{ 'true' if loop.first else 'false' }}">{{ icon(ic, 21, 2) }}<span>{{ label }}</span></button>
     {% endfor %}
-      {# Téléphone : 4 rubriques dans la barre du bas, les autres dans « Plus » #}
-      <button type="button" class="adm-more" id="adm-more" aria-haspopup="true" aria-expanded="false">{{ icon('grid', 20, 2) }}<span>Plus</span></button>
+      <button type="button" class="adm-more" id="adm-more" aria-haspopup="true" aria-expanded="false">{{ icon('more', 21, 2.4) }}<span>Plus</span></button>
     </nav>
-    <div class="adm-head"><p class="adm-kicker">Probalis Office</p><h2 class="adm-title" id="adm-title">Tableau de bord</h2></div>
+    <div class="adm-head"><h2 class="adm-title" id="adm-title">Accueil</h2><p class="adm-date" id="adm-date"></p></div>
 
     {# ---------- Tableau de bord ---------- #}
     <section class="adm-pane" id="pane-dash" role="tabpanel" aria-labelledby="tab-dash">
