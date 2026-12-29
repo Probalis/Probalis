@@ -26,6 +26,7 @@
   location.replace('/' + lang + '/' + page);
 })();
 </script>
+{% if fete_script is defined %}{{ fete_script() }}{% endif %}
 </head>
 <body style="font-family: system-ui, sans-serif; text-align: center; padding: 3rem 1rem; background: #F3F5F8; color: #0B1F3A;">
 <p><a href="/fr/">Français</a> · <a href="/en/">English</a></p>

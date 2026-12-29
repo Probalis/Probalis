@@ -46,6 +46,7 @@ public class Messaging extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(RemoteMessage m) {
         show(this, m.getData());
+        if (MainActivity.open.get() == null) Fete.apply(this);  // icône de fête, même sans ouvrir l'appli
     }
 
     static void show(Context c, Map<String, String> d) {

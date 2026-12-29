@@ -61,6 +61,92 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Icônes de fête (30/12/2026) : une entrée par fête, éteintes au départ ; Fete.java allume celle du jour
+             (bonnet de Noël, toile d'Halloween…) et éteint .StartActivity, puis remet .StartActivity après la fête -->
+        <activity-alias
+            android:name=".Fete_noel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_fete_noel"
+            android:roundIcon="@mipmap/ic_fete_noel"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Fete_nouvel_an"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_fete_nouvel_an"
+            android:roundIcon="@mipmap/ic_fete_nouvel_an"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Fete_halloween"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_fete_halloween"
+            android:roundIcon="@mipmap/ic_fete_halloween"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Fete_paques"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_fete_paques"
+            android:roundIcon="@mipmap/ic_fete_paques"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Fete_aid"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_fete_aid"
+            android:roundIcon="@mipmap/ic_fete_aid"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".Fete_saint_valentin"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_fete_saint_valentin"
+            android:roundIcon="@mipmap/ic_fete_saint_valentin"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Mise à jour : réponse d'Android pendant l'installation, puis « Mise à jour installée » -->
         <receiver android:name=".Installe" android:exported="false">
             <intent-filter>

@@ -35,6 +35,7 @@
 {# Avant l'affichage : appli déjà installée → on l'ouvre ; thème ; connexion lente ; installation proposée par le navigateur #}
 <script>(function(d,w){d.classList.add('js');try{if((w.matchMedia('(display-mode: standalone)').matches||navigator.standalone)&&d.referrer.indexOf(location.origin)!==0){location.replace('/app/');return}}catch(e){}try{var th=localStorage.getItem('theme');if(th)d.dataset.theme=th}catch(e){}var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))d.classList.add('lite');w.addEventListener('beforeinstallprompt',function(e){e.preventDefault();w.__pbBip=e;d.classList.add('can-install')})})(document.documentElement,window)</script>
 <script type="application/ld+json">{{ ld|tojson }}</script>
+{% if fete_script is defined %}{{ fete_script() }}{% endif %}
 </head>
 <body>
 <a class="skip" href="#main">{{ s.skip }}</a>

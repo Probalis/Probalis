@@ -15,9 +15,21 @@
     "electron-builder": "25.1.8"
   },
   "build": {
-    "files": ["main.js", "hors-ligne.html", "flavor.json", "icone.png"],
-    "directories": { "output": "sortie" },
-    "win": { "target": "nsis", "icon": "icone.png" },
+    "files": [
+      "main.js",
+      "hors-ligne.html",
+      "flavor.json",
+      "icone.png",
+      "fetes.json",
+      "fetes/**"
+    ],
+    "directories": {
+      "output": "sortie"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "icone.png"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,

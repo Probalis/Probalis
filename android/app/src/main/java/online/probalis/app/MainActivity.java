@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
         box.setGravity(Gravity.CENTER);
         box.setBackgroundColor(BG);
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setImageResource(Fete.icon(this));
         box.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
         box.setClickable(true);
         return box;
@@ -376,7 +376,7 @@ public class MainActivity extends Activity {
         box.setPadding(dp(32), dp(32), dp(32), dp(32));
         box.setClickable(true);
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setImageResource(Fete.icon(this));
         box.addView(logo, new LinearLayout.LayoutParams(dp(72), dp(72)));
         TextView title = Maj.label(this, 20, true, Color.WHITE);
         title.setText(t("Pas de connexion", "No connection"));
@@ -432,6 +432,12 @@ public class MainActivity extends Activity {
         web.onPause();
         CookieManager.getInstance().flush();
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        Fete.apply(this);  // icône de fête du jour (ou icône normale), changée quand l'appli n'est plus à l'écran
     }
 
     @Override

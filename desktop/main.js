@@ -10,6 +10,7 @@
 'use strict';
 const { app, BrowserWindow, shell, Menu, dialog, nativeTheme } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const flavor = require('./flavor.json');
 
 const SITE = flavor.site;                 // https://probalis.online
@@ -43,7 +44,7 @@ function start() {
   Menu.setApplicationMenu(null);
   win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 380, minHeight: 560, show: false, backgroundColor: BG,
-    title: flavor.name, icon: path.join(__dirname, 'icone.png'), autoHideMenuBar: true,
+    title: flavor.name, icon: iconFile('png') || path.join(__dirname, 'icone.png'), autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
@@ -67,6 +68,60 @@ function start() {
   const link = process.argv.find((a) => a.startsWith(SCHEME + '://'));
   if (link) back(link); else win.loadURL(START);
   updates();
+  festive();
+  setInterval(festive, 3600 * 1000);
+}
+
+// Icônes de fête (30/12/2026) : bonnet du Père Noël en décembre, toile d'araignée à Halloween… Le calendrier
+// (fetes.json) et les icônes (fetes/) viennent de brand/fetes.py. L'icône de la fenêtre et de la barre des tâches
+// change, et aussi celle des raccourcis (bureau, menu Démarrer, barre des tâches épinglée).
+const APPLI = SCHEME.endsWith('.office') ? 'office' : 'probalis';
+function feteDuJour() {
+  try {
+    const d = new Date();
+    const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const order = ['noel', 'nouvel_an', 'halloween', 'paques', 'aid', 'saint_valentin'];
+    const f = require('./fetes.json').filter((p) => p.du <= day && day <= p.au).map((p) => p.fete);
+    return f.length ? f.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0] : null;
+  } catch (e) { return null; }
+}
+function iconFile(ext) {
+  const f = path.join(__dirname, 'fetes', APPLI + '-' + (feteDuJour() || 'normal') + '.' + ext);
+  return fs.existsSync(f) ? f : null;
+}
+let lastFete;
+function festive() {
+  const key = feteDuJour() || 'normal';
+  if (key === lastFete) return;
+  lastFete = key;
+  const png = iconFile('png');
+  if (png && win) win.setIcon(png);
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+  try {
+    // Le raccourci a besoin d'un vrai fichier (pas dans app.asar) ; un nom par fête pour que Windows le redessine
+    const src = iconFile('ico');
+    if (!src) return;
+    const dir = app.getPath('userData');
+    const ico = path.join(dir, 'icone-' + key + '.ico');
+    if (!fs.existsSync(ico)) fs.writeFileSync(ico, fs.readFileSync(src));
+    const appData = app.getPath('appData');
+    const links = [
+      path.join(app.getPath('desktop'), flavor.name + '.lnk'),
+      path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', flavor.name + '.lnk'),
+      path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar', flavor.name + '.lnk'),
+    ];
+    for (const l of links) {
+      if (!fs.existsSync(l)) continue;
+      try {
+        const s = shell.readShortcutLink(l);
+        if (path.resolve(s.target || '') !== path.resolve(process.execPath)) continue;  // pas notre raccourci
+        if (s.icon !== ico) shell.writeShortcutLink(l, 'update', { icon: ico, iconIndex: 0 });
+      } catch (e) { /* raccourci illisible : on le laisse */ }
+    }
+    for (const f of fs.readdirSync(dir)) {
+      if (/^icone-.+\.ico$/.test(f) && f !== path.basename(ico)) { try { fs.unlinkSync(path.join(dir, f)); } catch (e) {} }
+    }
+  } catch (e) { /* pas grave : l'icône reste comme elle est */ }
 }
 
 /** true = ne pas ouvrir dans la fenêtre (déjà envoyé ailleurs). */

@@ -28,6 +28,7 @@
   @media (prefers-color-scheme: dark) { body { background: #0F1113; color: #F3F4F6; } p { color: #9AA3AE; } p a { color: #4ADE80; }
     a.b.g { background: #181B1F; color: #F3F4F6; } }
 </style>
+{% if fete_script is defined %}{{ fete_script() }}{% endif %}
 </head>
 <body>
 <main>

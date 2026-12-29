@@ -34,6 +34,7 @@ from .today import message as today_message
 from .logos import Logos
 from .lock import Locker
 from .icons import GOOGLE_G, icon, logo_mark
+from .fete import dessins as fete_dessins, fete_script
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
@@ -1950,13 +1951,20 @@ def build(data: dict) -> Path:
     env = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=select_autoescape(["html"]),
                       trim_blocks=True, lstrip_blocks=True)
     lk = Locker()
-    env.globals.update(icon=icon, logo_mark=logo_mark, google_g=GOOGLE_G, lk=lk)
+    env.globals.update(icon=icon, logo_mark=logo_mark, google_g=GOOGLE_G, lk=lk, fete_script=fete_script)
     _clear(PUBLIC)
     shutil.copytree(HERE / "static", PUBLIC / "assets")
     icons = PUBLIC / "icons"
     icons.mkdir()
     for f in (BRAND / "png").iterdir():
-        shutil.copy2(f, icons / f.name)
+        if f.is_file():
+            shutil.copy2(f, icons / f.name)
+    # Logo de fête (30/12/2026, brand/fetes.py) : icônes d'onglet et dessins posés sur le logo
+    (icons / "fete").mkdir()
+    for f in (BRAND / "png" / "fete").glob("*.svg"):
+        shutil.copy2(f, icons / "fete" / f.name)
+    (icons / "fete" / "dessins.json").write_text(json.dumps(fete_dessins(), ensure_ascii=False, separators=(",", ":")),
+                                                 encoding="utf-8")
     shutil.copy2(BRAND / "probalis-icone.svg", icons / "probalis-icone.svg")
     # Logo dans les résultats de Google (28/12/2026) : /favicon.ico à la racine et une icône de 48 px (multiple de 48)
     shutil.copy2(BRAND / "favicon.ico", PUBLIC / "favicon.ico")

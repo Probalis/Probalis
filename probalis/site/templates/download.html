@@ -49,6 +49,7 @@
 .dl-ver h2 { font-size: 1.1rem; margin: 0 0 6px; }
 .dl-ver ul { margin: 0; padding-left: 1.2em; color: var(--ink-2); }
 </style>
+{% if fete_script is defined %}{{ fete_script() }}{% endif %}
 </head>
 <body>
 <header class="hd">

@@ -37,4 +37,31 @@ if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then fail "l'a
 
 sleep 8
 adb exec-out screencap -p > captures/2-apres-10s.png
+
+# Icône de fête (30/12/2026) : quand l'appli passe en arrière-plan, l'entrée de la fête du jour s'allume
+# (.Fete_noel…) et l'entrée normale (.StartActivity) s'éteint ; sans fête, c'est l'inverse.
+attendu=$(python3 - <<'EOF'
+import datetime, json
+d = datetime.date.today().isoformat()
+order = ["noel", "nouvel_an", "halloween", "paques", "aid", "saint_valentin"]
+f = [p["fete"] for p in json.load(open("probalis/fetes.json", encoding="utf-8")) if p["du"] <= d <= p["au"]]
+print("Fete_" + min(f, key=order.index) if f else "StartActivity")
+EOF
+)
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+entrees=$(adb shell cmd package query-activities --components -a android.intent.action.MAIN -c android.intent.category.LAUNCHER 2>/dev/null | tr -d '\r' | grep "^$PKG/" || true)
+echo "Entrée attendue : $attendu ; entrées allumées : $entrees"
+[ "$(echo "$entrees" | grep -c .)" = "1" ] || fail "il faut une seule icône de Probalis (trouvé : $entrees)"
+echo "$entrees" | grep -q "\.$attendu\$" || fail "mauvaise icône de fête (attendu $attendu)"
+# L'appli se rouvre par la nouvelle icône
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || fail "l'appli ne se rouvre pas par l'icône de fête"
+sleep 6
+if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then fail "l'appli a planté après le changement d'icône"; fi
+adb exec-out screencap -p > captures/3-rouverte.png
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+adb shell input swipe 540 2000 540 500 300
+sleep 3
+adb exec-out screencap -p > captures/4-liste-des-applis.png
 echo "Essai réussi"
