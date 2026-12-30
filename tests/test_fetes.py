@@ -62,3 +62,12 @@ def test_script_du_site():
     for t in ("base.html", "site.html", "download.html", "launch.html", "404.html"):
         assert "fete_script(" in (ROOT / "probalis/site/templates" / t).read_text(encoding="utf-8")
     assert "fete_script=fete_script" in (ROOT / "probalis/site/build.py").read_text(encoding="utf-8")
+
+
+def test_pages_de_l_appli_hors_de_google():
+    """30/12/2026 : les pages de l'appli renvoient vers Télécharger dans un navigateur : « noindex » dans le bloc gate
+    (donc pas sur les pages légales, Office ni l'invitation, qui n'ont pas ce bloc), et hors du plan du site."""
+    base = (ROOT / "probalis/site/templates/base.html").read_text(encoding="utf-8")
+    gate = base[base.index("{% block gate %}"):base.index("{% endblock %}", base.index("{% block gate %}"))]
+    assert '<meta name="robots" content="noindex">' in gate and "/telecharger/" in gate
+    assert "{% block gate %}{% endblock %}" in (ROOT / "probalis/site/templates/invite.html").read_text(encoding="utf-8")

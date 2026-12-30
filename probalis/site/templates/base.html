@@ -8,6 +8,9 @@
    icône iPhone). Ailleurs, on part sur la page Télécharger. Exceptions : retours de connexion par e-mail (code dans
    l'adresse), pages légales, invitation, Probalis Office. #}
 <script>(function(){var w=window,n=navigator,u=n.userAgent||"",l=location;if(w.ProbalisAndroid||/ProbalisPC\//.test(u)||n.standalone===true||(w.matchMedia&&w.matchMedia("(display-mode: standalone)").matches))return;if(/[?&#](code|access_token|token_hash|error_description)=|type=recovery/.test(l.search+l.hash))return;document.documentElement.style.visibility="hidden";l.replace(l.pathname.indexOf("/en/")===0?"/download/":"/telecharger/")})()</script>
+{# 30/12/2026 : ces pages renvoient vers Télécharger dans un navigateur : Google ne doit pas les garder (ni les
+   compter comme « page avec redirection ») ; elles sortent aussi du plan du site. #}
+<meta name="robots" content="noindex">
 {% endif %}{% endblock %}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {% set seo = (t.seo or {}).get((page or '') ~ ('_basket' if sport == 'basket' else '')) or {} %}

@@ -1919,9 +1919,10 @@ SEO_SKIP = ("office/", "app/", "404.html", "lk")   # jamais proposés à Google
 
 
 def _write_seo(site_url: str, now: datetime) -> None:
-    """Référencement Google (27/12/2026) : robots.txt et plan du site (sitemap.xml) avec toutes les pages publiques
-    (vitrine, pages de l'appli, fiches des matchs). Les pages marquées « noindex » (compte, invitation, matchs
-    passés…) n'y sont pas."""
+    """Référencement Google (27/12/2026) : robots.txt et plan du site (sitemap.xml) avec les pages publiques.
+    Les pages marquées « noindex » n'y sont pas : depuis le 30/12/2026, ce sont aussi toutes les pages de l'appli
+    (/fr/, /en/, fiches des matchs), qui renvoient vers Télécharger dans un navigateur. Restent la vitrine,
+    Télécharger et les pages légales."""
     pages = []
     for f in sorted(PUBLIC.rglob("*.html")):
         rel = f.relative_to(PUBLIC).as_posix()
@@ -1934,7 +1935,7 @@ def _write_seo(site_url: str, now: datetime) -> None:
         url = "/" + (rel[:-len("index.html")] if rel.endswith("index.html") else rel[:-len(".html")])
         pages.append(url)
     day = now.strftime("%Y-%m-%d")
-    prio = {"/": "1.0", "/welcome/": "0.9", "/fr/": "0.9", "/en/": "0.8"}
+    prio = {"/": "1.0", "/welcome/": "0.9", "/telecharger/": "0.9", "/download/": "0.8"}
     rows = "".join(f"<url><loc>{escape(site_url + u)}</loc><lastmod>{day}</lastmod>"
                    f"<priority>{prio.get(u, '0.7' if '/match/' not in u else '0.5')}</priority></url>\n" for u in pages)
     (PUBLIC / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
